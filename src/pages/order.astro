@@ -1525,6 +1525,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	import { createClient } from '@supabase/supabase-js';
 	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../lib/menu';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
+	import { OFF_LIST_MARK, deliveryFeePending } from '../lib/service-areas';
 
 	const supabase = createClient(
 		import.meta.env.PUBLIC_SUPABASE_URL,
@@ -1894,6 +1895,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	}
 
 	function generateReceiptHtml(order: Order): string {
+		// Area not on the delivery list: no balance until the shop sets the fee.
+		const feePending = deliveryFeePending(order);
 		const itemsHtml = order.items.map(it => `
 			<div class="receipt-item-row">
 				<span>${it.quantity}x ${it.name}</span>
@@ -1968,7 +1971,12 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						<span>Subtotal:</span>
 						<span>₱${(order.total - (order.deliveryFee || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
 					</div>
-					${order.deliveryFee ? `
+					${feePending ? `
+						<div class="receipt-total-row">
+							<span>Delivery Fee:</span>
+							<span>To be determined</span>
+						</div>
+					` : order.deliveryFee ? `
 						<div class="receipt-total-row">
 							<span>Delivery/Meetup Fee:</span>
 							<span>₱${order.deliveryFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
@@ -1976,7 +1984,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					` : ''}
 					<div class="receipt-total-row" style="font-weight: bold;">
 						<span>Total Bill:</span>
-						<span>₱${order.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+						<span>₱${order.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${feePending ? ' + delivery fee' : ''}</span>
 					</div>
 					<div class="receipt-total-row" style="color: #d6361f !important; font-weight: bold;">
 						<span>Downpayment Selected:</span>
@@ -1984,7 +1992,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					</div>
 					<div class="receipt-total-row grand-total">
 						<span>Remaining Balance:</span>
-						<span>₱${order.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+						<span>${feePending ? 'To be determined' : `₱${order.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</span>
 					</div>
 				</div>
 
@@ -2806,7 +2814,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				}
 				// Not on the list: keep the area they typed so we know where it is.
 				else if (zonePickerActive() && selectedZone === OTHER_ZONE && otherAreaText && !currentOrder.address.toLowerCase().includes(otherAreaText.toLowerCase())) {
-					currentOrder.address = `${currentOrder.address}, ${otherAreaText} (area not on the list)`;
+					currentOrder.address = `${currentOrder.address}, ${otherAreaText} ${OFF_LIST_MARK}`;
 				}
 				
 				const rawDate = custInputDatetime.value;
@@ -2860,7 +2868,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					: `₱${deliveryFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				if (reviewTotalBill) reviewTotalBill.textContent = `₱${currentOrder.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				if (reviewDownpayment) reviewDownpayment.textContent = `₱${currentOrder.downpayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-				if (reviewBalance) reviewBalance.textContent = `₱${currentOrder.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+				if (reviewBalance) reviewBalance.textContent = deliveryFeePending(currentOrder)
+					? 'To be determined (once the delivery fee is set)'
+					: `₱${currentOrder.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				
 				if (reviewBalanceLabel) {
 					if (isPickup) {
@@ -2904,7 +2914,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (custStep4Fulfillment) custStep4Fulfillment.textContent = currentOrder.fulfillmentType || 'Delivery';
 				if (custStep4Total) custStep4Total.textContent = `₱${currentOrder.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				if (custStep4Downpayment) custStep4Downpayment.textContent = `₱${currentOrder.downpayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-				if (custStep4Balance) custStep4Balance.textContent = `₱${currentOrder.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+				if (custStep4Balance) custStep4Balance.textContent = deliveryFeePending(currentOrder)
+					? 'To be determined'
+					: `₱${currentOrder.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				if (custStep4BalanceLabel) {
 					const type = currentOrder.fulfillmentType || 'Delivery';
 					if (type === 'Pickup') {

@@ -1162,6 +1162,29 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		color: var(--status-pending);
 	}
 
+	:global(.fee-pending-badge) {
+		display: inline-block;
+		margin-top: 4px;
+		margin-left: 4px;
+		font-size: 0.68rem;
+		font-weight: 800;
+		padding: 2px 8px;
+		border-radius: var(--radius-pill);
+		background: rgba(214, 54, 31, 0.1);
+		color: var(--accent-primary);
+		border: 1px solid rgba(214, 54, 31, 0.3);
+	}
+	:global(.fee-pending-note) {
+		font-size: 0.8rem;
+		line-height: 1.4;
+		padding: 8px 10px;
+		margin-bottom: 10px;
+		border-radius: var(--radius);
+		background: rgba(214, 54, 31, 0.08);
+		border: 1px solid rgba(214, 54, 31, 0.25);
+		color: var(--text-primary);
+	}
+
 	.grid-analytics-area {
 		width: 100%;
 	}
@@ -2862,7 +2885,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 <script>
 	import { createClient } from '@supabase/supabase-js';
 	import { MENU_ITEMS, PACKAGE_INCLUSIONS, getInclusionsForForm, getInclusionOptions, resolveChosenDessert } from '../lib/menu';
-	import { SERVICE_AREA_TOWNS, areaDistance } from '../lib/service-areas';
+	import { SERVICE_AREA_TOWNS, areaDistance, deliveryFeePending, offListArea } from '../lib/service-areas';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
 
 	const supabase = createClient(
@@ -3684,6 +3707,7 @@ function showConfirm(message) {
 						<div class="amt-total">${pesoAmt(order.total)}</div>
 						<div class="amt-sub">DP ${pesoAmt(order.downpayment)} · ${order.balance > 0 ? `<span class="is-due">Bal ${pesoAmt(order.balance)}</span>` : '<span class="is-paid">Paid</span>'}</div>
 						${(!(order.downpayment > 0) && order.total > 0 && order.status !== 'Completed' && order.status !== 'Cancelled') ? '<span class="unpaid-dp-badge">No DP yet</span>' : ''}
+						${feePendingBadge(order)}
 					</td>
 					<td><span class="status-badge ${statusClass}">${order.status}</span></td>
 				</tr>
@@ -3692,6 +3716,13 @@ function showConfirm(message) {
 
 		// Re-bind click event listeners to table action buttons
 		bindTableActionButtons();
+	}
+
+	/** Delivery to an area not on the fee list: the fee still has to be set (and the area added in Settings). */
+	function feePendingBadge(order: Order): string {
+		if (!deliveryFeePending(order) || order.status === 'Cancelled') return '';
+		const area = offListArea(order.address);
+		return `<span class="fee-pending-badge" title="Set this order's delivery fee in its Payment Breakdown, and add ${escapeHtml(area || 'the area')} to Settings → Pickup & Delivery Fees">Set delivery fee${area ? ` · ${escapeHtml(area)}` : ''}</span>`;
 	}
 
 	// 4. Counts in Tabs
@@ -4626,6 +4657,7 @@ function showConfirm(message) {
 								<div class="detail-section-title" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent-primary); letter-spacing: 0.05em;">Payment Breakdown</div>
 								${editPaymentBtnHTML}
 							</div>
+							${deliveryFeePending(order) ? `<div class="fee-pending-note">Delivery fee not set: <strong>${escapeHtml(offListArea(order.address) || 'this area')}</strong> is not on the delivery fee list, so the customer's receipt shows the balance as "To be determined". Set the fee here with Edit, and add the area in Settings → Pickup &amp; Delivery Fees so future orders get it automatically.</div>` : ''}
 							${paymentHTML}
 						</div>
 					</div>
