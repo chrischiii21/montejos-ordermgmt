@@ -7,11 +7,8 @@ import { isValidOrderSignature, isAwaitingCustomer, scheduledStatusAllows } from
 import { findZone, OTHER_ZONE } from '../../lib/delivery-zones';
 import { normalizePhMobile, isValidPhMobile, PH_MOBILE_HINT } from '../../lib/phone';
 import { deleteDraft } from '../../lib/order-drafts';
-<<<<<<< HEAD
 import { normalizeEmail, isValidEmail, EMAIL_HINT } from '../../lib/email-address';
-=======
 import { syncOrderToGoogle } from '../../lib/google-calendar';
->>>>>>> c9a3f98481b6f1638c661b9d21808228b27d1bdb
 
 const deny = (error: string, status = 403) => new Response(JSON.stringify({ error }), { status });
 

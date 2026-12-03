@@ -4,6 +4,8 @@
 //     working after the order is Completed or Cancelled, for the emails and Messenger.
 // Styles: src/styles/receipt.css
 
+import { deliveryFeePending } from './service-areas';
+
 export interface ReceiptItem {
 	name: string;
 	quantity: number;
@@ -61,6 +63,8 @@ export function receiptHtml(order: ReceiptOrder): string {
 	const fee = order.deliveryFee || 0;
 	const completed = order.status === 'Completed';
 	const cancelled = order.status === 'Cancelled';
+	// Area not on the delivery list: no balance until the shop sets the fee.
+	const feePending = deliveryFeePending(order);
 
 	const itemsHtml = order.items.map(it => `
 			<div class="receipt-item-row">
@@ -134,7 +138,12 @@ export function receiptHtml(order: ReceiptOrder): string {
 						<span>Subtotal:</span>
 						<span>${peso(order.total - fee)}</span>
 					</div>
-					${fee ? `
+					${feePending ? `
+						<div class="receipt-total-row">
+							<span>Delivery Fee:</span>
+							<span>To be determined</span>
+						</div>
+					` : fee ? `
 						<div class="receipt-total-row">
 							<span>Delivery/Meetup Fee:</span>
 							<span>${peso(fee)}</span>
@@ -142,7 +151,7 @@ export function receiptHtml(order: ReceiptOrder): string {
 					` : ''}
 					<div class="receipt-total-row" style="font-weight: bold;">
 						<span>Total Bill:</span>
-						<span>${peso(order.total)}</span>
+						<span>${peso(order.total)}${feePending ? ' + delivery fee' : ''}</span>
 					</div>
 					<div class="receipt-total-row" style="color: #d6361f !important; font-weight: bold;">
 						<span>Downpayment${completed ? '' : ' Selected'}:</span>
@@ -150,7 +159,7 @@ export function receiptHtml(order: ReceiptOrder): string {
 					</div>
 					<div class="receipt-total-row grand-total">
 						<span>${completed ? 'Balance:' : 'Remaining Balance:'}</span>
-						<span>${peso(order.balance)}${completed ? ' (Settled)' : ''}</span>
+						<span>${feePending ? 'To be determined' : peso(order.balance) + (completed ? ' (Settled)' : '')}</span>
 					</div>
 				</div>
 
