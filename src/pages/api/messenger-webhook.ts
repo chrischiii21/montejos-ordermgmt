@@ -6,7 +6,7 @@ import {
 	sendOrderConfirmation, sendText, warnOwners, BOT_METADATA, PAGE_ID
 } from '../../lib/messenger';
 
-// Facebook Messenger webhook: https://montejoslechon.com/api/messenger-webhook
+// Facebook Messenger webhook: https://order.montejoslechon.com/api/messenger-webhook
 // Subscribed fields: messages, message_echoes, messaging_postbacks, messaging_referrals.
 // See src/lib/messenger.ts for how customers get linked to their order.
 //

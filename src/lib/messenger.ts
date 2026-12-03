@@ -35,7 +35,7 @@ export function verifyToken(): string | undefined {
 }
 
 export function siteUrl(): string {
-	return (env('PUBLIC_SITE_URL') || 'https://montejoslechon.com').replace(/\/+$/, '');
+	return (env('PUBLIC_SITE_URL') || 'https://order.montejoslechon.com').replace(/\/+$/, '');
 }
 
 export function receiptUrl(orderId: string): string {

@@ -3,7 +3,7 @@ import { isDashboardSession } from '../../lib/family-link';
 import { messengerConfigured, setupMessengerProfile, verifyToken } from '../../lib/messenger';
 
 // One-time Messenger setup, run by an owner while logged in to the dashboard:
-//   open https://montejoslechon.com/api/messenger-setup
+//   open https://order.montejoslechon.com/api/messenger-setup
 // Adds the Page's "Get Started" button and greeting (needed when a customer opens the
 // "Get my confirmation on Messenger" link without having chatted with the Page before),
 // and reports which Messenger env vars are set. Safe to run again.
