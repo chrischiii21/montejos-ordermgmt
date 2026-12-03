@@ -157,3 +157,20 @@ export function areaDistance(name: string, town?: string | null): { km: number; 
 export function areaLabel(name: string, town?: string | null): string {
 	return town ? `${name}, ${town}` : name;
 }
+
+/** Added to the address when the customer's area isn't on the delivery fee list (see order.astro). */
+export const OFF_LIST_MARK = '(area not on the list)';
+
+/**
+ * Delivery to an area not on the list whose fee the shop hasn't set yet: the receipt shows the
+ * balance as "to be determined" and the dashboard flags the order. Cleared once a fee is saved.
+ */
+export function deliveryFeePending(o: { fulfillmentType?: string | null; deliveryFee?: number | null; address?: string | null }): boolean {
+	return o.fulfillmentType === 'Delivery' && !(Number(o.deliveryFee) > 0) && (o.address ?? '').includes(OFF_LIST_MARK);
+}
+
+/** The area the customer typed, from an address ending in "…, <area> (area not on the list)". */
+export function offListArea(address: string | null | undefined): string {
+	const m = (address ?? '').match(/([^,]*?)\s*\(area not on the list\)/);
+	return m ? m[1].trim() : '';
+}

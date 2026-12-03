@@ -1450,8 +1450,12 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	import { createClient } from '@supabase/supabase-js';
 	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../lib/menu';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
+<<<<<<< HEAD
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 	import { receiptHtml } from '../lib/receipt';
+=======
+	import { OFF_LIST_MARK, deliveryFeePending } from '../lib/service-areas';
+>>>>>>> c9a3f98481b6f1638c661b9d21808228b27d1bdb
 
 	const supabase = createClient(
 		import.meta.env.PUBLIC_SUPABASE_URL,
@@ -1825,7 +1829,117 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 	// The receipt card is shared with the receipt page (/receipt): see src/lib/receipt.ts.
 	function generateReceiptHtml(order: Order): string {
+<<<<<<< HEAD
 		return receiptHtml(order);
+=======
+		// Area not on the delivery list: no balance until the shop sets the fee.
+		const feePending = deliveryFeePending(order);
+		const itemsHtml = order.items.map(it => `
+			<div class="receipt-item-row">
+				<span>${it.quantity}x ${it.name}</span>
+				<span>₱${it.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+			</div>
+		`).join('');
+
+		const formattedDate = new Date(order.date.replace(' ', 'T')).toLocaleDateString('en-US', {
+			year: 'numeric',
+			month: 'long',
+			day: 'numeric'
+		});
+
+		const formattedDeliveryDate = order.deliveryDateTime ? new Date(order.deliveryDateTime.replace(' ', 'T')).toLocaleString('en-US', {
+			year: 'numeric',
+			month: 'long',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit',
+			hour12: true
+		}) : 'Not set';
+
+		return `
+			<div class="receipt-card" id="receipt-card-element">
+				<div class="receipt-card-header">
+					<img src="/logo.jpg" alt="Logo" class="receipt-card-logo" style="width: 54px; height: 54px; border-radius: var(--radius); object-fit: cover;" />
+					<div class="receipt-card-title">MONTEJO'S LECHON</div>
+					<div class="receipt-card-subtitle">& FOOD TRAYS - ARGAO</div>
+					<div class="receipt-card-subtitle" style="font-size: 0.65rem; margin-top: 2px;">Poblacion, Argao, Cebu | 0976 072 1404</div>
+				</div>
+
+				<div class="receipt-info-row">
+					<span>Order ID:</span>
+					<strong>${order.id}</strong>
+				</div>
+				<div class="receipt-info-row">
+					<span>Order Date:</span>
+					<span>${formattedDate}</span>
+				</div>
+				<div class="receipt-info-row">
+					<span>Customer Name:</span>
+					<strong>${order.customer || 'Guest'}</strong>
+				</div>
+				<div class="receipt-info-row">
+					<span>Contact No:</span>
+					<span>${order.contact || '-'}</span>
+				</div>
+				<div class="receipt-info-row">
+					<span>Fulfillment:</span>
+					<strong>${order.fulfillmentType || 'Delivery'}</strong>
+				</div>
+				${order.fulfillmentType !== 'Pickup' ? `
+					<div class="receipt-info-row" style="text-align: left; display: block;">
+						<span style="display: block;">Delivery Address:</span>
+						<strong style="font-size: 0.75rem; white-space: pre-wrap; display: block; margin-top: 2px;">${order.address || '-'}</strong>
+					</div>
+				` : ''}
+				<div class="receipt-info-row">
+					<span>Fulfillment Date:</span>
+					<strong>${formattedDeliveryDate}</strong>
+				</div>
+
+				<div class="receipt-divider"></div>
+
+				<div style="font-weight: bold; font-size: 0.8rem; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; text-align: left;">Items Ordered</div>
+				${itemsHtml}
+
+				<div class="receipt-divider"></div>
+
+				<div class="receipt-totals">
+					<div class="receipt-total-row">
+						<span>Subtotal:</span>
+						<span>₱${(order.total - (order.deliveryFee || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+					</div>
+					${feePending ? `
+						<div class="receipt-total-row">
+							<span>Delivery Fee:</span>
+							<span>To be determined</span>
+						</div>
+					` : order.deliveryFee ? `
+						<div class="receipt-total-row">
+							<span>Delivery/Meetup Fee:</span>
+							<span>₱${order.deliveryFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+						</div>
+					` : ''}
+					<div class="receipt-total-row" style="font-weight: bold;">
+						<span>Total Bill:</span>
+						<span>₱${order.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${feePending ? ' + delivery fee' : ''}</span>
+					</div>
+					<div class="receipt-total-row" style="color: #d6361f !important; font-weight: bold;">
+						<span>Downpayment Selected:</span>
+						<span>₱${order.downpayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+					</div>
+					<div class="receipt-total-row grand-total">
+						<span>Remaining Balance:</span>
+						<span>${feePending ? 'To be determined' : `₱${order.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</span>
+					</div>
+				</div>
+
+				<div class="receipt-footer">
+					<div style="font-weight: bold; margin-bottom: 4px;">THANK YOU FOR YOUR PATRONAGE!</div>
+					<div>Please send a screenshot of this receipt and proof of downpayment to confirm your slot.</div>
+				</div>
+			</div>
+		`;
+>>>>>>> c9a3f98481b6f1638c661b9d21808228b27d1bdb
 	}
 
 	/** The receipt page for this order: works after the order is completed too (Save as PDF from there). */
@@ -2654,7 +2768,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				}
 				// Not on the list: keep the area they typed so we know where it is.
 				else if (zonePickerActive() && selectedZone === OTHER_ZONE && otherAreaText && !currentOrder.address.toLowerCase().includes(otherAreaText.toLowerCase())) {
-					currentOrder.address = `${currentOrder.address}, ${otherAreaText} (area not on the list)`;
+					currentOrder.address = `${currentOrder.address}, ${otherAreaText} ${OFF_LIST_MARK}`;
 				}
 				
 				const rawDate = custInputDatetime.value;
@@ -2709,7 +2823,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					: `₱${deliveryFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				if (reviewTotalBill) reviewTotalBill.textContent = `₱${currentOrder.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				if (reviewDownpayment) reviewDownpayment.textContent = `₱${currentOrder.downpayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-				if (reviewBalance) reviewBalance.textContent = `₱${currentOrder.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+				if (reviewBalance) reviewBalance.textContent = deliveryFeePending(currentOrder)
+					? 'To be determined (once the delivery fee is set)'
+					: `₱${currentOrder.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				
 				if (reviewBalanceLabel) {
 					if (isPickup) {
@@ -2753,7 +2869,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (custStep4Fulfillment) custStep4Fulfillment.textContent = currentOrder.fulfillmentType || 'Delivery';
 				if (custStep4Total) custStep4Total.textContent = `₱${currentOrder.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				if (custStep4Downpayment) custStep4Downpayment.textContent = `₱${currentOrder.downpayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-				if (custStep4Balance) custStep4Balance.textContent = `₱${currentOrder.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+				if (custStep4Balance) custStep4Balance.textContent = deliveryFeePending(currentOrder)
+					? 'To be determined'
+					: `₱${currentOrder.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 				if (custStep4BalanceLabel) {
 					const type = currentOrder.fulfillmentType || 'Delivery';
 					if (type === 'Pickup') {
