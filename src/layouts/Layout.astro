@@ -296,4 +296,19 @@ const imageUrl = new URL(image, Astro.url.origin).href;
 	.animate-fade-in {
 		animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 	}
+
+	/* Phones: iOS Safari zooms into any field whose text is under 16px when it's tapped.
+	   16px on touch screens stops that (no need to block pinch-zoom). Applies to every page. */
+	@media (pointer: coarse), (max-width: 768px) {
+		input, textarea, select {
+			font-size: 16px !important;
+		}
+	}
+	/* iOS date/time pickers otherwise keep an intrinsic width and can overflow the card */
+	input[type='date'], input[type='time'], input[type='datetime-local'] {
+		min-width: 0;
+		max-width: 100%;
+		min-height: 1.5em;
+	}
+	html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 </style>
