@@ -2797,7 +2797,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							customer: currentOrder.customer,
 							contact: currentOrder.contact,
 							facebook_name: currentOrder.facebookName || null,
-							email: currentOrder.email || null,
+							...(currentOrder.email ? { email: currentOrder.email } : {}), // only sent when given
 							address: currentOrder.address,
 							delivery_date_time: currentOrder.deliveryDateTime,
 							downpayment: currentOrder.downpayment,

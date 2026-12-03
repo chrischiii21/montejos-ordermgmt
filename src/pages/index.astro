@@ -4776,7 +4776,7 @@ function showConfirm(message) {
 				address: address,
 				contact: contact,
 				facebook_name: facebookName || null,
-				email: email || null,
+				...(email || order.email ? { email: email || null } : {}), // untouched when never set
 				delivery_date_time: formattedDelivery || null
 			};
 

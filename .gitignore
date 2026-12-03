@@ -26,3 +26,6 @@ pnpm-debug.log*
 
 # Local Vercel folder
 .vercel
+
+# Old Netlify local files (site now deploys on Vercel)
+.netlify/
