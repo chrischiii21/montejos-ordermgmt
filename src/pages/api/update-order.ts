@@ -9,6 +9,7 @@ import { normalizePhMobile, isValidPhMobile, PH_MOBILE_HINT } from '../../lib/ph
 import { deleteDraft } from '../../lib/order-drafts';
 import { normalizeEmail, isValidEmail, EMAIL_HINT } from '../../lib/email-address';
 import { syncOrderToGoogle } from '../../lib/google-calendar';
+import { sendOrderConfirmation, warnOwners, type ConfirmationOutcome } from '../../lib/messenger';
 
 const deny = (error: string, status = 403) => new Response(JSON.stringify({ error }), { status });
 
@@ -244,6 +245,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     await syncOrderToGoogle(supabase, id); // live family calendar (also removes it when cancelled); never throws
 
     // 3. Trigger notification
+    let messenger: ConfirmationOutcome | undefined;
     if (isCustomerVerification) {
       // Flow 3a: Customer verification confirmation slip
       const { data: orderData, error: fetchErr } = await supabase
@@ -308,6 +310,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
             console.error('Failed to send Telegram confirmation slip:', teleErr);
           }
         }
+      }
+
+      // Customer's Messenger (if their chat is linked to this order): confirmation + receipt.
+      // Never blocks the submit; the success screen offers the Messenger link when it wasn't sent.
+      try {
+        messenger = await sendOrderConfirmation(supabase, id);
+        if (messenger === 'failed') await warnOwners(`Couldn't send the confirmation for order #${String(id).replace('ORD-', '')} to the customer's Messenger. Please send the receipt manually.`);
+      } catch (msgErr) {
+        console.error('Messenger confirmation error:', msgErr);
+        messenger = 'failed';
       }
     } else {
       // Flow 3b: Admin manual update comparison and notification.
@@ -445,7 +457,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true, messenger }), { status: 200 });
   } catch (err: any) {
     console.error('update-order API error', err);
     return new Response(JSON.stringify({ error: err.message || String(err) }), { status: 500 });

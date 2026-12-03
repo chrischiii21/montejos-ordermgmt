@@ -53,6 +53,15 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				You have already verified this order and submitted your details. Below is your official receipt.
 			</p>
 
+			<div class="messenger-box" id="messenger-box-verified" hidden>
+				<div class="messenger-sent" hidden><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.14.26.35.27.57l.05 1.78c.02.57.6.94 1.12.71l1.98-.87c.17-.08.36-.09.53-.04.91.25 1.88.39 2.91.39 5.64 0 10-4.13 10-9.7S17.64 2 12 2zm6 7.46-2.94 4.66c-.47.74-1.47.93-2.17.4l-2.34-1.75a.6.6 0 0 0-.72 0l-3.16 2.4c-.42.32-.97-.18-.69-.63l2.94-4.66c.47-.74 1.47-.93 2.17-.4l2.34 1.75a.6.6 0 0 0 .72 0l3.16-2.4c.42-.32.97.18.69.63z"/></svg><span><strong>Sent to your Messenger!</strong> Your confirmation and receipt are in your chat with our Page.</span></div>
+				<div class="messenger-offer" hidden>
+					<p>Want your confirmation and receipt in Messenger?</p>
+					<a class="btn-messenger messenger-optin-link" href="#" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.14.26.35.27.57l.05 1.78c.02.57.6.94 1.12.71l1.98-.87c.17-.08.36-.09.53-.04.91.25 1.88.39 2.91.39 5.64 0 10-4.13 10-9.7S17.64 2 12 2zm6 7.46-2.94 4.66c-.47.74-1.47.93-2.17.4l-2.34-1.75a.6.6 0 0 0-.72 0l-3.16 2.4c-.42.32-.97-.18-.69-.63l2.94-4.66c.47-.74 1.47-.93 2.17-.4l2.34 1.75a.6.6 0 0 0 .72 0l3.16-2.4c.42-.32.97.18.69.63z"/></svg><span>Get my confirmation on Messenger</span></a>
+					<span class="messenger-hint">Opens our Page in Messenger. Tap <strong>Get Started</strong> or send any message, and we'll send it right away.</span>
+				</div>
+			</div>
+
 			<!-- Mode of Payments Card -->
 			<div class="mode-of-payments-card">
 				<h4>M O D E   O F   P A Y M E N T S</h4>
@@ -480,6 +489,15 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					</div>
 					<h3>Details Submitted Successfully!</h3>
 					<p>To finalize your reservation, please send your chosen downpayment using GCash or Maribank. Send a screenshot of the receipt to our Facebook Messenger page.</p>
+				</div>
+
+				<div class="messenger-box" id="messenger-box-step4" hidden>
+					<div class="messenger-sent" hidden><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.14.26.35.27.57l.05 1.78c.02.57.6.94 1.12.71l1.98-.87c.17-.08.36-.09.53-.04.91.25 1.88.39 2.91.39 5.64 0 10-4.13 10-9.7S17.64 2 12 2zm6 7.46-2.94 4.66c-.47.74-1.47.93-2.17.4l-2.34-1.75a.6.6 0 0 0-.72 0l-3.16 2.4c-.42.32-.97-.18-.69-.63l2.94-4.66c.47-.74 1.47-.93 2.17-.4l2.34 1.75a.6.6 0 0 0 .72 0l3.16-2.4c.42-.32.97.18.69.63z"/></svg><span><strong>Sent to your Messenger!</strong> Your confirmation and receipt are in your chat with our Page.</span></div>
+					<div class="messenger-offer" hidden>
+						<p>Want your confirmation and receipt in Messenger?</p>
+						<a class="btn-messenger messenger-optin-link" href="#" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.14.26.35.27.57l.05 1.78c.02.57.6.94 1.12.71l1.98-.87c.17-.08.36-.09.53-.04.91.25 1.88.39 2.91.39 5.64 0 10-4.13 10-9.7S17.64 2 12 2zm6 7.46-2.94 4.66c-.47.74-1.47.93-2.17.4l-2.34-1.75a.6.6 0 0 0-.72 0l-3.16 2.4c-.42.32-.97-.18-.69-.63l2.94-4.66c.47-.74 1.47-.93 2.17-.4l2.34 1.75a.6.6 0 0 0 .72 0l3.16-2.4c.42-.32.97.18.69.63z"/></svg><span>Get my confirmation on Messenger</span></a>
+						<span class="messenger-hint">Opens our Page in Messenger. Tap <strong>Get Started</strong> or send any message, and we'll send it right away.</span>
+					</div>
 				</div>
 
 				<div class="payment-summary-block" style="background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.15); border-radius: var(--radius); padding: 16px; margin-bottom: 8px; font-size: 0.9rem; text-align: left; display: flex; flex-direction: column; gap: 6px;">
@@ -1425,6 +1443,29 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		font-size: 0.9rem;
 	}
 
+	/* Messenger confirmation: sent notice, or the link to get it */
+	.messenger-box { text-align: left; margin-bottom: 8px; }
+	.messenger-box[hidden], .messenger-box [hidden] { display: none; }
+	.messenger-sent {
+		display: flex; gap: 10px; align-items: flex-start;
+		background: rgba(0, 132, 255, 0.07); border: 1px solid rgba(0, 132, 255, 0.25);
+		border-radius: var(--radius); padding: 12px 14px; font-size: 0.875rem; line-height: 1.45; color: var(--text-primary);
+	}
+	.messenger-sent svg { color: #0084ff; flex-shrink: 0; margin-top: 1px; }
+	.messenger-offer {
+		display: flex; flex-direction: column; gap: 8px;
+		border: 1px solid var(--border-color); border-radius: var(--radius); padding: 14px;
+	}
+	.messenger-offer p { margin: 0; font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+	.btn-messenger {
+		display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px;
+		background: #0084ff; color: #fff; font-weight: 700; font-size: 0.95rem; text-decoration: none;
+		border-radius: var(--radius); padding: 12px 16px;
+	}
+	.btn-messenger:hover { background: #0073e0; }
+	.btn-messenger:focus-visible { outline: 3px solid #0084ff; outline-offset: 2px; }
+	.messenger-hint { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; }
+
 	.receipt-note {
 		display: flex;
 		gap: 12px;
@@ -1838,6 +1879,19 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		document.querySelectorAll<HTMLAnchorElement>('.receipt-page-link').forEach(a => { a.href = receiptPageUrl(orderId); });
 	}
 
+	// Messenger confirmation (src/lib/messenger.ts). 'sent' → notice; otherwise the m.me link that links
+	// this order to their chat and sends it. Page ID and ref format must match messengerOptInUrl().
+	function showMessengerBox(boxId: string, orderId: string, outcome?: string) {
+		const box = document.getElementById(boxId);
+		if (!box) return;
+		const sent = outcome === 'sent' || outcome === 'already_sent';
+		(box.querySelector('.messenger-sent') as HTMLElement).hidden = !sent;
+		(box.querySelector('.messenger-offer') as HTMLElement).hidden = sent;
+		const link = box.querySelector<HTMLAnchorElement>('.messenger-optin-link');
+		if (link) link.href = 'https://m.me/100064148257945?ref=' + encodeURIComponent(orderId + '.' + getOrderSignature(orderId));
+		box.hidden = false;
+	}
+
 
 	function downloadReceiptImage(orderId: string) {
 		const receiptCard = document.getElementById('receipt-card-element');
@@ -1882,6 +1936,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		if (verifiedScreen && receiptContainer && portalWizard && errorScreen) {
 			receiptContainer.innerHTML = generateReceiptHtml(order);
 			setReceiptPageLinks(order.id);
+			showMessengerBox('messenger-box-verified', order.id);
 			verifiedScreen.style.display = 'flex';
 			portalWizard.style.display = 'none';
 			errorScreen.style.display = 'none';
@@ -2820,6 +2875,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					custOrderIdDisplay.textContent = currentOrder.id;
 				}
 				setReceiptPageLinks(currentOrder.id);
+				showMessengerBox('messenger-box-step4', currentOrder.id, result?.messenger);
 
 				goToStep(4);
 			} catch (e) {
