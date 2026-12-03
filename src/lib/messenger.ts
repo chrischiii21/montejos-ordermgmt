@@ -77,19 +77,19 @@ export function isValidWebhookSignature(rawBody: string, header: string | null):
 
 // ---------- Sending ----------
 
-export interface SendResult { ok: boolean; error?: string; outsideWindow?: boolean }
+export interface SendResult { ok: boolean; error?: string; outsideWindow?: boolean; data?: any }
 
-async function graph(path: string, body: unknown): Promise<SendResult> {
+/** Graph API call with the Page token. No body → GET. */
+async function graph(path: string, body?: unknown): Promise<SendResult> {
 	const token = env('MESSENGER_PAGE_TOKEN');
 	if (!token) return { ok: false, error: 'MESSENGER_PAGE_TOKEN not set' };
 	const version = env('MESSENGER_GRAPH_VERSION') || 'v23.0';
 	try {
-		const resp = await fetch(`https://graph.facebook.com/${version}/${path}?access_token=${encodeURIComponent(token)}`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(body)
-		});
-		if (resp.ok) return { ok: true };
+		const sep = path.includes('?') ? '&' : '?';
+		const resp = await fetch(`https://graph.facebook.com/${version}/${path}${sep}access_token=${encodeURIComponent(token)}`, body === undefined
+			? { method: 'GET' }
+			: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		if (resp.ok) return { ok: true, data: await resp.json().catch(() => ({})) };
 		const data: any = await resp.json().catch(() => ({}));
 		const err = data?.error ?? {};
 		// Subcode 2018278: outside the 24-hour window (other code-10 errors are permission problems).
@@ -131,6 +131,26 @@ export function setupMessengerProfile(): Promise<SendResult> {
 		get_started: { payload: 'GET_STARTED' },
 		greeting: [{ locale: 'default', text: "Hi {{user_first_name}}! Thanks for ordering from Montejo's Lechon & Food Trays - Argao." }]
 	});
+}
+
+export const WEBHOOK_FIELDS = ['messages', 'message_echoes', 'messaging_postbacks', 'messaging_referrals'];
+
+/**
+ * Subscribe the Page to our app's webhook (Meta's "Add subscriptions" next to the Page).
+ * Without it, Facebook sends no events for the Page even when the webhook itself is verified.
+ */
+export async function subscribePage(): Promise<SendResult & { fields?: string[] }> {
+	const sub = await graph(`me/subscribed_apps?subscribed_fields=${WEBHOOK_FIELDS.join(',')}`, {});
+	if (!sub.ok) return sub;
+	const check = await graph('me/subscribed_apps');
+	const fields: string[] = (check.data?.data ?? []).flatMap((app: any) => app.subscribed_fields ?? []);
+	return { ok: WEBHOOK_FIELDS.every(f => fields.includes(f)), fields, error: check.ok ? undefined : check.error };
+}
+
+/** Which Page this token belongs to (to confirm it's the Montejo's Page). */
+export async function tokenPage(): Promise<{ id?: string; name?: string; error?: string }> {
+	const r = await graph('me?fields=id,name');
+	return r.ok ? { id: r.data?.id, name: r.data?.name } : { error: r.error };
 }
 
 // ---------- The confirmation message ----------
