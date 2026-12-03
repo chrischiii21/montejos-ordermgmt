@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import '../styles/receipt.css';
 
 // Link preview for a shared order link: order number only, never customer details
 // (anyone the link is forwarded to can see a preview).
@@ -95,6 +96,10 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
 					<span>Download Receipt Image</span>
 				</button>
+				<a href="#" class="btn btn-secondary receipt-page-link" target="_blank" rel="noopener" style="padding: 14px; width: 100%; border-radius: var(--radius); font-weight: 700; text-decoration: none;">
+					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+					<span>Open Receipt Page (Save as PDF)</span>
+				</a>
 				<a href="https://m.me/100064148257945" target="_blank" class="btn btn-secondary" style="padding: 14px; width: 100%; border-radius: var(--radius); font-weight: 700; text-decoration: none;">
 					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
 					<span>Message Us on Facebook</span>
@@ -248,6 +253,16 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						</div>
 					</div>
 
+					<div class="form-group">
+						<label for="cust-input-email">Email (Optional)</label>
+						<div class="input-wrapper">
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="input-icon"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+							<input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" id="cust-input-email" placeholder="you@example.com (optional)" maxlength="254" style="background: transparent; border: none; outline: none; width: 100%; color: var(--text-primary); font-family: var(--font-family); font-size: 0.875rem;" />
+						</div>
+						<span style="font-size: 0.725rem; color: var(--text-muted); margin-top: 1px;">Get a copy of your receipt and a reminder the day before your order.</span>
+						<span class="error-message">Please check your email address (e.g. juan@gmail.com), or leave it blank</span>
+					</div>
+
 					<!-- How the customer gets the order: their choice (required). Sets which fields and notes show below. -->
 					<div class="form-group" id="cust-method-group">
 						<label>How will you get your order?</label>
@@ -393,6 +408,10 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 								<span style="font-size: 0.75rem; color: var(--text-secondary);">Facebook Name</span>
 								<strong id="review-customer-fb" style="color: var(--text-primary);">-</strong>
 							</div>
+							<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+								<span style="font-size: 0.75rem; color: var(--text-secondary);">Email</span>
+								<strong id="review-customer-email" style="color: var(--text-primary); overflow-wrap: anywhere;">-</strong>
+							</div>
 							<div style="display: flex; flex-direction: column; gap: 2px;">
 								<span style="font-size: 0.75rem; color: var(--text-secondary);">Fulfillment Method</span>
 								<strong id="review-fulfillment-type" style="color: var(--text-primary);">-</strong>
@@ -524,6 +543,10 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
 					<span>Download Receipt Image</span>
 				</button>
+				<a href="#" class="btn btn-secondary receipt-page-link" target="_blank" rel="noopener" style="padding: 14px; width: 100%; border-radius: var(--radius); font-weight: 700; text-decoration: none; margin-top: -12px; margin-bottom: 24px;">
+					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+					<span>Open Receipt Page (Save as PDF)</span>
+				</a>
 
 				<div class="receipt-note">
 					<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="note-icon"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>
@@ -1421,110 +1444,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		margin-top: 2px;
 	}
 
-	/* Receipt Card styling */
-	.receipt-card {
-		background: #ffffff;
-		color: #1a1a1a;
-		padding: 24px;
-		border-radius: var(--radius);
-		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-		font-family: 'Courier New', Courier, monospace; /* Classic receipt look */
-		width: 100%;
-		max-width: 420px;
-		margin: 0 auto;
-		border: 1px solid #e0e0e0;
-		position: relative;
-		text-align: left;
-	}
-
-	/* Force light text color contrast */
-	.receipt-card, .receipt-card * {
-		color: #1a1a1a !important;
-	}
-
-	.receipt-card-header {
-		text-align: center;
-		border-bottom: 2px dashed #999;
-		padding-bottom: 16px;
-		margin-bottom: 16px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-
-	.receipt-card-logo {
-		width: 54px;
-		height: 54px;
-		border-radius: var(--radius);
-		object-fit: cover;
-		margin-bottom: 8px;
-	}
-
-	.receipt-card-title {
-		font-family: var(--font-display);
-		font-size: 1.45rem;
-		font-weight: 600;
-		margin: 4px 0;
-		letter-spacing: 0.03em;
-	}
-
-	.receipt-card-subtitle {
-		font-size: 0.75rem;
-		color: #666 !important;
-	}
-
-	.receipt-info-row {
-		display: flex;
-		justify-content: space-between;
-		font-size: 0.8rem;
-		margin-bottom: 6px;
-	}
-
-	.receipt-divider {
-		border-top: 1px dashed #ccc;
-		margin: 12px 0;
-	}
-
-	.receipt-item-row {
-		display: flex;
-		justify-content: space-between;
-		font-size: 0.8rem;
-		margin-bottom: 6px;
-	}
-
-	.receipt-totals {
-		font-size: 0.85rem;
-		margin-top: 12px;
-	}
-
-	.receipt-total-row {
-		display: flex;
-		justify-content: space-between;
-		margin-bottom: 6px;
-	}
-
-	.receipt-total-row.grand-total {
-		font-size: 1.05rem;
-		font-weight: 800;
-		border-top: 1.5px solid #000;
-		padding-top: 6px;
-		margin-top: 4px;
-	}
-
-	.receipt-footer {
-		text-align: center;
-		margin-top: 20px;
-		padding-top: 12px;
-		border-top: 2px dashed #999;
-		font-size: 0.75rem;
-		line-height: 1.4;
-	}
 </style>
 
 <script>
 	import { createClient } from '@supabase/supabase-js';
 	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../lib/menu';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
+	import { normalizeEmail, isValidEmail } from '../lib/email-address';
+	import { receiptHtml } from '../lib/receipt';
 
 	const supabase = createClient(
 		import.meta.env.PUBLIC_SUPABASE_URL,
@@ -1572,6 +1499,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		fulfillmentType?: 'Pickup' | 'Meetup' | 'Delivery';
 		deliveryFee?: number;
 		facebookName?: string;
+		email?: string;
 	}
 
 	let currentOrder: Order | null = null;
@@ -1755,6 +1683,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	const custInputName = document.getElementById('cust-input-name') as HTMLInputElement;
 	const custInputContact = document.getElementById('cust-input-contact') as HTMLInputElement;
 	const custInputFb = document.getElementById('cust-input-fb') as HTMLInputElement;
+	const custInputEmail = document.getElementById('cust-input-email') as HTMLInputElement;
 	const custInputAddress = document.getElementById('cust-input-address') as HTMLTextAreaElement;
 	const custInputDatetime = document.getElementById('cust-input-datetime') as HTMLInputElement;
 	const custInputDownpayment = document.getElementById('cust-input-downpayment') as HTMLInputElement;
@@ -1774,6 +1703,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	const reviewCustomerName = document.getElementById('review-customer-name');
 	const reviewCustomerContact = document.getElementById('review-customer-contact');
 	const reviewCustomerFb = document.getElementById('review-customer-fb');
+	const reviewCustomerEmail = document.getElementById('review-customer-email');
 	const reviewFulfillmentType = document.getElementById('review-fulfillment-type');
 	const reviewDeliveryDatetime = document.getElementById('review-delivery-datetime');
 	const reviewDeliveryAddress = document.getElementById('review-delivery-address');
@@ -1893,108 +1823,20 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		} catch (e) { /* ignore */ }
 	}
 
+	// The receipt card is shared with the receipt page (/receipt): see src/lib/receipt.ts.
 	function generateReceiptHtml(order: Order): string {
-		const itemsHtml = order.items.map(it => `
-			<div class="receipt-item-row">
-				<span>${it.quantity}x ${it.name}</span>
-				<span>₱${it.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-			</div>
-		`).join('');
-
-		const formattedDate = new Date(order.date.replace(' ', 'T')).toLocaleDateString('en-US', {
-			year: 'numeric',
-			month: 'long',
-			day: 'numeric'
-		});
-
-		const formattedDeliveryDate = order.deliveryDateTime ? new Date(order.deliveryDateTime.replace(' ', 'T')).toLocaleString('en-US', {
-			year: 'numeric',
-			month: 'long',
-			day: 'numeric',
-			hour: 'numeric',
-			minute: '2-digit',
-			hour12: true
-		}) : 'Not set';
-
-		return `
-			<div class="receipt-card" id="receipt-card-element">
-				<div class="receipt-card-header">
-					<img src="/logo.jpg" alt="Logo" class="receipt-card-logo" style="width: 54px; height: 54px; border-radius: var(--radius); object-fit: cover;" />
-					<div class="receipt-card-title">MONTEJO'S LECHON</div>
-					<div class="receipt-card-subtitle">& FOOD TRAYS - ARGAO</div>
-					<div class="receipt-card-subtitle" style="font-size: 0.65rem; margin-top: 2px;">Poblacion, Argao, Cebu | 0976 072 1404</div>
-				</div>
-
-				<div class="receipt-info-row">
-					<span>Order ID:</span>
-					<strong>${order.id}</strong>
-				</div>
-				<div class="receipt-info-row">
-					<span>Order Date:</span>
-					<span>${formattedDate}</span>
-				</div>
-				<div class="receipt-info-row">
-					<span>Customer Name:</span>
-					<strong>${order.customer || 'Guest'}</strong>
-				</div>
-				<div class="receipt-info-row">
-					<span>Contact No:</span>
-					<span>${order.contact || '-'}</span>
-				</div>
-				<div class="receipt-info-row">
-					<span>Fulfillment:</span>
-					<strong>${order.fulfillmentType || 'Delivery'}</strong>
-				</div>
-				${order.fulfillmentType !== 'Pickup' ? `
-					<div class="receipt-info-row" style="text-align: left; display: block;">
-						<span style="display: block;">Delivery Address:</span>
-						<strong style="font-size: 0.75rem; white-space: pre-wrap; display: block; margin-top: 2px;">${order.address || '-'}</strong>
-					</div>
-				` : ''}
-				<div class="receipt-info-row">
-					<span>Fulfillment Date:</span>
-					<strong>${formattedDeliveryDate}</strong>
-				</div>
-
-				<div class="receipt-divider"></div>
-
-				<div style="font-weight: bold; font-size: 0.8rem; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; text-align: left;">Items Ordered</div>
-				${itemsHtml}
-
-				<div class="receipt-divider"></div>
-
-				<div class="receipt-totals">
-					<div class="receipt-total-row">
-						<span>Subtotal:</span>
-						<span>₱${(order.total - (order.deliveryFee || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-					</div>
-					${order.deliveryFee ? `
-						<div class="receipt-total-row">
-							<span>Delivery/Meetup Fee:</span>
-							<span>₱${order.deliveryFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-						</div>
-					` : ''}
-					<div class="receipt-total-row" style="font-weight: bold;">
-						<span>Total Bill:</span>
-						<span>₱${order.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-					</div>
-					<div class="receipt-total-row" style="color: #d6361f !important; font-weight: bold;">
-						<span>Downpayment Selected:</span>
-						<span>₱${order.downpayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-					</div>
-					<div class="receipt-total-row grand-total">
-						<span>Remaining Balance:</span>
-						<span>₱${order.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-					</div>
-				</div>
-
-				<div class="receipt-footer">
-					<div style="font-weight: bold; margin-bottom: 4px;">THANK YOU FOR YOUR PATRONAGE!</div>
-					<div>Please send a screenshot of this receipt and proof of downpayment to confirm your slot.</div>
-				</div>
-			</div>
-		`;
+		return receiptHtml(order);
 	}
+
+	/** The receipt page for this order: works after the order is completed too (Save as PDF from there). */
+	function receiptPageUrl(orderId: string): string {
+		const t = new URLSearchParams(window.location.search).get('t') || '';
+		return `/receipt?id=${encodeURIComponent(orderId)}&t=${encodeURIComponent(t)}`;
+	}
+	function setReceiptPageLinks(orderId: string) {
+		document.querySelectorAll<HTMLAnchorElement>('.receipt-page-link').forEach(a => { a.href = receiptPageUrl(orderId); });
+	}
+
 
 	function downloadReceiptImage(orderId: string) {
 		const receiptCard = document.getElementById('receipt-card-element');
@@ -2038,6 +1880,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 		if (verifiedScreen && receiptContainer && portalWizard && errorScreen) {
 			receiptContainer.innerHTML = generateReceiptHtml(order);
+			setReceiptPageLinks(order.id);
 			verifiedScreen.style.display = 'flex';
 			portalWizard.style.display = 'none';
 			errorScreen.style.display = 'none';
@@ -2101,6 +1944,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			balance: parseFloat(data.balance),
 			deliveryFee: parseFloat(data.delivery_fee ?? 0),
 			facebookName: data.facebook_name ?? '',
+			email: data.email ?? '',
 			items: (data.order_items ?? []).map((it: any) => ({
 				id: it.id,
 				name: it.name,
@@ -2433,6 +2277,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				customer: custInputName?.value || '',
 				contact: custInputContact?.value || '',
 				facebookName: custInputFb?.value || '',
+				email: custInputEmail?.value || '',
 				address: custInputAddress?.value || '',
 				deliveryDateTime: custInputDatetime?.value || '',
 				downpayment: custInputDownpayment?.value || '',
@@ -2479,6 +2324,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		put(custInputName, fields.customer);
 		put(custInputContact, typeof fields.contact === 'string' ? normalizePhMobile(fields.contact) : '');
 		put(custInputFb, fields.facebookName);
+		put(custInputEmail, fields.email);
 		put(custInputAddress, fields.address);
 		put(custInputDatetime, fields.deliveryDateTime);
 		put(custInputDownpayment, fields.downpayment);
@@ -2680,6 +2526,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		if (custInputName && currentOrder.customer && currentOrder.customer !== 'Pending Customer Details') custInputName.value = currentOrder.customer;
 		if (custInputContact && currentOrder.contact) custInputContact.value = normalizePhMobile(currentOrder.contact);
 		if (custInputFb && currentOrder.facebookName) custInputFb.value = currentOrder.facebookName;
+		if (custInputEmail && currentOrder.email) custInputEmail.value = currentOrder.email;
 		if (custInputAddress && currentOrder.address) custInputAddress.value = currentOrder.address;
 		// Date is never prefilled: the customer must pick it themselves
 		if (custInputDatetime) custInputDatetime.value = '';
@@ -2798,6 +2645,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				currentOrder.customer = custInputName.value.trim();
 				currentOrder.contact = custInputContact.value.trim();
 				currentOrder.facebookName = custInputFb.value.trim();
+				currentOrder.email = normalizeEmail(custInputEmail?.value);
 				// Pickup has no customer address; Meetup stores the preferred meetup place.
 				currentOrder.address = chosenMethod === 'Pickup' ? '' : custInputAddress.value.trim();
 				// Add the picked barangay to the address so it shows on the slip, dashboard and family calendar.
@@ -2821,6 +2669,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (reviewCustomerName) reviewCustomerName.textContent = currentOrder.customer;
 				if (reviewCustomerContact) reviewCustomerContact.textContent = currentOrder.contact;
 				if (reviewCustomerFb) reviewCustomerFb.textContent = currentOrder.facebookName || 'N/A';
+				if (reviewCustomerEmail) reviewCustomerEmail.textContent = currentOrder.email || 'None (no email copy)';
 				
 				const isPickup = currentOrder.fulfillmentType === 'Pickup';
 				if (reviewFulfillmentType) reviewFulfillmentType.textContent = currentOrder.fulfillmentType || 'Delivery';
@@ -2943,6 +2792,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							customer: currentOrder.customer,
 							contact: currentOrder.contact,
 							facebook_name: currentOrder.facebookName || null,
+							email: currentOrder.email || null,
 							address: currentOrder.address,
 							delivery_date_time: currentOrder.deliveryDateTime,
 							downpayment: currentOrder.downpayment,
@@ -2964,6 +2814,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (custOrderIdDisplay) {
 					custOrderIdDisplay.textContent = currentOrder.id;
 				}
+				setReceiptPageLinks(currentOrder.id);
 
 				goToStep(4);
 			} catch (e) {
@@ -3107,6 +2958,18 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				isValid = false;
 			} else {
 				zoneGroup.classList.remove('invalid');
+			}
+		}
+
+		// Email (optional): blank is fine, otherwise it must look like an email address
+		if (custInputEmail) {
+			const emailGroup = custInputEmail.parentElement?.parentElement;
+			custInputEmail.value = normalizeEmail(custInputEmail.value);
+			if (custInputEmail.value && !isValidEmail(custInputEmail.value)) {
+				emailGroup?.classList.add('invalid');
+				isValid = false;
+			} else {
+				emailGroup?.classList.remove('invalid');
 			}
 		}
 

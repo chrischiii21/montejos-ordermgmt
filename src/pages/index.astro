@@ -2840,6 +2840,7 @@ const canGenerateFamilyLink = await canGenerateFamilyKey();
 	import { MENU_ITEMS, PACKAGE_INCLUSIONS, getInclusionsForForm, getInclusionOptions, resolveChosenDessert } from '../lib/menu';
 	import { SERVICE_AREA_TOWNS, areaDistance } from '../lib/service-areas';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
+	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 
 	const supabase = createClient(
 		import.meta.env.PUBLIC_SUPABASE_URL,
@@ -2916,6 +2917,12 @@ function showConfirm(message) {
 		fulfillmentType?: 'Pickup' | 'Meetup' | 'Delivery';
 		deliveryFee?: number;
 		facebookName?: string;
+		email?: string;
+	}
+
+	/** For customer-typed text placed inside HTML (attributes or content). */
+	function escAttr(value: unknown): string {
+		return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 	}
 
 	// Constants (Settings still use localStorage — it's UI config only)
@@ -3165,6 +3172,7 @@ function showConfirm(message) {
 			balance: parseFloat(row.balance),
 			deliveryFee: parseFloat(row.delivery_fee ?? 0),
 			facebookName: row.facebook_name ?? '',
+			email: row.email ?? '',
 			items: (row.order_items ?? []).map((it: any) => ({
 				name: it.name,
 				quantity: it.quantity,
@@ -4483,6 +4491,10 @@ function showConfirm(message) {
 						<input type="text" id="edit-facebook-name" style="width: 100%; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 10px; border-radius: var(--radius); font-size: 0.875rem;" value="${order.facebookName || ''}" />
 					</div>
 					<div class="form-group" style="display: flex; flex-direction: column; gap: 4px;">
+						<label style="font-size: 0.7rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase;">Email (Optional)</label>
+						<input type="email" id="edit-customer-email" autocomplete="off" placeholder="For receipt & reminders" style="width: 100%; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 10px; border-radius: var(--radius); font-size: 0.875rem;" value="${escAttr(order.email)}" />
+					</div>
+					<div class="form-group" style="display: flex; flex-direction: column; gap: 4px;">
 						<label style="font-size: 0.7rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase;">Delivery Date & Time</label>
 						<input type="datetime-local" id="edit-delivery-datetime" style="width: 100%; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-primary); padding: 6px 10px; border-radius: var(--radius); font-size: 0.875rem; color-scheme: light dark;" value="${(order.deliveryDateTime || '').replace(' ', 'T')}" />
 					</div>
@@ -4502,6 +4514,10 @@ function showConfirm(message) {
 					<div class="detail-field" style="display: flex; flex-direction: column; gap: 2px;">
 						<span class="field-label" style="color: var(--text-secondary); font-size: 0.75rem;">Facebook Name:</span>
 						<span class="field-value" style="color: var(--text-primary); font-weight: 500;">${order.facebookName || 'N/A'}</span>
+					</div>
+					<div class="detail-field" style="display: flex; flex-direction: column; gap: 2px;">
+						<span class="field-label" style="color: var(--text-secondary); font-size: 0.75rem;">Email:</span>
+						<span class="field-value" style="color: var(--text-primary); font-weight: 500; overflow-wrap: anywhere;">${order.email ? escAttr(order.email) : 'N/A'}</span>
 					</div>
 					<div class="detail-field" style="display: flex; flex-direction: column; gap: 2px;">
 						<span class="field-label" style="color: var(--text-secondary); font-size: 0.75rem;">Fulfillment Type:</span>
@@ -4662,6 +4678,11 @@ function showConfirm(message) {
 				return;
 			}
 			const facebookName = (document.getElementById('edit-facebook-name') as HTMLInputElement).value.trim();
+			const email = normalizeEmail((document.getElementById('edit-customer-email') as HTMLInputElement | null)?.value);
+			if (email && !isValidEmail(email)) {
+				showToast('Please enter a valid email address (e.g. juan@gmail.com), or leave it blank.');
+				return;
+			}
 			const deliveryDateTime = (document.getElementById('edit-delivery-datetime') as HTMLInputElement).value;
 			const formattedDelivery = deliveryDateTime ? deliveryDateTime.replace('T', ' ') : '';
 
@@ -4672,6 +4693,7 @@ function showConfirm(message) {
 				address: address,
 				contact: contact,
 				facebook_name: facebookName || null,
+				email: email || null,
 				delivery_date_time: formattedDelivery || null
 			};
 
@@ -4692,6 +4714,7 @@ function showConfirm(message) {
 				order.address = address;
 				order.contact = contact;
 				order.facebookName = facebookName;
+				order.email = email;
 				order.deliveryDateTime = formattedDelivery;
 
 				activeEditSection = null;

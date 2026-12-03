@@ -1,0 +1,120 @@
+/* The customer's e-receipt card (src/lib/receipt.ts).
+   Used by the order link (src/pages/order.astro) and the receipt page (src/pages/receipt.astro).
+   Always a white paper card with dark text, in light and dark mode, so the downloaded image looks the same. */
+.receipt-card {
+	background: #ffffff;
+	color: #1a1a1a;
+	padding: 24px;
+	border-radius: var(--radius);
+	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+	font-family: 'Courier New', Courier, monospace; /* Classic receipt look */
+	width: 100%;
+	max-width: 420px;
+	margin: 0 auto;
+	border: 1px solid #e0e0e0;
+	position: relative;
+	text-align: left;
+}
+
+/* Force light text color contrast */
+.receipt-card, .receipt-card * {
+	color: #1a1a1a !important;
+}
+
+.receipt-card-header {
+	text-align: center;
+	border-bottom: 2px dashed #999;
+	padding-bottom: 16px;
+	margin-bottom: 16px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.receipt-card-logo {
+	width: 54px;
+	height: 54px;
+	border-radius: var(--radius);
+	object-fit: cover;
+	margin-bottom: 8px;
+}
+
+.receipt-card-title {
+	font-family: var(--font-display);
+	font-size: 1.45rem;
+	font-weight: 600;
+	margin: 4px 0;
+	letter-spacing: 0.03em;
+}
+
+.receipt-card-subtitle {
+	font-size: 0.75rem;
+	color: #666 !important;
+}
+
+.receipt-info-row {
+	display: flex;
+	justify-content: space-between;
+	font-size: 0.8rem;
+	margin-bottom: 6px;
+}
+
+.receipt-divider {
+	border-top: 1px dashed #ccc;
+	margin: 12px 0;
+}
+
+.receipt-item-row {
+	display: flex;
+	justify-content: space-between;
+	font-size: 0.8rem;
+	margin-bottom: 6px;
+}
+
+.receipt-totals {
+	font-size: 0.85rem;
+	margin-top: 12px;
+}
+
+.receipt-total-row {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 6px;
+}
+
+.receipt-total-row.grand-total {
+	font-size: 1.05rem;
+	font-weight: 800;
+	border-top: 1.5px solid #000;
+	padding-top: 6px;
+	margin-top: 4px;
+}
+
+.receipt-footer {
+	text-align: center;
+	margin-top: 20px;
+	padding-top: 12px;
+	border-top: 2px dashed #999;
+	font-size: 0.75rem;
+	line-height: 1.4;
+}
+
+/* Big faint stamp across the card for closed orders (receipt page) */
+.receipt-stamp {
+	position: absolute;
+	top: 38%;
+	left: 50%;
+	transform: translate(-50%, -50%) rotate(-18deg);
+	font-family: 'Courier New', Courier, monospace;
+	font-size: 2.2rem;
+	font-weight: 900;
+	letter-spacing: 0.12em;
+	padding: 4px 14px;
+	border: 4px solid currentColor;
+	border-radius: 8px;
+	opacity: 0.16;
+	pointer-events: none;
+	white-space: nowrap;
+}
+.receipt-card .receipt-stamp.is-paid { color: #059669 !important; }
+.receipt-card .receipt-stamp.is-cancelled { color: #b91c1c !important; }

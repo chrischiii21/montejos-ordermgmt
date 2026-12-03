@@ -1,0 +1,192 @@
+---
+// Customer e-receipt: /receipt?id=ORD-…&t=… (same id and signature as the order link).
+// Unlike the order link, it keeps working after the order is Completed or Cancelled, so the
+// confirmation / thank-you emails and Messenger can link to it. Read-only.
+import Layout from '../layouts/Layout.astro';
+import '../styles/receipt.css';
+import { serviceClient } from '../lib/family-link';
+import { isValidOrderSignature, isAwaitingCustomer } from '../lib/order-access';
+import { receiptHtml, receiptOrderFromRow } from '../lib/receipt';
+
+const id = Astro.url.searchParams.get('id') || '';
+const t = Astro.url.searchParams.get('t') || '';
+const orderNo = /^ORD-[\w-]{1,20}$/.test(id) ? id.replace('ORD-', '') : '';
+
+let html = '';
+let problem: { title: string; text: string } | null = null;
+let status = '';
+
+if (!orderNo || !isValidOrderSignature(id, t)) {
+	problem = { title: 'Invalid receipt link', text: 'This receipt link is incomplete or incorrect. Please use the link we sent you, or message our Facebook page.' };
+} else {
+	const db = serviceClient();
+	const { data, error } = db
+		? await db.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle()
+		: { data: null, error: new Error('Missing Supabase service env vars') };
+	if (error) console.error('receipt: order fetch failed', error);
+	if (!data) {
+		problem = { title: 'Receipt not found', text: `We could not find order #${orderNo}. Please message our Facebook page.` };
+	} else if (isAwaitingCustomer(data)) {
+		problem = { title: 'Order details not submitted yet', text: 'Your receipt will be ready once you fill in your details on your order link.' };
+	} else {
+		html = receiptHtml(receiptOrderFromRow(data));
+		status = data.status;
+	}
+}
+
+if (problem) Astro.response.status = problem.title === 'Receipt not found' ? 404 : 400;
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+// Link previews show the order number only, never customer details.
+const title = orderNo ? `Receipt #${orderNo}` : 'Receipt';
+---
+
+<Layout title={title} description="Your e-receipt from Montejo's Lechon & Food Trays.">
+	<main class="receipt-page">
+		<header class="receipt-page-header no-print">
+			<img src="/logo.jpg" alt="" width="40" height="40" />
+			<div>
+				<h1>Your E-Receipt</h1>
+				{status && <p>Order #{orderNo} · {status}</p>}
+			</div>
+		</header>
+
+		{problem ? (
+			<section class="receipt-problem">
+				<h2>{problem.title}</h2>
+				<p>{problem.text}</p>
+				<a class="rp-btn rp-btn-primary" href="https://m.me/100064148257945" target="_blank" rel="noopener">Message Us on Facebook</a>
+			</section>
+		) : (
+			<>
+				<div class="receipt-holder" set:html={html} />
+				<div class="receipt-actions no-print">
+					<button type="button" class="rp-btn rp-btn-primary" id="btn-download-image" data-order-id={id}>Download Receipt Image</button>
+					<button type="button" class="rp-btn rp-btn-secondary" id="btn-save-pdf">Save as PDF / Print</button>
+					<a class="rp-btn rp-btn-ghost" href="https://m.me/100064148257945" target="_blank" rel="noopener">Message Us on Facebook</a>
+				</div>
+				<p class="receipt-hint no-print">To save as PDF: tap <strong>Save as PDF / Print</strong>, then choose <strong>Save as PDF</strong> as the printer.</p>
+			</>
+		)}
+	</main>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" is:inline defer></script>
+</Layout>
+
+<script>
+	document.getElementById('btn-save-pdf')?.addEventListener('click', () => window.print());
+
+	const downloadBtn = document.getElementById('btn-download-image') as HTMLButtonElement | null;
+	downloadBtn?.addEventListener('click', async () => {
+		const card = document.getElementById('receipt-card-element');
+		// @ts-ignore loaded from the CDN above
+		const h2c = window.html2canvas;
+		if (!card || typeof h2c !== 'function') {
+			alert('The receipt is still loading. Please try again in a second.');
+			return;
+		}
+		const label = downloadBtn.textContent;
+		downloadBtn.disabled = true;
+		downloadBtn.textContent = 'Preparing image…';
+		try {
+			const canvas: HTMLCanvasElement = await h2c(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+			const blob: Blob | null = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+			if (!blob) throw new Error('Could not create the image');
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.download = `Receipt-${downloadBtn.dataset.orderId || 'order'}.png`;
+			link.href = url;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(url);
+		} catch (err) {
+			console.error('Receipt image failed', err);
+			alert('Could not create the image. You can take a screenshot instead.');
+		} finally {
+			downloadBtn.disabled = false;
+			downloadBtn.textContent = label;
+		}
+	});
+</script>
+
+<style>
+	.receipt-page {
+		max-width: 480px;
+		margin: 0 auto;
+		padding: 32px 16px 48px;
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+	.receipt-page-header {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.receipt-page-header img {
+		border-radius: var(--radius);
+		object-fit: cover;
+	}
+	.receipt-page-header h1 {
+		margin: 0;
+		font-size: 1.25rem;
+		font-weight: 800;
+		color: var(--text-primary);
+	}
+	.receipt-page-header p {
+		margin: 2px 0 0;
+		font-size: 0.85rem;
+		color: var(--text-secondary);
+	}
+	.receipt-actions {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.rp-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 48px;
+		padding: 12px 16px;
+		border-radius: var(--radius);
+		font: inherit;
+		font-weight: 700;
+		font-size: 0.95rem;
+		text-decoration: none;
+		cursor: pointer;
+		border: 1px solid transparent;
+	}
+	.rp-btn:disabled { opacity: 0.6; cursor: wait; }
+	.rp-btn-primary { background: var(--accent-primary); color: #fff; }
+	.rp-btn-secondary { background: var(--bg-card); color: var(--text-primary); border-color: var(--border-color); }
+	.rp-btn-ghost { background: transparent; color: var(--accent-primary); }
+	.rp-btn:focus-visible { outline: 3px solid var(--accent-primary); outline-offset: 2px; }
+	.receipt-hint {
+		margin: 0;
+		font-size: 0.8rem;
+		color: var(--text-secondary);
+		text-align: center;
+		line-height: 1.5;
+	}
+	.receipt-problem {
+		background: var(--bg-card);
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius);
+		padding: 28px 20px;
+		text-align: center;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.receipt-problem h2 { margin: 0; font-size: 1.15rem; color: var(--text-primary); }
+	.receipt-problem p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
+
+	/* Save as PDF / Print: just the receipt card, on white paper */
+	@media print {
+		:global(body) { background: #fff !important; }
+		.no-print { display: none !important; }
+		.receipt-page { padding: 0; max-width: none; }
+		:global(.receipt-card) { box-shadow: none !important; border: none !important; }
+	}
+</style>

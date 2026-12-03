@@ -7,12 +7,20 @@ import { isValidOrderSignature, isAwaitingCustomer, scheduledStatusAllows } from
 import { findZone, OTHER_ZONE } from '../../lib/delivery-zones';
 import { normalizePhMobile, isValidPhMobile, PH_MOBILE_HINT } from '../../lib/phone';
 import { deleteDraft } from '../../lib/order-drafts';
+import { normalizeEmail, isValidEmail, EMAIL_HINT } from '../../lib/email-address';
 
 const deny = (error: string, status = 403) => new Response(JSON.stringify({ error }), { status });
 
 // Fields a customer may fill in from their order link. Everything else (items, totals,
 // fees, status, notes) can only be changed from the logged-in dashboard.
-const CUSTOMER_FIELDS = ['customer', 'contact', 'facebook_name', 'address', 'delivery_date_time', 'downpayment'] as const;
+const CUSTOMER_FIELDS = ['customer', 'contact', 'facebook_name', 'email', 'address', 'delivery_date_time', 'downpayment'] as const;
+
+/** Optional email: blank → null, otherwise normalized. `false` when it isn't a valid address. */
+function cleanEmail(value: unknown): string | null | false {
+  const email = normalizeEmail(value);
+  if (!email) return null;
+  return isValidEmail(email) ? email : false;
+}
 
 function escapeHtml(text: string | null | undefined): string {
   if (!text) return '';
@@ -108,6 +116,11 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         const contact = normalizePhMobile(String(clean.contact ?? ''));
         if (!isValidPhMobile(contact)) return deny(`Please enter a valid ${PH_MOBILE_HINT}.`, 400);
         clean.contact = contact;
+        if ('email' in clean) {
+          const email = cleanEmail(clean.email);
+          if (email === false) return deny(`Please enter a ${EMAIL_HINT}, or leave it blank.`, 400);
+          clean.email = email;
+        }
         // Money is worked out here, never taken from the page.
         const total = parseFloat(oldOrder.total ?? 0) || 0;
         const dp = Math.min(Math.max(parseFloat(updates.downpayment) || 0, 0), total);
@@ -122,6 +135,11 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         }
         orderUpdates = { status: updates.status };
       }
+    } else if (orderUpdates && typeof orderUpdates === 'object' && 'email' in orderUpdates) {
+      // Dashboard edit of the customer's email: same rules as the order link.
+      const email = cleanEmail(orderUpdates.email);
+      if (email === false) return deny(`Please enter a ${EMAIL_HINT}, or leave it blank.`, 400);
+      orderUpdates = { ...orderUpdates, email };
     }
 
     // Pickup / Meetup / Delivery chosen by the customer on the order link, and the fee that goes with it:
