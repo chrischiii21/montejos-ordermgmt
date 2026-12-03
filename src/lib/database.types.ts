@@ -22,11 +22,9 @@ export type Database = {
           delivery_fee: number;
           facebook_name: string | null;
           email: string | null;                 // optional; for the receipt and reminders
-          messenger_psid: string | null;        // customer's Messenger ID for this Page (linked automatically)
-          messenger_linked_at: string | null;
         };
-        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'created_at' | 'email' | 'messenger_psid' | 'messenger_linked_at'> &
-          Partial<Pick<Database['public']['Tables']['orders']['Row'], 'email' | 'messenger_psid' | 'messenger_linked_at'>>;
+        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'created_at' | 'email'> &
+          Partial<Pick<Database['public']['Tables']['orders']['Row'], 'email'>>;
         Update: Partial<Database['public']['Tables']['orders']['Insert']>;
       };
       order_items: {
@@ -47,7 +45,7 @@ export type Database = {
         Row: {
           id: number;
           order_id: string;
-          channel: 'email' | 'messenger';
+          channel: 'email';
           kind: string;               // 'confirmation' | 'reminder' | 'completed' | 'cancelled' …
           sent_at: string;
         };

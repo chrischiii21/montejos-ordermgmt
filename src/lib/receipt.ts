@@ -1,7 +1,7 @@
 // The customer's e-receipt card. One design for every place it shows:
 //   - the order link after submitting (src/pages/order.astro, in the browser)
 //   - the receipt page /receipt?id=…&t=… (src/pages/receipt.astro, on the server), which keeps
-//     working after the order is Completed or Cancelled, for the emails and Messenger.
+//     working after the order is Completed or Cancelled, so the emails can link to it.
 // Styles: src/styles/receipt.css
 
 import { deliveryFeePending } from './service-areas';

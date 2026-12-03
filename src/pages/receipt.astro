@@ -1,7 +1,7 @@
 ---
 // Customer e-receipt: /receipt?id=ORD-…&t=… (same id and signature as the order link).
 // Unlike the order link, it keeps working after the order is Completed or Cancelled, so the
-// confirmation / thank-you emails and Messenger can link to it. Read-only.
+// confirmation / thank-you emails can link to it. Read-only.
 import Layout from '../layouts/Layout.astro';
 import '../styles/receipt.css';
 import { serviceClient } from '../lib/family-link';
