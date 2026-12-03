@@ -333,13 +333,27 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						<span class="error-message">Please write your full address details: street or purok, and a nearby landmark</span>
 					</div>
 
-					<div class="form-group">
-						<label for="cust-input-datetime" id="cust-datetime-label">Delivery/Meetup Date & Time</label>
-						<div class="input-wrapper">
-							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="input-icon"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-							<input type="datetime-local" id="cust-input-datetime" required autocomplete="off" />
+					<!-- Date & time: tap a day on the calendar, then a time. Fills the hidden field as "YYYY-MM-DDTHH:MM". -->
+					<div class="form-group" id="cust-datetime-group">
+						<span class="field-label" id="cust-datetime-label">Delivery/Meetup Date & Time</span>
+						<div class="dt-picker">
+							<input type="hidden" id="cust-input-datetime" />
+							<div class="dt-cal" role="group" aria-labelledby="cust-datetime-label">
+								<div class="dt-cal-head">
+									<button type="button" class="dt-nav" id="dt-prev" aria-label="Previous month">&#8249;</button>
+									<strong class="dt-month" id="dt-month" aria-live="polite"></strong>
+									<button type="button" class="dt-nav" id="dt-next" aria-label="Next month">&#8250;</button>
+								</div>
+								<div class="dt-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+								<div class="dt-days" id="dt-days"></div>
+							</div>
+							<div class="dt-times" id="dt-times">
+								<p class="dt-step" id="dt-time-hint">Pick a date first, then choose a time.</p>
+								<div id="dt-time-groups"></div>
+							</div>
+							<p class="dt-summary" id="dt-summary" aria-live="polite" hidden></p>
 						</div>
-						<span class="error-message">Delivery date and time are required</span>
+						<span class="error-message">Please choose a date and a time</span>
 					</div>
 
 					<div class="form-group">
@@ -1232,6 +1246,53 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		font-size: 0.875rem;
 		width: 100%;
 	}
+
+	/* Date & time picker */
+	.field-label { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+	.form-group.invalid > .field-label { color: var(--status-cancelled); }
+	.dt-picker { display: flex; flex-direction: column; gap: 12px; }
+	.dt-cal, .dt-times {
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius);
+		background: var(--bg-card);
+		padding: 12px;
+	}
+	.form-group.invalid .dt-cal, .form-group.invalid .dt-times { border-color: var(--status-cancelled); }
+	.dt-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+	.dt-month { font-size: 0.95rem; color: var(--text-primary); }
+	.dt-nav {
+		width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border-color);
+		background: transparent; color: var(--text-primary); font-size: 1.4rem; line-height: 1; cursor: pointer;
+	}
+	.dt-nav:disabled { opacity: 0.3; cursor: default; }
+	.dt-weekdays, .dt-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+	.dt-weekdays span { text-align: center; font-size: 0.7rem; font-weight: 600; color: var(--text-muted); padding: 2px 0 4px; }
+	.dt-day {
+		aspect-ratio: 1; min-height: 38px; border: none; border-radius: 10px; background: transparent;
+		color: var(--text-primary); font-family: var(--font-family); font-size: 0.9rem; font-weight: 600; cursor: pointer;
+	}
+	.dt-day:hover:not(:disabled) { background: rgba(var(--tint-rgb), 0.06); }
+	.dt-day:disabled { color: var(--text-muted); opacity: 0.4; cursor: default; font-weight: 400; }
+	.dt-day.is-today { box-shadow: inset 0 0 0 1.5px var(--accent-primary); }
+	.dt-day.is-selected { background: var(--accent-primary); color: #fff; box-shadow: none; }
+	.dt-step { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
+	.dt-time-group + .dt-time-group { margin-top: 10px; }
+	.dt-time-group-name { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
+	.dt-time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
+	.dt-time {
+		min-height: 42px; border: 1px solid var(--border-color); border-radius: 10px; background: transparent;
+		color: var(--text-primary); font-family: var(--font-family); font-size: 0.85rem; font-weight: 600; cursor: pointer;
+	}
+	.dt-time:hover:not(:disabled) { border-color: var(--accent-primary); }
+	.dt-time:disabled { opacity: 0.35; cursor: default; text-decoration: line-through; }
+	.dt-time.is-selected { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+	.dt-day:focus-visible, .dt-time:focus-visible, .dt-nav:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	.dt-summary {
+		margin: 0; padding: 10px 12px; border-radius: var(--radius);
+		background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);
+		color: var(--text-primary); font-size: 0.9rem; font-weight: 600;
+	}
+	@media (max-width: 380px) { .dt-time-grid { grid-template-columns: repeat(3, 1fr); } }
 
 	.error-message {
 		font-size: 0.75rem;
@@ -2715,6 +2776,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		});
 
 		// Form Step 2 Submission (Goes to Step 3 Review instead of saving directly to DB)
+		setupDateTimePicker();
 		setupStep2LiveChecks();
 		customerInfoForm?.addEventListener('submit', (e) => {
 			e.preventDefault();
@@ -2941,7 +3003,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 	function goToStep(step: number) {
 		currentStep = step;
-		if (step === 2) setTimeout(refreshStep2State, 0); // fields may have been pre-filled or restored
+		if (step === 2) setTimeout(() => { syncDateTimePicker(); refreshStep2State(); }, 0); // fields may have been pre-filled or restored
 		if (step !== 2) hideFormToast();
 
 		// Toggle sections visibility
@@ -2995,6 +3057,140 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		}
 	}
 
+	// ---------- Date & time picker ----------
+	// Replaces the phone's date+time wheel: a month calendar and time buttons every 30 minutes.
+	// The chosen value goes into #cust-input-datetime as "YYYY-MM-DDTHH:MM" (same as before), so
+	// drafts, checks and saving are unchanged. Times are the customer's phone time (Philippines).
+	const DT_FIRST_SLOT = 5 * 60;   // 5:00 AM
+	const DT_LAST_SLOT = 21 * 60;   // 9:00 PM
+	const DT_STEP = 30;             // minutes between time buttons
+	let dtDate = '';                // 'YYYY-MM-DD'
+	let dtTime = '';                // 'HH:MM'
+	let dtView = new Date();        // month shown
+	dtView.setDate(1);
+
+	const pad2 = (n: number) => String(n).padStart(2, '0');
+	const ymd = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+	const time12 = (hhmm: string) => {
+		const [h, m] = hhmm.split(':').map(Number);
+		return `${((h + 11) % 12) + 1}:${pad2(m)} ${h < 12 ? 'AM' : 'PM'}`;
+	};
+
+	function dtWrite() {
+		custInputDatetime.value = dtDate && dtTime ? `${dtDate}T${dtTime}` : '';
+		const summary = document.getElementById('dt-summary');
+		if (summary) {
+			summary.hidden = !(dtDate && dtTime);
+			if (dtDate && dtTime) {
+				const [y, mo, d] = dtDate.split('-').map(Number);
+				const day = new Date(y, mo - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+				summary.textContent = `✓ ${day} at ${time12(dtTime)}`;
+			}
+		}
+	}
+
+	function dtRenderDays() {
+		const grid = document.getElementById('dt-days');
+		const month = document.getElementById('dt-month');
+		if (!grid || !month) return;
+		const today = new Date(); today.setHours(0, 0, 0, 0);
+		const y = dtView.getFullYear(), m = dtView.getMonth();
+		month.textContent = dtView.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+		const prev = document.getElementById('dt-prev') as HTMLButtonElement | null;
+		if (prev) prev.disabled = y < today.getFullYear() || (y === today.getFullYear() && m <= today.getMonth());
+
+		const cells: string[] = [];
+		const lead = new Date(y, m, 1).getDay();
+		for (let i = 0; i < lead; i++) cells.push('<span></span>');
+		const count = new Date(y, m + 1, 0).getDate();
+		for (let d = 1; d <= count; d++) {
+			const date = new Date(y, m, d);
+			const key = ymd(date);
+			const past = date < today;
+			const cls = ['dt-day', key === ymd(today) ? 'is-today' : '', key === dtDate ? 'is-selected' : ''].filter(Boolean).join(' ');
+			const label = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+			cells.push(`<button type="button" class="${cls}" data-date="${key}" ${past ? 'disabled' : ''} aria-pressed="${key === dtDate}" aria-label="${label}">${d}</button>`);
+		}
+		grid.innerHTML = cells.join('');
+	}
+
+	function dtRenderTimes() {
+		const box = document.getElementById('dt-time-groups');
+		const hint = document.getElementById('dt-time-hint');
+		if (!box || !hint) return;
+		if (!dtDate) { box.innerHTML = ''; hint.textContent = 'Pick a date first, then choose a time.'; return; }
+		hint.textContent = 'Now choose a time:';
+		const now = new Date();
+		const isToday = dtDate === ymd(now);
+		const nowMin = now.getHours() * 60 + now.getMinutes();
+		const slots: number[] = [];
+		for (let t = DT_FIRST_SLOT; t <= DT_LAST_SLOT; t += DT_STEP) slots.push(t);
+		// A saved time that isn't on the list (e.g. set by the shop) still shows, selected.
+		if (dtTime) {
+			const [h, mi] = dtTime.split(':').map(Number);
+			if (!slots.includes(h * 60 + mi)) slots.push(h * 60 + mi);
+		}
+		slots.sort((a, b) => a - b);
+		const groups: [string, (t: number) => boolean][] = [
+			['Morning', t => t < 12 * 60],
+			['Afternoon', t => t >= 12 * 60 && t < 18 * 60],
+			['Evening', t => t >= 18 * 60]
+		];
+		let available = 0;
+		box.innerHTML = groups.map(([name, inGroup]) => {
+			const btns = slots.filter(inGroup).map(t => {
+				const hhmm = `${pad2(Math.floor(t / 60))}:${pad2(t % 60)}`;
+				const past = isToday && t <= nowMin;
+				if (!past) available++;
+				return `<button type="button" class="dt-time${hhmm === dtTime ? ' is-selected' : ''}" data-time="${hhmm}" ${past ? 'disabled' : ''} aria-pressed="${hhmm === dtTime}">${time12(hhmm)}</button>`;
+			}).join('');
+			return btns ? `<div class="dt-time-group"><span class="dt-time-group-name">${name}</span><div class="dt-time-grid">${btns}</div></div>` : '';
+		}).join('');
+		if (!available) hint.textContent = 'No more times today. Please pick another date.';
+	}
+
+	/** Show what's in the hidden field (after prefill or a restored draft). */
+	function syncDateTimePicker() {
+		const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(custInputDatetime?.value || '');
+		dtDate = m ? m[1] : '';
+		dtTime = m ? m[2] : '';
+		if (dtDate) {
+			const [y, mo] = dtDate.split('-').map(Number);
+			dtView = new Date(y, mo - 1, 1);
+		}
+		dtRenderDays();
+		dtRenderTimes();
+		dtWrite();
+	}
+
+	function setupDateTimePicker() {
+		document.getElementById('dt-prev')?.addEventListener('click', () => { dtView = new Date(dtView.getFullYear(), dtView.getMonth() - 1, 1); dtRenderDays(); });
+		document.getElementById('dt-next')?.addEventListener('click', () => { dtView = new Date(dtView.getFullYear(), dtView.getMonth() + 1, 1); dtRenderDays(); });
+		document.getElementById('dt-days')?.addEventListener('click', e => {
+			const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.dt-day');
+			if (!btn || btn.disabled) return;
+			dtDate = btn.dataset.date || '';
+			// Keep the chosen time only if it's still possible on the new date.
+			if (dtTime && dtDate === ymd(new Date())) {
+				const [h, mi] = dtTime.split(':').map(Number);
+				const now = new Date();
+				if (h * 60 + mi <= now.getHours() * 60 + now.getMinutes()) dtTime = '';
+			}
+			dtRenderDays();
+			dtRenderTimes();
+			dtWrite();
+			if (!dtTime) document.getElementById('dt-times')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		});
+		document.getElementById('dt-time-groups')?.addEventListener('click', e => {
+			const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.dt-time');
+			if (!btn || btn.disabled) return;
+			dtTime = btn.dataset.time || '';
+			dtRenderTimes();
+			dtWrite();
+		});
+		syncDateTimePicker();
+	}
+
 	// ---------- Step 2 checks ----------
 	// One list of what's missing, used for: the red flags (live, once a field has been touched),
 	// the "N left" note on the button, and the toast + scroll when Confirm & Next is tapped.
@@ -3037,7 +3233,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		}
 		const email = normalizeEmail(custInputEmail?.value);
 		if (email && !isValidEmail(email)) add(custInputEmail, 'Email address (check it, or leave it blank)');
-		if (!custInputDatetime.value) add(custInputDatetime, 'Date & time');
+		if (!custInputDatetime.value) add(custInputDatetime, dtDate ? 'Time (pick one under the calendar)' : 'Date & time');
 		const dpVal = parseFloat(custInputDownpayment.value.trim());
 		if (isNaN(dpVal) || dpVal < 0) add(custInputDownpayment, 'Downpayment amount');
 		return out;
