@@ -54,6 +54,16 @@ export const POST: APIRoute = async ({ request }) => {
 		}
 		fields.desserts = desserts;
 	}
+	// Items the customer added (checked again on submit): [{ name, quantity, dessert? }]
+	if (Array.isArray(raw.added)) {
+		fields.added = raw.added.slice(0, 20)
+			.filter((a: any) => a && typeof a.name === 'string')
+			.map((a: any) => ({
+				name: a.name.slice(0, 120),
+				quantity: Math.min(Math.max(Math.floor(Number(a.quantity)) || 0, 0), 50),
+				...(typeof a.dessert === 'string' ? { dessert: a.dessert.slice(0, 60) } : {})
+			}));
+	}
 
 	await saveDraft(id, Number(body?.step) || 1, fields);
 	return json({ ok: true });

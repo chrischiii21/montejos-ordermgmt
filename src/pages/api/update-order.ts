@@ -10,6 +10,7 @@ import { deleteDraft } from '../../lib/order-drafts';
 import { normalizeEmail, isValidEmail, EMAIL_HINT } from '../../lib/email-address';
 import { syncOrderToGoogle } from '../../lib/google-calendar';
 import { sendOrderEmail } from '../../lib/email';
+import { cleanAddedItems, addedTotal } from '../../lib/added-items';
 
 const deny = (error: string, status = 403) => new Response(JSON.stringify({ error }), { status });
 
@@ -74,7 +75,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
   try {
     const payload = await request.json().catch(() => ({}));
-    const { id, items, isCustomerVerification, dessertChoices, t, deliveryZone, fulfillmentType } = payload as any;
+    const { id, items, isCustomerVerification, dessertChoices, t, deliveryZone, fulfillmentType, addedItems } = payload as any;
     let { orderUpdates } = payload as any;
 
     if (!id) return new Response(JSON.stringify({ error: 'Missing order ID' }), { status: 400 });
@@ -149,6 +150,10 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     //   - Pickup → no fee;  Meetup → 0 for now (agreed by message, added later)
     //   - Delivery → fee of the chosen barangay (Settings → Delivery Fees); "not on the list" → 0 for now
     // Total and balance are recalculated here; the downpayment stays as entered.
+    // Items the customer added on the order link: menu items and menu prices only (src/lib/added-items.ts).
+    const added = isCustomerVerification ? cleanAddedItems(addedItems) : { items: [] };
+    if (added.error) return deny(added.error, 400);
+
     if (isCustomerVerification && orderUpdates) {
       const METHODS = ['Pickup', 'Meetup', 'Delivery'];
       // Set by the shop → fixed, whatever the page sends. Empty → the customer's choice (required).
@@ -157,7 +162,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       const oldMethod = oldOrder.fulfillment_type || 'Delivery';
       const method = locked ? oldOrder.fulfillment_type : fulfillmentType;
       const oldFee = parseFloat(oldOrder.delivery_fee ?? 0) || 0;
-      const subtotal = (parseFloat(oldOrder.total ?? 0) || 0) - oldFee;
+      const subtotal = (parseFloat(oldOrder.total ?? 0) || 0) - oldFee + addedTotal(added.items);
 
       let fee = 0;
       if (method === oldMethod && oldFee > 0) {
@@ -202,6 +207,22 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           console.error('Dessert choice update error', dessertErr);
           return new Response(JSON.stringify({ error: dessertErr.message || dessertErr }), { status: 500 });
         }
+      }
+    }
+
+    // 2-pre. Save the customer's added items (before the order, so a failure leaves the order untouched).
+    if (added.items.length) {
+      const { error: addErr } = await supabase.from('order_items').insert(added.items.map(it => ({
+        order_id: id,
+        name: it.name,
+        quantity: it.quantity,
+        price: it.price,
+        total: it.total,
+        custom_inclusions: it.customInclusions
+      })));
+      if (addErr) {
+        console.error('Added items insert error', addErr);
+        return new Response(JSON.stringify({ error: 'Could not add your extra items. Please try again.' }), { status: 500 });
       }
     }
 
@@ -297,7 +318,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
               `📞 Contact Number of the Receiver/s: ${escapeHtml(orderData.contact || '')}\n` +
               `⏰ Time & Date: <b>${escapeHtml(formattedDateTime)}</b>\n` +
               `🛒 List of Order/s:\n` +
-              `${itemsText || 'No items'}\n\n` +
+              `${itemsText || 'No items'}\n` +
+              (added.items.length ? `🆕 <b>Added by the customer:</b> ${added.items.map(it => `${it.quantity}x ${escapeHtml(it.name)}`).join(', ')}\n` : '') +
+              `\n` +
               `💰 Subtotal: <b>₱${formattedSubtotal}</b>\n` +
               `🛵 Delivery/Meetup Fee: <b>${feeToConfirm ? `TO BE CONFIRMED (${feeReason})` : `₱${formattedDeliveryFee}`}</b>\n` +
               `💵 TOTAL: <b>₱${formattedTotal}</b>${feeToConfirm ? ' + delivery fee' : ''}\n` +

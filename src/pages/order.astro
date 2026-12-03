@@ -151,6 +151,28 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					<!-- Dynamic items list -->
 				</div>
 
+				<!-- Customer can add more items from the menu (priced by the server from src/lib/menu.ts) -->
+				<div class="add-more" id="add-more">
+					<div class="add-more-head">
+						<div class="add-more-text">
+							<strong>Want to add more to your order?</strong>
+							<span>Pick from our menu. Added items go on your total.</span>
+						</div>
+						<button type="button" class="btn-add-more" id="btn-add-more" aria-expanded="false" aria-controls="add-more-menu">+ Add items</button>
+					</div>
+					<div class="add-more-menu" id="add-more-menu" hidden>
+						<div class="input-wrapper add-more-search">
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="input-icon" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+							<input type="search" id="add-more-search" placeholder="Search the menu, e.g. shanghai" autocomplete="off" aria-label="Search the menu" />
+						</div>
+						<div class="add-more-list" id="add-more-list"></div>
+						<div class="add-more-foot">
+							<span id="add-more-sum" aria-live="polite"></span>
+							<button type="button" class="btn btn-primary" id="btn-add-done">Done</button>
+						</div>
+					</div>
+				</div>
+
 				<div class="order-totals-summary">
 					<div class="summary-row font-medium" id="cust-fulfillment-row" style="display: none; opacity: 0.85;">
 						<span>Fulfillment Method</span>
@@ -1247,6 +1269,59 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		width: 100%;
 	}
 
+	/* Add more items */
+	.add-more {
+		margin: 4px 0 16px;
+		border: 1.5px dashed var(--border-color-hover, rgba(214, 54, 31, 0.45));
+		border-radius: var(--radius);
+		padding: 14px;
+		text-align: left;
+	}
+	.add-more-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+	.add-more-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+	.add-more-text strong { font-size: 0.95rem; color: var(--text-primary); }
+	.add-more-text span { font-size: 0.8rem; color: var(--text-secondary); }
+	.btn-add-more {
+		min-height: 44px; padding: 10px 16px; border-radius: var(--radius-pill, 999px);
+		border: 1.5px solid var(--accent-primary); background: transparent; color: var(--accent-primary);
+		font-family: var(--font-family); font-weight: 700; font-size: 0.9rem; cursor: pointer; white-space: nowrap;
+	}
+	.btn-add-more[aria-expanded='true'] { background: var(--accent-primary); color: #fff; }
+	.add-more-menu { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+	.add-more-menu[hidden] { display: none; }
+	.add-more-list { display: flex; flex-direction: column; gap: 14px; max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+	.add-cat-name { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
+	.add-row { border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 12px; }
+	.add-row + .add-row { margin-top: 6px; }
+	.add-row.is-on { border-color: var(--accent-primary); background: rgba(214, 54, 31, 0.04); }
+	.add-row-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+	.add-row-text { display: flex; flex-direction: column; min-width: 0; }
+	.add-row-name { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
+	.add-row-price { font-size: 0.8rem; color: var(--text-secondary); }
+	.qty-stepper { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+	.qty-btn {
+		width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border-color);
+		background: var(--bg-card); color: var(--text-primary); font-size: 1.2rem; font-weight: 700; cursor: pointer;
+	}
+	.qty-btn:disabled { opacity: 0.35; cursor: default; }
+	.qty-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	.qty-val { min-width: 26px; text-align: center; font-weight: 700; color: var(--text-primary); }
+	.add-dessert { margin-top: 10px; }
+	.add-dessert-label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+	.add-dessert-label.is-required { color: var(--status-cancelled); }
+	.add-more-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+	.add-more-foot span { font-weight: 700; color: var(--text-primary); }
+	.add-empty { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
+	.added-tag {
+		font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+		color: #047857; background: rgba(16, 185, 129, 0.12); border-radius: 999px; padding: 2px 8px;
+	}
+	.added-remove {
+		border: none; background: transparent; color: var(--status-cancelled); font-size: 0.78rem;
+		font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px;
+	}
+	:root[data-theme='dark'] .added-tag { color: #6ee7b7; }
+
 	/* Date & time picker */
 	.field-label { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
 	.form-group.invalid > .field-label { color: var(--status-cancelled); }
@@ -1585,7 +1660,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 <script>
 	import { createClient } from '@supabase/supabase-js';
-	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../lib/menu';
+	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice, MENU_ITEMS, isBilaoPackage } from '../lib/menu';
+	import { menuPrice, MAX_ADDED_QTY } from '../lib/added-items';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 	import { receiptHtml } from '../lib/receipt';
@@ -1948,6 +2024,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 			// Update downpayment percentages in text label/notes
 			const pct = decoded.dpPct !== undefined ? decoded.dpPct : 50;
+			if (Number.isFinite(Number(pct))) requiredDpPct = Number(pct);
 			const labelEl = document.getElementById('required-downpayment-label');
 			if (labelEl) labelEl.textContent = `Required Downpayment (${pct}%)`;
 			const noteEl = document.getElementById('required-downpayment-note');
@@ -2143,6 +2220,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			renderStep1Items();
 			updateContinueState();
 		});
+		document.getElementById('customer-items-list')?.addEventListener('click', e => {
+			const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-added-remove]');
+			if (!btn) return;
+			delete addedState[btn.dataset.addedRemove!];
+			applyAdded();
+		});
+		baseDownpayment = currentOrder.downpayment || 0;
+		setupAddMore();
 
 		// Render totals
 		renderTotalsAndFields();
@@ -2185,6 +2270,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		}
 		ownerFee = currentOrder.deliveryFee || 0;
 		subtotal = parseFloat((currentOrder.total - ownerFee).toFixed(2));
+		baseSubtotal = subtotal;
+		applyAdded(); // a restored draft may already have added items
 
 		document.querySelectorAll<HTMLButtonElement>('.method-opt[data-method]').forEach(btn => {
 			btn.addEventListener('click', () => {
@@ -2423,7 +2510,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				method: methodLocked ? '' : chosenMethod,
 				zone: selectedZone,
 				otherAreaText,
-				desserts
+				desserts,
+				added: addedInputs()
 			}
 		};
 	}
@@ -2483,6 +2571,19 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (zoneInput) zoneInput.value = fields.zone;
 			}
 		}
+		if (Array.isArray(fields.added) && fields.added.length) {
+			for (const a of fields.added) {
+				if (!a || typeof a.name !== 'string' || menuPrice(a.name) === null) continue;
+				const qty = Math.min(Math.max(Math.floor(Number(a.quantity)) || 0, 0), MAX_ADDED_QTY);
+				if (!qty) continue;
+				addedState[a.name] = { qty, dessert: typeof a.dessert === 'string' && DESSERT_OPTIONS.includes(a.dessert) ? a.dessert : undefined };
+			}
+			applyAdded();
+			renderAddMoreList();
+			// The saved downpayment already counted these items (or was typed by the customer).
+			if (custInputDownpayment && typeof fields.downpayment === 'string' && fields.downpayment.trim()) custInputDownpayment.value = fields.downpayment;
+			restored = true;
+		}
 		if (fields.desserts && typeof fields.desserts === 'object') {
 			for (const [k, d] of Object.entries(fields.desserts)) {
 				const i = Number(k);
@@ -2531,6 +2632,137 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraftNow(true); });
 	}
 
+	// ---------- Add more items (customer) ----------
+	// The customer can add menu items on top of what the shop set (never change or remove the shop's).
+	// Shown here with menu prices; the server re-checks and re-prices on submit (src/lib/added-items.ts).
+	// Added lines go after the shop's items in currentOrder.items, so dessert picks keep their indexes.
+	const addedState: Record<string, { qty: number; dessert?: string }> = {};
+	let baseSubtotal = 0;          // shop's items, without fees
+	let baseDownpayment = 0;       // downpayment the shop asked for
+	let requiredDpPct = 50;        // from the shop's settings in the link
+	let dpTouched = false;         // customer typed their own downpayment
+	let addedSearch = '';
+
+	const pesoAmt = (n: number) => `₱${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+	function addedEntries() {
+		return Object.entries(addedState).filter(([, v]) => v.qty > 0);
+	}
+	function addedInputs() {
+		return addedEntries().map(([name, v]) => ({ name, quantity: v.qty, ...(v.dessert ? { dessert: v.dessert } : {}) }));
+	}
+	function addedSum(): number {
+		return parseFloat(addedEntries().reduce((s, [name, v]) => s + (menuPrice(name) ?? 0) * v.qty, 0).toFixed(2));
+	}
+	function addedMissingDessert(): string[] {
+		return addedEntries().filter(([name, v]) => isBilaoPackage(name) && !v.dessert).map(([name]) => `${name} (added)`);
+	}
+	function addedKeyForIndex(index: number): string {
+		return addedEntries()[index - originalItems.length]?.[0] ?? '';
+	}
+
+	/** Put the added lines into the order, then refresh totals, downpayment and the list. */
+	function applyAdded() {
+		if (!currentOrder) return;
+		const lines: OrderItem[] = addedEntries().map(([name, v]) => {
+			const price = menuPrice(name) ?? 0;
+			const shown = v.dessert ? applyDessertChoice(name, [], v.dessert) : { name, customInclusions: [] as string[] };
+			return { name: shown.name, quantity: v.qty, price, total: parseFloat((price * v.qty).toFixed(2)), customInclusions: shown.customInclusions };
+		});
+		currentOrder.items = currentOrder.items.slice(0, originalItems.length).concat(lines);
+		const extra = addedSum();
+		subtotal = parseFloat((baseSubtotal + extra).toFixed(2));
+		// Ask the same downpayment share on the added items.
+		currentOrder.downpayment = parseFloat((baseDownpayment + extra * requiredDpPct / 100).toFixed(2));
+		if (custInputDownpayment && !dpTouched) custInputDownpayment.value = String(currentOrder.downpayment);
+		applyMethod();
+		const set = (id: string, text: string) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+		set('cust-subtotal', pesoAmt(subtotal));
+		set('cust-downpayment', pesoAmt(currentOrder.downpayment));
+		set('add-more-sum', extra ? `Added: ${pesoAmt(extra)}` : '');
+		renderStep1Items();
+		updateContinueState();
+	}
+
+	function renderAddMoreList() {
+		const list = document.getElementById('add-more-list');
+		if (!list) return;
+		const q = addedSearch.trim().toLowerCase();
+		const html = MENU_ITEMS.map(cat => {
+			const rows = cat.items.filter(it => !q || it.name.toLowerCase().includes(q) || cat.category.toLowerCase().includes(q)).map(it => {
+				const st = addedState[it.name];
+				const qty = st?.qty ?? 0;
+				const key = it.name.replace(/"/g, '&quot;');
+				const dessert = qty > 0 && isBilaoPackage(it.name) ? `
+					<div class="add-dessert">
+						<span class="add-dessert-label${st?.dessert ? '' : ' is-required'}">${st?.dessert ? 'Dessert:' : 'Choose a dessert (required):'}</span>
+						<div class="dessert-options" role="radiogroup" aria-label="Dessert for ${key}">
+							${DESSERT_OPTIONS.map(d => `<button type="button" class="dessert-opt${st?.dessert === d ? ' is-selected' : ''}" role="radio" aria-checked="${st?.dessert === d}" data-add-dessert="${key}" data-dessert="${d}">${d}</button>`).join('')}
+						</div>
+					</div>` : '';
+				return `
+					<div class="add-row${qty ? ' is-on' : ''}">
+						<div class="add-row-main">
+							<div class="add-row-text">
+								<span class="add-row-name">${it.name}</span>
+								<span class="add-row-price">${pesoAmt(it.price)}</span>
+							</div>
+							<div class="qty-stepper">
+								<button type="button" class="qty-btn" data-add-step="-1" data-add-name="${key}" ${qty ? '' : 'disabled'} aria-label="One less ${key}">−</button>
+								<span class="qty-val" aria-live="polite">${qty}</span>
+								<button type="button" class="qty-btn" data-add-step="1" data-add-name="${key}" ${qty >= MAX_ADDED_QTY ? 'disabled' : ''} aria-label="One more ${key}">+</button>
+							</div>
+						</div>
+						${dessert}
+					</div>`;
+			}).join('');
+			return rows ? `<div class="add-cat"><div class="add-cat-name">${cat.category}</div>${rows}</div>` : '';
+		}).join('');
+		list.innerHTML = html || '<p class="add-empty">Nothing matches. Try another word, or message our page.</p>';
+	}
+
+	function setupAddMore() {
+		const toggle = document.getElementById('btn-add-more');
+		const menu = document.getElementById('add-more-menu');
+		const open = (on: boolean) => {
+			if (!menu || !toggle) return;
+			menu.hidden = !on;
+			toggle.setAttribute('aria-expanded', String(on));
+			toggle.textContent = on ? 'Close menu' : (addedEntries().length ? '+ Add or change items' : '+ Add items');
+			if (on) { renderAddMoreList(); menu.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+		};
+		toggle?.addEventListener('click', () => open(!!menu?.hidden));
+		document.getElementById('btn-add-done')?.addEventListener('click', () => {
+			open(false);
+			document.getElementById('customer-items-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		});
+		document.getElementById('add-more-search')?.addEventListener('input', e => {
+			addedSearch = (e.target as HTMLInputElement).value;
+			renderAddMoreList();
+		});
+		document.getElementById('add-more-list')?.addEventListener('click', e => {
+			const t = e.target as HTMLElement;
+			const step = t.closest<HTMLButtonElement>('[data-add-step]');
+			if (step && !step.disabled) {
+				const name = step.dataset.addName!;
+				if (menuPrice(name) === null) return;
+				const cur = addedState[name] ?? { qty: 0 };
+				const qty = Math.min(Math.max(cur.qty + Number(step.dataset.addStep), 0), MAX_ADDED_QTY);
+				if (qty) addedState[name] = { ...cur, qty }; else delete addedState[name];
+				applyAdded();
+				renderAddMoreList();
+				return;
+			}
+			const dessertBtn = t.closest<HTMLButtonElement>('[data-add-dessert]');
+			if (dessertBtn) {
+				const name = dessertBtn.dataset.addDessert!;
+				if (addedState[name]) addedState[name].dessert = dessertBtn.dataset.dessert;
+				applyAdded();
+				renderAddMoreList();
+			}
+		});
+	}
+
 	// ---------- Dessert choice (Bilao packages) ----------
 	let originalItems: OrderItem[] = [];
 	let dessertPending: number[] = [];       // indexes of items that need a dessert
@@ -2542,13 +2774,13 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 	// "Verify & Continue" needs the checkbox AND a dessert for every Bilao package.
 	function updateContinueState() {
-		const missing = missingDesserts();
+		const missing = [...missingDesserts().map(i => originalItems[i].name), ...addedMissingDessert()];
 		if (btnGotoStep2) btnGotoStep2.disabled = !(verifyCheckbox?.checked && missing.length === 0);
 		const note = document.getElementById('dessert-required-note');
 		if (note) {
 			note.style.display = missing.length ? 'block' : 'none';
 			note.textContent = missing.length
-				? `Please choose your dessert for: ${missing.map(i => originalItems[i].name).join(', ')}`
+				? `Please choose your dessert for: ${missing.join(', ')}`
 				: '';
 		}
 	}
@@ -2578,12 +2810,15 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						</ul>
 					</div>
 				` : '';
+				const addedKey = index >= originalItems.length ? addedKeyForIndex(index) : '';
+				const addedTag = addedKey ? `<span class="added-tag">Added by you</span><button type="button" class="added-remove" data-added-remove="${addedKey.replace(/"/g, '&quot;')}" aria-label="Remove ${it.name.replace(/"/g, '&quot;')}">Remove</button>` : '';
 				return `
-					<div class="summary-item-row">
+					<div class="summary-item-row${addedKey ? ' is-added' : ''}">
 						<div class="summary-item-content">
-							<div style="display: flex; align-items: center; gap: 8px;">
+							<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
 								<span class="summary-item-qty">${it.quantity}x</span>
 								<span class="summary-item-name">${it.name}</span>
+								${addedTag}
 							</div>
 							<span class="summary-item-right">₱${it.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
 						</div>
@@ -2697,6 +2932,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		updateLiveCalculation();
 
 		custInputDownpayment?.addEventListener('input', () => {
+			dpTouched = true;
 			updateLiveCalculation();
 		});
 
@@ -2931,6 +3167,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						isCustomerVerification: true,
 						fulfillmentType: chosenMethod || undefined,
 						deliveryZone: zonePickerActive() && selectedZone ? selectedZone : undefined,
+						addedItems: addedInputs(),
 						dessertChoices: dessertPending
 							.filter(i => dessertPicks[i] && originalItems[i]?.id)
 							.map(i => ({ itemId: originalItems[i].id, dessert: dessertPicks[i] })),
