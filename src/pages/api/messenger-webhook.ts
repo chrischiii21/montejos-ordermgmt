@@ -44,10 +44,19 @@ async function linkOrder(db: NonNullable<ReturnType<typeof serviceClient>>, orde
 }
 
 const orderNo = (id: string) => id.replace('ORD-', '');
+/** Short form of a Messenger ID for the logs. */
+const short = (psid: unknown) => (psid ? '…' + String(psid).slice(-4) : 'none');
+
+/** Text plus any link attachments (a sent URL can arrive as a link preview instead of text). */
+function messageText(message: any): string {
+	const urls = (message?.attachments ?? []).map((a: any) => a?.payload?.url ?? a?.url ?? '').filter(Boolean);
+	return [message?.text ?? '', ...urls].join(' ');
+}
 
 export const POST: APIRoute = async ({ request }) => {
 	const raw = await request.text();
 	if (!isValidWebhookSignature(raw, request.headers.get('x-hub-signature-256'))) {
+		console.warn('messenger-webhook: rejected, signature does not match MESSENGER_APP_SECRET (or header missing)');
 		return new Response('Bad signature', { status: 401 });
 	}
 	let body: any;
@@ -58,15 +67,18 @@ export const POST: APIRoute = async ({ request }) => {
 	if (!db) { console.error('messenger-webhook: missing Supabase service env vars'); return new Response('ok'); }
 
 	for (const entry of body.entry ?? []) {
+		console.log(`messenger-webhook: ${(entry.messaging ?? []).length} event(s) for page ${entry.id}`);
 		for (const ev of entry.messaging ?? []) {
 			try {
 				// 1. The Page sent a message (from the Page inbox): link the order if it contains an order link.
 				if (ev.message?.is_echo) {
 					if (ev.message.metadata === BOT_METADATA) continue; // our own confirmation
-					const orderId = orderIdFromText(ev.message.text);
+					const orderId = orderIdFromText(messageText(ev.message));
 					const psid = ev.recipient?.id;
+					console.log(`messenger-webhook: page message to ${short(psid)}, order link: ${orderId ?? 'none'}`);
 					if (!orderId || !psid || psid === entry.id || psid === PAGE_ID) continue;
 					const { result, order } = await linkOrder(db, orderId, psid);
+					console.log(`messenger-webhook: ${orderId} link result: ${result}`);
 					if (result === 'taken') {
 						await warnOwners(`Order #${orderNo(orderId)}'s link was sent to a different Messenger chat than the first one. Confirmations still go to the first chat.`);
 					} else if (result === 'linked' && order && !isAwaitingCustomer(order)) {
@@ -82,8 +94,10 @@ export const POST: APIRoute = async ({ request }) => {
 				const psid = ev.sender?.id;
 				if (ref && psid) {
 					const orderId = orderIdFromRef(ref);
+					console.log(`messenger-webhook: opt-in link from ${short(psid)}, order: ${orderId ?? 'invalid ref'}`);
 					if (!orderId) continue;
 					const { result } = await linkOrder(db, orderId, psid);
+					console.log(`messenger-webhook: ${orderId} link result: ${result}`);
 					if (result === 'linked' || result === 'same') {
 						const outcome = await sendOrderConfirmation(db, orderId, { force: true });
 						if (outcome === 'not_submitted') {
@@ -97,6 +111,7 @@ export const POST: APIRoute = async ({ request }) => {
 					continue;
 				}
 				// 3. Ordinary customer messages: nothing to do; the shop replies from the Page inbox as usual.
+				if (ev.message) console.log(`messenger-webhook: customer message from ${short(ev.sender?.id)}`);
 			} catch (err) {
 				console.error('messenger-webhook: event error', err);
 			}

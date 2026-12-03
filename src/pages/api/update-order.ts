@@ -316,6 +316,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       // Never blocks the submit; the success screen offers the Messenger link when it wasn't sent.
       try {
         messenger = await sendOrderConfirmation(supabase, id);
+        console.log(`Messenger confirmation for ${id}: ${messenger}`);
         if (messenger === 'failed') await warnOwners(`Couldn't send the confirmation for order #${String(id).replace('ORD-', '')} to the customer's Messenger. Please send the receipt manually.`);
       } catch (msgErr) {
         console.error('Messenger confirmation error:', msgErr);

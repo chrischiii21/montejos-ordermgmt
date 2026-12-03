@@ -190,6 +190,7 @@ export async function sendOrderConfirmation(db: SupabaseClient, orderId: string,
 		console.error('messenger: confirmation failed', orderId, first.error);
 		return first.outsideWindow ? 'outside_window' : 'failed';
 	}
+	console.log('messenger: confirmation sent', orderId);
 	const second = await sendButton(row.messenger_psid, '🧾 Your e-receipt is ready. You can view, download or save it as PDF anytime.', 'View Receipt', receiptUrl(orderId));
 	if (!second.ok) console.error('messenger: receipt button failed', orderId, second.error);
 	return 'sent';
