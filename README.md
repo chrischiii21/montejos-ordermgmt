@@ -59,16 +59,26 @@ Set these in Vercel → Project → Settings → Environment Variables (tick **P
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side saves (`src/pages/api/*`), settings, drafts, visit log |
 | `DASHBOARD_PASSWORD` | Dashboard login |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Telegram alerts and reminders (group chat IDs start with `-`) |
-| `CRON_SECRET` | Optional: protects the reminder routes; Vercel cron sends it automatically |
+| `CRON_SECRET` | Optional: protects the scheduled routes; Vercel cron sends it automatically |
+| `RESEND_API_KEY` | Customer emails (confirmation, cancelled, reminder, thank-you); see `src/lib/email.ts` |
+| `EMAIL_FROM`, `EMAIL_REPLY_TO`, `PUBLIC_SITE_URL` | Optional: email sender (default `Montejo's Lechon <orders@montejoslechon.com>`), reply-to address, and site URL used in email links (default `https://order.montejoslechon.com`) |
 | `GROQ_API_KEY` (+ optional `GROQ_MODEL`) | AI delivery-fee suggestions in Settings |
 | `FAMILY_LINK_KEY` | Optional: fixed family calendar link key |
 | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_CALENDAR_ID` | Optional: live Google Calendar for family (whole service-account .json key + calendar ID; setup steps in `src/lib/google-calendar.ts`) |
 
 Settings → **Telegram Alerts** on the live site shows which of the Telegram/Supabase settings the server can see and can send a test message.
 
-### Scheduled reminders
+### Scheduled jobs
 
-`vercel.json` runs `/api/daily-reminder` (20:00 UTC = 4:00 AM PH) and `/api/tomorrow-reminder` (10:00 UTC = 6:00 PM PH). On the Hobby plan a cron may run any time within its hour.
+`vercel.json` runs these daily (on the Hobby plan a cron may run any time within its hour):
+
+| Route | UTC | PH time | What it does |
+|---|---|---|---|
+| `/api/daily-reminder` | 18:00 | 2:00 AM | Telegram list of today's orders, only if an order changed after 6 PM |
+| `/api/no-orders-reminder` | 21:00 | 5:00 AM | Telegram "no orders today", only on days with none |
+| `/api/tomorrow-reminder` | 10:00 | 6:00 PM | Telegram list of tomorrow's orders, skipped when there are none |
+| `/api/customer-emails` | 10:00 | 6:00 PM | Customer reminder and thank-you emails |
+| `/api/google-calendar-sync` | 16:00 | 12:00 AM | Re-syncs the family Google Calendar to fix missed updates |
 
 ### Local development
 
