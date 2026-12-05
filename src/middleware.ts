@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { isDashboardSession } from './lib/family-link';
 
 // Prefixes that require the dashboard session cookie. Use prefixes to protect
 // whole sections (e.g. '/' protects everything under root). Adjust as needed.
@@ -27,11 +28,8 @@ export const onRequest = defineMiddleware(({ request, cookies, redirect }, next)
   const isProtected = PROTECTED_PREFIXES.some(prefix => pathname === prefix || pathname.startsWith(prefix + '/') );
   if (!isProtected) return next();
 
-  const token = cookies.get('dashboard_token')?.value;
-  const validToken = import.meta.env.DASHBOARD_PASSWORD || 'montejo2026';
-
   // If token missing or invalid, redirect to login and preserve original path
-  if (!token || token !== validToken) {
+  if (!isDashboardSession(cookies.get('dashboard_token')?.value)) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', pathname + url.search);
     return redirect(loginUrl.toString());

@@ -1659,34 +1659,12 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 </style>
 
 <script>
-	import { createClient } from '@supabase/supabase-js';
 	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice, MENU_ITEMS, isBilaoPackage } from '../lib/menu';
 	import { menuPrice, MAX_ADDED_QTY } from '../lib/added-items';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 	import { receiptHtml } from '../lib/receipt';
 	import { OFF_LIST_MARK, deliveryFeePending } from '../lib/service-areas';
-
-	const supabase = createClient(
-		import.meta.env.PUBLIC_SUPABASE_URL,
-		import.meta.env.PUBLIC_SUPABASE_ANON_KEY
-	);
-
-	function getOrderSignature(orderId: string): string {
-		const salt = 'montejo_order_security_salt_2026'; 
-		let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-		const str = orderId + salt;
-		for (let i = 0, ch; i < str.length; i++) {
-			ch = str.charCodeAt(i);
-			h1 = Math.imul(h1 ^ ch, 2654435761);
-			h2 = Math.imul(h2 ^ ch, 1597334903);
-		}
-		h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
-		h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-		h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
-		h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-		return ((h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0')).slice(0, 10);
-	}
 
 	// 1. Script State
 	interface OrderItem {
@@ -2119,21 +2097,39 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			return;
 		}
 
-		// Validate secure URL signature to prevent link tampering / enumeration
 		const sig = urlParams.get('t');
-		if (!sig || sig !== getOrderSignature(id)) {
+		if (!sig) {
 			showError('Access Denied', 'This order link is invalid, corrupted, or has expired. Please request a new link from the food service owner.');
 			return;
 		}
 
-		// Fetch order + items from Supabase
-		const { data, error } = await supabase
-			.from('orders')
-			.select('*, order_items(*)')
-			.eq('id', id)
-			.single();
+		// The server checks the link's signature and returns only this order.
+		let data: any = null;
+		let problem = '';
+		try {
+			const res = await fetch(`/api/customer-order?id=${encodeURIComponent(id)}&t=${encodeURIComponent(sig)}`, { cache: 'no-store' });
+			const body = await res.json().catch(() => ({}));
+			if (res.ok) data = body.order;
+			else problem = body.error || 'load_failed';
+		} catch {
+			problem = 'load_failed';
+		}
 
-		if (error || !data) {
+		if (problem === 'invalid_link' || problem === 'expired_link') {
+			showError(
+				problem === 'expired_link' ? 'Order Link Expired' : 'Access Denied',
+				problem === 'expired_link'
+					? 'This link is no longer active. Please message us for a new link to view your order.'
+					: 'This order link is invalid, corrupted, or has expired. Please request a new link from the food service owner.'
+			);
+			return;
+		}
+		if (problem === 'load_failed') {
+			showError('Could Not Load Order', 'Please check your connection and refresh the page.');
+			return;
+		}
+
+		if (!data) {
 			showError('Order Not Found', `We could not find any order ticket matching ID: #${id.replace('ORD-', '')}.`);
 			return;
 		}

@@ -55,9 +55,10 @@ Set these in Vercel → Project → Settings → Environment Variables (tick **P
 
 | Variable | Used for |
 |---|---|
-| `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` | Loading orders in the browser (must be set before the build) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-side saves (`src/pages/api/*`), settings, drafts, visit log |
-| `DASHBOARD_PASSWORD` | Dashboard login |
+| `PUBLIC_SUPABASE_URL` | Supabase project address (used by the server; the browser never talks to Supabase) |
+| `SUPABASE_SERVICE_ROLE_KEY` | All database reads and writes (`src/pages/api/*`), settings, drafts, visit log |
+| `ORDER_LINK_SECRET` | Optional. Signs customer order/receipt links; defaults to the service-role key. Changing it (or the service-role key, when unset) invalidates links already sent |
+| `DASHBOARD_PASSWORD` | Dashboard login (required: there is no default password) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Telegram alerts and reminders (group chat IDs start with `-`) |
 | `CRON_SECRET` | Optional: protects the scheduled routes; Vercel cron sends it automatically |
 | `RESEND_API_KEY` | Customer emails (confirmation, cancelled, reminder, thank-you); see `src/lib/email.ts` |

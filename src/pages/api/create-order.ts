@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { isDashboardSession } from '../../lib/family-link';
 import { getInclusionsForTelegram, sendTelegramMessage } from '../../lib/telegram';
 import { syncOrderToGoogle } from '../../lib/google-calendar';
+import { getOrderSignature } from '../../lib/order-access';
 
 function escapeHtml(text: string | null | undefined): string {
   if (!text) return '';
@@ -143,7 +144,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true, link_t: getOrderSignature(order.id) }), { status: 200 });
   } catch (err: any) {
     console.error('create-order API error', err);
     return new Response(JSON.stringify({ error: err.message || String(err) }), { status: 500 });

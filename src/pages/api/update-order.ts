@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sendTelegramMessage, getInclusionsForTelegram } from '../../lib/telegram';
 import { DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../../lib/menu';
 import { isDashboardSession } from '../../lib/family-link';
-import { isValidOrderSignature, isAwaitingCustomer, scheduledStatusAllows } from '../../lib/order-access';
+import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer, scheduledStatusAllows } from '../../lib/order-access';
 import { findZone, OTHER_ZONE } from '../../lib/delivery-zones';
 import { normalizePhMobile, isValidPhMobile, PH_MOBILE_HINT } from '../../lib/phone';
 import { deleteDraft } from '../../lib/order-drafts';
@@ -83,7 +83,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     // Who is calling: the logged-in dashboard can change anything; anyone else must come
     // from a valid customer order link and may only do what a customer is meant to do.
     const isAdmin = isDashboardSession(cookies.get('dashboard_token')?.value);
-    if (!isAdmin && !isValidOrderSignature(id, t)) return deny('Unauthorized', 401);
+    if (!isAdmin && !looksLikeOrderLink(id, t)) return deny('Unauthorized', 401);
 
     // 1. Fetch old order details first
     const { data: oldOrder, error: oldFetchErr } = await supabase
@@ -98,6 +98,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     if (!isAdmin) {
+      if (!canUseOrderLink(id, t, oldOrder)) return deny('This link has expired. Please ask us for a new link.', 401);
       if (Array.isArray(items)) return deny('Items can only be changed by the shop.');
       if (oldOrder.status === 'Completed' || oldOrder.status === 'Cancelled') return deny('This order is already closed.');
       const updates = orderUpdates && typeof orderUpdates === 'object' ? orderUpdates : {};

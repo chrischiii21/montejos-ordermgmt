@@ -2883,17 +2883,15 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 </style>
 
 <script>
-	import { createClient } from '@supabase/supabase-js';
 	import { MENU_ITEMS, PACKAGE_INCLUSIONS, getInclusionsForForm, getInclusionOptions, resolveChosenDessert } from '../lib/menu';
 	import { SERVICE_AREA_TOWNS, areaDistance, deliveryFeePending, offListArea } from '../lib/service-areas';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
 	import { normalizeItemName, buildPrepList } from '../lib/prep-list';
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 
-	const supabase = createClient(
-		import.meta.env.PUBLIC_SUPABASE_URL,
-		import.meta.env.PUBLIC_SUPABASE_ANON_KEY
-	);
+	// Orders are read and written only through /api routes (the database is locked to the server).
+	// Customer link signatures are made by the server too: GET /api/orders and /api/create-order return them.
+	const orderLinkSigs: Record<string, string> = {};
 
 // showConfirm: displays the custom confirmation modal and resolves true/false
 function showConfirm(message) {
@@ -3125,30 +3123,40 @@ function showConfirm(message) {
 		if (newStatus !== order.status) {
 			order.status = newStatus as 'Pending' | 'Preparing' | 'Completed' | 'Cancelled';
 			
-			// Fire-and-forget update to Supabase
-			supabase
-				.from('orders')
-				.update({ status: newStatus })
-				.eq('id', order.id)
-				.then(({ error }) => {
-					if (error) {
-						console.error(`Error auto-updating status for ${order.id}:`, error.message);
+			// Fire-and-forget update on the server
+			fetch('/api/orders', {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id: order.id, status: newStatus })
+			})
+				.then(async (res) => {
+					if (!res.ok) {
+						const body = await res.json().catch(() => ({}));
+						console.error(`Error auto-updating status for ${order.id}:`, body.error || res.status);
 					} else {
 						console.log(`Auto-updated order ${order.id} status to ${newStatus} based on schedule.`);
 					}
-				});
+				})
+				.catch((e) => console.error(`Error auto-updating status for ${order.id}:`, e));
 		}
 
 		return newStatus;
 	}
 
 	async function loadOrders(): Promise<void> {
-		const { data, error } = await supabase
-			.from('orders')
-			.select('*, order_items(*)')
-			.order('created_at', { ascending: false });
-		if (error) { console.error('Error loading orders:', error.message); return; }
-		orders = (data ?? []).map(mapRow);
+		let data: any[];
+		try {
+			const res = await fetch('/api/orders', { cache: 'no-store' });
+			if (res.status === 401) { window.location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) { console.error('Error loading orders:', body.error || res.status); return; }
+			data = body.orders ?? [];
+		} catch (e) {
+			console.error('Error loading orders:', e);
+			return;
+		}
+		for (const row of data) if (row.link_t) orderLinkSigs[row.id] = row.link_t;
+		orders = data.map(mapRow);
 
 		// Auto-transition statuses based on schedule
 		orders.forEach(checkAndTransitionOrderStatus);
@@ -6369,6 +6377,7 @@ Christy Montejo
 				return;
 			}
 
+			if (result.link_t) orderLinkSigs[nextId] = result.link_t;
 			orders.unshift(newOrder);
 			clearFormDraft(); // saved: the draft is no longer needed
 			updateDashboard();
@@ -7473,20 +7482,9 @@ Christy Montejo
 		}
 	}
 
+	// Signature made by the server (src/lib/order-access.ts), delivered with each order.
 	function getOrderSignature(orderId: string): string {
-		const salt = 'montejo_order_security_salt_2026'; 
-		let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-		const str = orderId + salt;
-		for (let i = 0, ch; i < str.length; i++) {
-			ch = str.charCodeAt(i);
-			h1 = Math.imul(h1 ^ ch, 2654435761);
-			h2 = Math.imul(h2 ^ ch, 1597334903);
-		}
-		h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
-		h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-		h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
-		h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-		return ((h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0')).slice(0, 10);
+		return orderLinkSigs[orderId] || '';
 	}
 
 	function populatePastCustomersDatalists() {
@@ -7667,8 +7665,8 @@ Christy Montejo
 			clearBtn.dataset.bound = '1';
 			clearBtn.addEventListener('click', async () => {
 				if (await showConfirm('Clear ALL orders from the database? This cannot be undone.')) {
-					const { error } = await supabase.from('orders').delete().neq('id', '');
-					if (error) { showToast('Failed to clear orders.'); return; }
+					const res = await fetch('/api/orders', { method: 'DELETE' }).catch(() => null);
+					if (!res || !res.ok) { showToast('Failed to clear orders.'); return; }
 					fetch('/api/google-calendar-sync', { method: 'POST' }).catch(() => {}); // take them off the live calendar too
 					orders = [];
 					updateDashboard();

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { isDashboardSession, serviceClient } from '../../lib/family-link';
-import { isValidOrderSignature, isAwaitingCustomer } from '../../lib/order-access';
+import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer } from '../../lib/order-access';
 import { getDraft, saveDraft, listDrafts } from '../../lib/order-drafts';
 
 // Customer drafts for the order link (see src/lib/order-drafts.ts).
@@ -18,11 +18,13 @@ const FIELD_LIMITS: Record<string, number> = {
 	downpayment: 20, method: 20, zone: 120, otherAreaText: 120
 };
 
-async function awaitingCustomer(id: string): Promise<boolean> {
+/** The order behind a valid link (legacy links only while it still awaits the customer), or null. */
+async function linkedOrder(id: string, t: unknown) {
+	if (!looksLikeOrderLink(id, t)) return null;
 	const db = serviceClient();
-	if (!db) return false;
+	if (!db) return null;
 	const { data } = await db.from('orders').select('customer, delivery_date_time, status').eq('id', id).maybeSingle();
-	return !!data && data.status !== 'Completed' && data.status !== 'Cancelled' && isAwaitingCustomer(data);
+	return data && canUseOrderLink(id, t, data) ? data : null;
 }
 
 export const GET: APIRoute = async ({ url, cookies }) => {
@@ -31,15 +33,18 @@ export const GET: APIRoute = async ({ url, cookies }) => {
 		if (!isDashboardSession(cookies.get('dashboard_token')?.value)) return json({ error: 'Unauthorized' }, 401);
 		return json({ drafts: await listDrafts() });
 	}
-	if (!isValidOrderSignature(id, url.searchParams.get('t'))) return json({ error: 'Unauthorized' }, 401);
+	if (!(await linkedOrder(id, url.searchParams.get('t')))) return json({ error: 'Unauthorized' }, 401);
 	return json({ draft: await getDraft(id) });
 };
 
 export const POST: APIRoute = async ({ request }) => {
 	const body = await request.json().catch(() => null);
 	const id = typeof body?.id === 'string' ? body.id : '';
-	if (!id || !isValidOrderSignature(id, body?.t)) return json({ error: 'Unauthorized' }, 401);
-	if (!(await awaitingCustomer(id))) return json({ error: 'This order has already been submitted.' }, 409);
+	const order = id ? await linkedOrder(id, body?.t) : null;
+	if (!order) return json({ error: 'Unauthorized' }, 401);
+	if (order.status === 'Completed' || order.status === 'Cancelled' || !isAwaitingCustomer(order)) {
+		return json({ error: 'This order has already been submitted.' }, 409);
+	}
 
 	const raw = body?.fields && typeof body.fields === 'object' ? body.fields : {};
 	const fields: Record<string, unknown> = {};

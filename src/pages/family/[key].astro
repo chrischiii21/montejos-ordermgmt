@@ -640,14 +640,8 @@ const googleLive = isGoogleCalendarConfigured();
 </style>
 
 <script>
-	import { createClient } from '@supabase/supabase-js';
 	import { getInclusionsForTelegram } from '../../lib/reminders.js';
 	import { buildPrepList } from '../../lib/prep-list';
-
-	const supabase = createClient(
-		import.meta.env.PUBLIC_SUPABASE_URL,
-		import.meta.env.PUBLIC_SUPABASE_ANON_KEY
-	);
 
 	// This page mirrors the Telegram "Daily Reminder" (src/pages/api/daily-reminder.ts):
 	// same orders (scheduled on that day by delivery_date_time, not Cancelled), same order
@@ -722,15 +716,14 @@ const googleLive = isGoogleCalendarConfigured();
 		const btn = document.getElementById('fam-refresh');
 		const updated = document.getElementById('fam-updated')!;
 		btn?.classList.add('spinning');
-				const { data, error } = await supabase
-			.from('orders')
-			.select('id, customer, facebook_name, address, contact, delivery_date_time, fulfillment_type, status, total, downpayment, balance, order_items(name, quantity, price, custom_inclusions)')
-			.not('status', 'eq', 'Cancelled')
-			.not('delivery_date_time', 'is', null)
-			.order('delivery_date_time', { ascending: true })
-			.order('id', { ascending: true });
+		// Same secret key as this page's URL: /family/<key>/orders.json
+		let data: any[] | null = null;
+		try {
+			const res = await fetch(window.location.pathname.replace(/\/+$/, '') + '/orders.json', { cache: 'no-store' });
+			if (res.ok) data = (await res.json()).orders ?? [];
+		} catch { /* offline: handled below */ }
 		btn?.classList.remove('spinning');
-		if (error) {
+		if (!data) {
 			updated.textContent = 'Could not load orders. Tap refresh to try again.';
 			return;
 		}

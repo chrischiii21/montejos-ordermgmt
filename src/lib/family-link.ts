@@ -30,7 +30,8 @@ export function serviceClient() {
 function fallbackKey(): string {
 	const explicit = env('FAMILY_LINK_KEY');
 	if (explicit) return explicit;
-	const password = env('DASHBOARD_PASSWORD') || 'montejo2026';
+	const password = env('DASHBOARD_PASSWORD');
+	if (!password) throw new Error('Set FAMILY_LINK_KEY or DASHBOARD_PASSWORD on the server.');
 	return createHmac('sha256', password).update('family-calendar-link').digest('base64url').slice(0, 24);
 }
 
@@ -75,8 +76,31 @@ export async function isValidFamilyKey(key: string | undefined): Promise<boolean
 	return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/**
+ * Value stored in the dashboard_token cookie after login: derived from DASHBOARD_PASSWORD, so the
+ * password itself never sits in the cookie, and changing the password logs everyone out.
+ * Null when DASHBOARD_PASSWORD is not set (then nobody can log in).
+ */
+export function dashboardSessionToken(): string | null {
+	const password = env('DASHBOARD_PASSWORD');
+	if (!password) return null;
+	return createHmac('sha256', password).update('dashboard-session-v1').digest('base64url');
+}
+
+/** True when the given password is the dashboard password. */
+export function isDashboardPassword(password: string): boolean {
+	const valid = env('DASHBOARD_PASSWORD');
+	if (!valid || !password) return false;
+	const a = Buffer.from(password);
+	const b = Buffer.from(valid);
+	return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /** Same check the middleware uses for the dashboard session cookie. */
 export function isDashboardSession(token: string | undefined): boolean {
-	const valid = env('DASHBOARD_PASSWORD') || 'montejo2026';
-	return !!token && token === valid;
+	const valid = dashboardSessionToken();
+	if (!valid || !token) return false;
+	const a = Buffer.from(token);
+	const b = Buffer.from(valid);
+	return a.length === b.length && timingSafeEqual(a, b);
 }
