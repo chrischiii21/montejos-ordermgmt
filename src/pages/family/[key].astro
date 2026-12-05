@@ -145,6 +145,19 @@ const googleLive = isGoogleCalendarConfigured();
 			<!-- Only this middle part scrolls; the Close bar above and the Previous/Next bar below stay put. -->
 			<div class="fam-sheet-body" id="fam-sheet-body">
 				<section class="fam-day">
+					<!-- Everything to prepare for this day, added up across its orders (same list as the dashboard Prep List).
+					     Open by default; the open/closed choice is remembered on this phone. -->
+					<details class="fam-prep" id="fam-prep" open hidden>
+						<summary class="fam-prep-head">
+							<span class="fam-prep-heading">
+								<span class="fam-prep-title">What to prepare</span>
+								<span class="fam-prep-sub" id="fam-prep-sub"></span>
+							</span>
+							<span class="fam-prep-toggle" aria-hidden="true"></span>
+						</summary>
+						<ul class="fam-prep-list" id="fam-prep-list"></ul>
+					</details>
+					<h3 class="fam-orders-heading" id="fam-orders-heading" hidden>Orders</h3>
 					<ol class="fam-list" id="fam-list"></ol>
 					<div id="fam-orders"></div>
 				</section>
@@ -470,6 +483,49 @@ const googleLive = isGoogleCalendarConfigured();
 	}
 	:global(.fam-qty) { font-weight: 800; color: var(--accent-primary); margin-right: 6px; }
 	:global(.fam-incl) { display: block; font-size: 0.95rem; color: var(--text-muted); margin-top: 2px; }
+	/* What to prepare: added-up items for the day */
+	.fam-prep {
+		background: var(--bg-card);
+		border-radius: 18px;
+		margin-bottom: 18px;
+		box-shadow: 0 2px 12px rgba(74, 13, 10, 0.08);
+		border-left: 6px solid var(--accent-deep);
+		overflow: hidden;
+	}
+	.fam-prep[hidden] { display: none; }
+	.fam-prep-head {
+		display: flex; align-items: center; gap: 12px;
+		min-height: 64px;
+		padding: 10px 16px;
+		cursor: pointer;
+		list-style: none;
+	}
+	.fam-prep-head::-webkit-details-marker { display: none; }
+	.fam-prep-head:focus-visible { outline: 4px solid #1d4ed8; outline-offset: -4px; }
+	.fam-prep-heading { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+	.fam-prep-title { font-size: 1.3rem; font-weight: 800; color: var(--text-primary); }
+	.fam-prep-sub { font-size: 1rem; color: var(--text-secondary); }
+	.fam-prep-toggle {
+		flex-shrink: 0;
+		font-size: 1rem; font-weight: 700;
+		color: var(--accent-primary);
+		background: var(--accent-primary-light);
+		border-radius: 999px;
+		padding: 6px 14px;
+	}
+	.fam-prep-toggle::after { content: 'Show ▾'; }
+	.fam-prep[open] .fam-prep-toggle::after { content: 'Hide ▴'; }
+	.fam-prep-list { list-style: none; padding: 0 16px 8px; margin: 0; }
+	:global(.fam-prep-item) { padding: 10px 0; border-top: 1px solid var(--border-color); }
+	:global(.fam-prep-main) { display: flex; align-items: baseline; gap: 8px; font-size: 1.2rem; }
+	:global(.fam-prep-qty) { flex-shrink: 0; font-weight: 800; color: var(--accent-primary); min-width: 2.2em; }
+	:global(.fam-prep-name) { flex: 1; min-width: 0; font-weight: 600; }
+	:global(.fam-prep-orders) { flex-shrink: 0; font-size: 0.9rem; color: var(--text-muted); white-space: nowrap; }
+	:global(.fam-prep-incl) { list-style: none; margin: 4px 0 0 calc(2.2em + 8px); padding: 0; font-size: 1rem; color: var(--text-secondary); }
+	:global(.fam-prep-incl li) { padding: 1px 0; }
+	:global(.fam-prep-incl li::before) { content: '• '; color: var(--text-muted); }
+	.fam-orders-heading { font-size: 1.15rem; font-weight: 800; color: var(--text-secondary); margin: 0 0 8px 4px; }
+	.fam-orders-heading[hidden] { display: none; }
 	.fam-list { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 8px; }
 	:global(.fam-list-row) {
 		width: 100%;
@@ -586,6 +642,7 @@ const googleLive = isGoogleCalendarConfigured();
 <script>
 	import { createClient } from '@supabase/supabase-js';
 	import { getInclusionsForTelegram } from '../../lib/reminders.js';
+	import { buildPrepList } from '../../lib/prep-list';
 
 	const supabase = createClient(
 		import.meta.env.PUBLIC_SUPABASE_URL,
@@ -596,7 +653,7 @@ const googleLive = isGoogleCalendarConfigured();
 	// same orders (scheduled on that day by delivery_date_time, not Cancelled), same order
 	// (delivery_date_time, then id), same numbering, same fields (incl. Total/Downpayment/Balance), plus a status badge.
 	type Status = 'Pending' | 'Preparing' | 'Completed' | 'Cancelled';
-	interface FamItem { name: string; quantity: number; customInclusions: string[] | null }
+	interface FamItem { name: string; quantity: number; price: number; customInclusions: string[] | null }
 	interface FamOrder {
 		id: string;
 		customer: string;
@@ -667,7 +724,7 @@ const googleLive = isGoogleCalendarConfigured();
 		btn?.classList.add('spinning');
 				const { data, error } = await supabase
 			.from('orders')
-			.select('id, customer, facebook_name, address, contact, delivery_date_time, fulfillment_type, status, total, downpayment, balance, order_items(name, quantity, custom_inclusions)')
+			.select('id, customer, facebook_name, address, contact, delivery_date_time, fulfillment_type, status, total, downpayment, balance, order_items(name, quantity, price, custom_inclusions)')
 			.not('status', 'eq', 'Cancelled')
 			.not('delivery_date_time', 'is', null)
 			.order('delivery_date_time', { ascending: true })
@@ -692,6 +749,7 @@ const googleLive = isGoogleCalendarConfigured();
 			items: (row.order_items ?? []).map((it: any) => ({
 				name: it.name,
 				quantity: it.quantity,
+				price: parseFloat(it.price || 0),
 				customInclusions: it.custom_inclusions
 			}))
 		}));
@@ -765,6 +823,26 @@ const googleLive = isGoogleCalendarConfigured();
 		grid.innerHTML = html;
 	}
 
+	// What to prepare for the open day: same added-up list as the dashboard Prep List.
+	function renderPrep(list: FamOrder[]): void {
+		const box = document.getElementById('fam-prep') as HTMLDetailsElement;
+		const heading = document.getElementById('fam-orders-heading')!;
+		const groups = buildPrepList(list);
+		box.hidden = heading.hidden = !groups.length;
+		if (!groups.length) return;
+		const totalQty = groups.reduce((s, g) => s + g.qty, 0);
+		document.getElementById('fam-prep-sub')!.textContent =
+			`${totalQty} item${totalQty === 1 ? '' : 's'} from ${list.length} order${list.length === 1 ? '' : 's'}`;
+		document.getElementById('fam-prep-list')!.innerHTML = groups.map(g => `<li class="fam-prep-item">
+			<div class="fam-prep-main">
+				<span class="fam-prep-qty">${g.qty}×</span>
+				<span class="fam-prep-name">${esc(g.name)}</span>
+				<span class="fam-prep-orders">${g.orderCount} order${g.orderCount === 1 ? '' : 's'}</span>
+			</div>
+			${g.inclusions.length ? `<ul class="fam-prep-incl">${g.inclusions.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+		</li>`).join('');
+	}
+
 	function renderDay(): void {
 		const date = new Date(selectedKey + 'T00:00:00');
 		const todayKey = localKey(new Date());
@@ -775,6 +853,8 @@ const googleLive = isGoogleCalendarConfigured();
 
 		const list = ordersFor(selectedKey);
 		document.getElementById('fam-day-count')!.textContent = `${list.length} order${list.length === 1 ? '' : 's'} scheduled`;
+
+		renderPrep(list);
 
 		const box = document.getElementById('fam-orders')!;
 		const pager = document.getElementById('fam-pager')!;
@@ -924,6 +1004,13 @@ const googleLive = isGoogleCalendarConfigured();
 
 	window.addEventListener('popstate', hideSheet);
 	document.getElementById('fam-close-top')!.addEventListener('click', closeSheet);
+
+	// Remember whether "What to prepare" was left open or closed on this phone.
+	const prepBox = document.getElementById('fam-prep') as HTMLDetailsElement;
+	try { if (localStorage.getItem('fam-prep-open') === '0') prepBox.open = false; } catch {}
+	prepBox.addEventListener('toggle', () => {
+		try { localStorage.setItem('fam-prep-open', prepBox.open ? '1' : '0'); } catch {}
+	});
 	document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
 
 	document.getElementById('fam-list')!.addEventListener('click', e => {
