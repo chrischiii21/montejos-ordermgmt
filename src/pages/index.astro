@@ -6278,15 +6278,6 @@ Christy Montejo
 			
 			if (!validateForm()) return;
 
-			// Create next Order ID
-			let maxIdNum = 0;
-			orders.forEach(o => {
-				const num = parseInt(o.id.replace('ORD-', ''));
-				if (num > maxIdNum) maxIdNum = num;
-			});
-			const nextIdNum = maxIdNum + 1;
-			const nextId = `ORD-${nextIdNum.toString().padStart(3, '0')}`;
-
 			// Get selected status radio
 			const statusRadios = document.getElementsByName('order-status') as NodeListOf<HTMLInputElement>;
 			let initialStatus: 'Pending' | 'Preparing' | 'Completed' | 'Cancelled' = 'Pending';
@@ -6323,7 +6314,7 @@ Christy Montejo
 			const balance = parseFloat((total - downpayment).toFixed(2));
 
 			const newOrder: Order = {
-				id: nextId,
+				id: '', // assigned by the server (/api/create-order)
 				date: dateStr,
 				customer: customerVal,
 				address: addressVal,
@@ -6340,6 +6331,7 @@ Christy Montejo
 			};
 
 			// Save via serverless function to avoid exposing service role and to satisfy RLS
+			let result: any = {};
 			try {
 				const resp = await fetch('/api/create-order', {
 					method: 'POST',
@@ -6365,7 +6357,7 @@ Christy Montejo
 					})
 				});
 
-				const result = await resp.json().catch(() => ({}));
+				result = await resp.json().catch(() => ({}));
 				if (!resp.ok) {
 					console.error('Failed to save order (server):', result);
 					showToast('Failed to save order.');
@@ -6377,6 +6369,8 @@ Christy Montejo
 				return;
 			}
 
+			const nextId: string = result.id;
+			newOrder.id = nextId;
 			if (result.link_t) orderLinkSigs[nextId] = result.link_t;
 			orders.unshift(newOrder);
 			clearFormDraft(); // saved: the draft is no longer needed

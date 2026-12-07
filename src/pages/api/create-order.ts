@@ -47,8 +47,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     if (!order) return new Response(JSON.stringify({ error: 'Missing order details' }), { status: 400 });
 
-    const { error: orderErr } = await supabase.from('orders').insert({
-      id: order.id,
+    const row = {
       date: order.date,
       customer: order.customer,
       address: order.address,
@@ -63,7 +62,21 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       balance: order.balance,
       delivery_fee: order.deliveryFee ?? order.delivery_fee ?? 0,
       facebook_name: order.facebook_name ?? order.facebookName ?? null,
-    });
+    };
+
+    // The server picks the order id (next ORD-nnn). Two orders created at the same moment can pick
+    // the same id: the primary key rejects the second one (23505), and it retries with the next id.
+    // Ids are text (ORD-999 sorts after ORD-1000), so take the max over the newest rows instead of ordering by id.
+    // ponytail: assumes the highest id is among the 50 newest orders; move to a DB sequence if ids get imported out of order.
+    let orderErr: any = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { data: ids, error: idsErr } = await supabase.from('orders').select('id').order('created_at', { ascending: false }).limit(50);
+      if (idsErr) { orderErr = idsErr; break; }
+      const max = Math.max(0, ...(ids ?? []).map((r: any) => parseInt(String(r.id).replace('ORD-', ''), 10) || 0));
+      order.id = `ORD-${String(max + 1).padStart(3, '0')}`;
+      ({ error: orderErr } = await supabase.from('orders').insert({ id: order.id, ...row }));
+      if (orderErr?.code !== '23505') break;
+    }
 
     if (orderErr) {
       console.error('Order insert error', orderErr);
@@ -144,7 +157,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, link_t: getOrderSignature(order.id) }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true, id: order.id, link_t: getOrderSignature(order.id) }), { status: 200 });
   } catch (err: any) {
     console.error('create-order API error', err);
     return new Response(JSON.stringify({ error: err.message || String(err) }), { status: 500 });
