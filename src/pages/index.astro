@@ -5214,7 +5214,16 @@ function showConfirm(message) {
 	}
 
 	function getCustomerCopyMessage(uniqueLink: string) {
-		return `Hi! Here is the link to complete your order details. Please open the link to verify your order and fill out your delivery/contact details.
+		const id = new URL(uniqueLink).searchParams.get('id');
+		const order = orders.find(o => o.id === id);
+		if (order && !(order.items?.length)) {
+			return `Hi! Here is your order link. Once you are ready, just open the link to choose your order and fill out your delivery/contact details.
+
+Note: The payment details and mode of payment options will be shown at the end of the form once you submit your order.
+
+Order Link: ${uniqueLink}`;
+		}
+		return `Hi! Here is the link to complete your order details. Please open the link to verify your order and fill out your delivery/contact details. If you wish to add more items apart from your current order, you can also add them through this link.
 
 Note: The payment details and mode of payment options will be shown at the end of the form once you submit your details.
 
