@@ -155,8 +155,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				<div class="add-more" id="add-more">
 					<div class="add-more-head">
 						<div class="add-more-text">
-							<strong>Want to add more to your order?</strong>
-							<span>Pick from our menu. Added items go on your total.</span>
+							<strong id="add-more-title">Want to add more to your order?</strong>
+							<span id="add-more-sub">Pick from our menu. Added items go on your total.</span>
 						</div>
 						<button type="button" class="btn-add-more" id="btn-add-more" aria-expanded="false" aria-controls="add-more-menu">+ Add items</button>
 					</div>
@@ -817,14 +817,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		border: 1px solid var(--border-color);
 		margin-bottom: 8px;
 	}
-	.order-items-summary:has(.items-empty) { background: var(--bg-card); border: 1.5px dashed var(--border-color-hover); }
-	.items-empty {
-		display: flex; flex-direction: column; align-items: center; gap: 4px;
-		padding: 24px 16px; text-align: center; color: var(--text-secondary); font-size: 0.85rem;
-	}
-	.items-empty svg { color: var(--accent-primary); margin-bottom: 4px; }
-	.items-empty strong { color: var(--text-primary); font-size: 0.95rem; }
-	.items-empty b { color: var(--accent-primary); }
+	.order-items-summary:empty { display: none; }
 
 	.summary-item-row {
 		display: flex;
@@ -2831,12 +2824,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						${inclusionsHtml}
 					</div>
 				`;
-			}).join('') || `<div class="items-empty">
-				<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-				<strong>Your order is empty</strong>
-				<span>Tap <b>+ Add items</b> below to pick from our menu.</span>
-			</div>`;
+			}).join('');
 		}
+		// Empty order: the "add more" box becomes the only prompt, so no separate empty card.
+		const empty = !currentOrder.items.length;
+		const addTitle = document.getElementById('add-more-title');
+		const addSub = document.getElementById('add-more-sub');
+		if (addTitle) addTitle.textContent = empty ? 'Your order is empty' : 'Want to add more to your order?';
+		if (addSub) addSub.textContent = empty ? 'Pick your items from our menu to get started.' : 'Pick from our menu. Added items go on your total.';
 	}
 
 	function renderTotalsAndFields() {

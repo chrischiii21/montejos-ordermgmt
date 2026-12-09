@@ -634,6 +634,11 @@
 		gap: 8px;
 	}
 
+	/* JS toggles this section's display, so space its fields with margins, not flex gap. */
+	#customer-details-section > * + * {
+		margin-top: 18px;
+	}
+
 	.form-row {
 		display: flex;
 		gap: 16px;
@@ -661,6 +666,7 @@
 	}
 
 	input[type="text"],
+	input[type="tel"],
 	input[type="number"],
 	input[type="datetime-local"],
 	textarea,
@@ -682,6 +688,7 @@
 	}
 
 	.input-wrapper input[type="text"],
+	.input-wrapper input[type="tel"],
 	.input-wrapper input[type="datetime-local"],
 	.input-wrapper textarea,
 	.input-wrapper select {
@@ -689,6 +696,7 @@
 	}
 
 	input[type="text"]:focus,
+	input[type="tel"]:focus,
 	input[type="number"]:focus,
 	input[type="datetime-local"]:focus,
 	textarea:focus,
