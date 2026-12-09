@@ -6610,7 +6610,9 @@ Christy Montejo
 		// 6. Downpayment input
 		const orderDownpayment = document.getElementById('order-downpayment') as HTMLInputElement;
 		const downpaymentGroup = orderDownpayment?.parentElement?.parentElement;
-		const downpaymentVal = parseFloat(orderDownpayment?.value);
+		// Blank = ₱0 (e.g. an empty order the customer fills in); submit reads it the same way.
+		const downpaymentRaw = orderDownpayment?.value.trim() ?? '';
+		const downpaymentVal = downpaymentRaw === '' ? 0 : parseFloat(downpaymentRaw);
 		if (orderDownpayment && (isNaN(downpaymentVal) || downpaymentVal < 0)) {
 			downpaymentGroup?.classList.add('invalid');
 			isValid = false;
