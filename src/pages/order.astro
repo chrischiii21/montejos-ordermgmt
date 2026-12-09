@@ -2771,13 +2771,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	// "Verify & Continue" needs the checkbox AND a dessert for every Bilao package.
 	function updateContinueState() {
 		const missing = [...missingDesserts().map(i => originalItems[i].name), ...addedMissingDessert()];
-		if (btnGotoStep2) btnGotoStep2.disabled = !(verifyCheckbox?.checked && missing.length === 0);
+		const noItems = !currentOrder?.items.length; // order sent out empty: customer picks the items
+		if (btnGotoStep2) btnGotoStep2.disabled = !(verifyCheckbox?.checked && missing.length === 0 && !noItems);
 		const note = document.getElementById('dessert-required-note');
 		if (note) {
-			note.style.display = missing.length ? 'block' : 'none';
-			note.textContent = missing.length
-				? `Please choose your dessert for: ${missing.join(', ')}`
-				: '';
+			note.style.display = missing.length || noItems ? 'block' : 'none';
+			note.textContent = noItems
+				? 'Please add at least one item from our menu.'
+				: missing.length ? `Please choose your dessert for: ${missing.join(', ')}` : '';
 		}
 	}
 
@@ -2822,7 +2823,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						${inclusionsHtml}
 					</div>
 				`;
-			}).join('');
+			}).join('') || '<p style="margin: 0; padding: 12px 0; color: var(--text-secondary);">No items yet. Tap <b>+ Add items</b> below to pick from our menu.</p>';
 		}
 	}
 

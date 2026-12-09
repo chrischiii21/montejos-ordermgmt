@@ -6618,9 +6618,10 @@ Christy Montejo
 			downpaymentGroup?.classList.remove('invalid');
 		}
 
-		// 7. Ticket Items length (at least one item added)
+		// 7. Ticket Items length (at least one item added). Customer-fill orders may start empty:
+		// the customer picks items on their order link.
 		const ticketContainer = document.querySelector('.ticket-items-container');
-		if (tempOrderItems.length === 0) {
+		if (isOwner && tempOrderItems.length === 0) {
 			ticketContainer?.classList.add('invalid');
 			isValid = false;
 		} else {

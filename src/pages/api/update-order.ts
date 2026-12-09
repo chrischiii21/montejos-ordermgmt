@@ -154,6 +154,10 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     // Items the customer added on the order link: menu items and menu prices only (src/lib/added-items.ts).
     const added = isCustomerVerification ? cleanAddedItems(addedItems) : { items: [] };
     if (added.error) return deny(added.error, 400);
+    // Orders sent out with no items (customer still deciding): the customer must add at least one.
+    if (isCustomerVerification && !(oldOrder.order_items || []).length && !added.items.length) {
+      return deny('Please add at least one item to your order.', 400);
+    }
 
     if (isCustomerVerification && orderUpdates) {
       const METHODS = ['Pickup', 'Meetup', 'Delivery'];
