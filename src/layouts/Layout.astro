@@ -60,7 +60,65 @@ const imageUrl = new URL(image, Astro.url.origin).href;
 		</script>
 	</head>
 	<body>
+		<div id="busy-bar" aria-hidden="true"></div>
 		<slot />
+		<script>
+			// Shows that something is happening after a tap: a spinner on the tapped button and a thin bar
+			// at the top while the request it started is running, and the bar while a link loads the next page.
+			// Only requests started within a moment of a tap count, so background refreshes stay quiet.
+			const bar = document.getElementById('busy-bar')!;
+			const CLICK_WINDOW_MS = 1500; // ponytail: time-based link between tap and fetch; misses fetches started later (e.g. after a confirm dialog)
+			let lastTap: { el: HTMLElement | null; at: number } = { el: null, at: 0 };
+			let pending = 0;
+			let barTimer: ReturnType<typeof setTimeout> | undefined;
+
+			function setBar(on: boolean) {
+				clearTimeout(barTimer);
+				// Short delay so instant responses don't flash the bar.
+				if (on) barTimer = setTimeout(() => bar.classList.add('is-on'), 120);
+				else bar.classList.remove('is-on');
+			}
+
+			const remember = (e: Event) => {
+				const t = e.target as Element | null;
+				lastTap = { el: t?.closest<HTMLElement>('button, a, [role="button"]') ?? null, at: Date.now() };
+			};
+			document.addEventListener('click', remember, true);
+			document.addEventListener('change', remember, true);
+			document.addEventListener('submit', remember, true);
+
+			const realFetch = window.fetch.bind(window);
+			window.fetch = (...args: Parameters<typeof fetch>) => {
+				if (Date.now() - lastTap.at > CLICK_WINDOW_MS) return realFetch(...args);
+				const el = lastTap.el;
+				pending++;
+				setBar(true);
+				if (el) {
+					el.dataset.busy = String(Number(el.dataset.busy || 0) + 1);
+					el.classList.add('is-busy');
+					el.setAttribute('aria-busy', 'true');
+				}
+				return realFetch(...args).finally(() => {
+					if (--pending === 0) setBar(false);
+					if (el) {
+						const left = Number(el.dataset.busy || 1) - 1;
+						if (left > 0) el.dataset.busy = String(left);
+						else { delete el.dataset.busy; el.classList.remove('is-busy'); el.removeAttribute('aria-busy'); }
+					}
+				});
+			};
+
+			// Same-tab links to another page: show the bar until it loads.
+			document.addEventListener('click', e => {
+				const a = (e.target as Element | null)?.closest('a[href]') as HTMLAnchorElement | null;
+				if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+				if ((a.target && a.target !== '_self') || a.hasAttribute('download') || a.origin !== location.origin) return;
+				if (a.pathname === location.pathname && a.search === location.search) return; // hash / same page
+				setBar(true);
+			});
+			// Back/forward cache restores the page as it was: clear the bar.
+			window.addEventListener('pageshow', () => { if (!pending) setBar(false); });
+		</script>
 	</body>
 </html>
 
@@ -311,4 +369,26 @@ const imageUrl = new URL(image, Astro.url.origin).href;
 		min-height: 1.5em;
 	}
 	html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+	/* Loading feedback (script at the end of <body>) */
+	#busy-bar {
+		position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 10000; pointer-events: none;
+		opacity: 0; transition: opacity 0.2s;
+		background: linear-gradient(90deg, transparent, var(--accent-primary), #f5a524, transparent) 0 0 / 40% 100% no-repeat;
+		animation: busy-slide 1.1s ease-in-out infinite;
+	}
+	#busy-bar.is-on { opacity: 1; }
+	@keyframes busy-slide { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+	.is-busy { pointer-events: none; cursor: progress; opacity: 0.85; }
+	.is-busy:not(.nav-item)::after { /* nav items use ::after for their active marker */
+		content: ''; display: inline-block; flex-shrink: 0; vertical-align: -0.15em;
+		width: 1em; height: 1em; margin-left: 0.5em;
+		border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+		animation: busy-spin 0.7s linear infinite;
+	}
+	@keyframes busy-spin { to { transform: rotate(360deg); } }
+	@media (prefers-reduced-motion: reduce) {
+		#busy-bar { animation-duration: 2.5s; }
+		.is-busy:not(.nav-item)::after { animation-duration: 1.6s; }
+	}
 </style>

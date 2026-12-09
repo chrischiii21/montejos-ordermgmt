@@ -1,0 +1,23 @@
+- generic [ref=e1]:
+  - button "Toggle Theme" [ref=e2] [cursor=pointer]
+  - generic [ref=e6]:
+    - img "Montejo's Logo" [ref=e8]
+    - generic [ref=e10]:
+      - heading "Montejo's" [level=1] [ref=e11]
+      - generic [ref=e12]: Lechon & Food Trays — Argao
+    - paragraph [ref=e14]: Owner Dashboard
+    - paragraph [ref=e15]: Enter your access password to continue.
+    - generic [ref=e16]:
+      - generic [ref=e17]:
+        - generic [ref=e18]: Password
+        - generic [ref=e19]:
+          - textbox "Password" [active] [ref=e23]:
+            - /placeholder: Enter your password
+          - button "Toggle password visibility" [ref=e24] [cursor=pointer]
+      - button "Access Dashboard" [ref=e28] [cursor=pointer]
+    - paragraph [ref=e32]: Montejo's Lechon & Food Trays © 2026
+  - generic [ref=e35]:
+    - button "Menu" [ref=e36]
+    - button "Inspect" [ref=e42]
+    - button "Audit" [ref=e46]
+    - button "Settings" [ref=e54]
