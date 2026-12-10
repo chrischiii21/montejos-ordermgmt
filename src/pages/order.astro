@@ -1668,7 +1668,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	import { menuPrice, MAX_ADDED_QTY } from '../lib/added-items';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
-	import { receiptHtml } from '../lib/receipt';
+	import { receiptHtml, downloadReceiptImage as saveReceiptImage } from '../lib/receipt';
 	import { OFF_LIST_MARK, deliveryFeePending } from '../lib/service-areas';
 
 	// 1. Script State
@@ -2040,35 +2040,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	function downloadReceiptImage(orderId: string) {
 		const receiptCard = document.getElementById('receipt-card-element');
 		if (!receiptCard) return;
-
-		// @ts-ignore
-		if (typeof html2canvas !== 'undefined') {
-			// @ts-ignore
-			html2canvas(receiptCard, {
-				scale: 2,
-				backgroundColor: '#ffffff',
-				useCORS: true
-			}).then(canvas => {
-				canvas.toBlob(blob => {
-					if (!blob) {
-						console.error('Failed to create blob from canvas');
-						return;
-					}
-					const url = URL.createObjectURL(blob);
-					const link = document.createElement('a');
-					link.download = `Receipt-${orderId}.png`;
-					link.href = url;
-					document.body.appendChild(link);
-					link.click();
-					document.body.removeChild(link);
-					URL.revokeObjectURL(url);
-				}, 'image/png');
-			}).catch(err => {
-				console.error('Error rendering receipt image:', err);
-			});
-		} else {
+		// @ts-ignore loaded from the CDN
+		if (typeof html2canvas === 'undefined') {
 			alert('Receipt rendering library is still loading. Please try again in a second.');
+			return;
 		}
+		saveReceiptImage(receiptCard, `Receipt-${orderId}.png`).catch(err => {
+			console.error('Error rendering receipt image:', err);
+		});
 	}
 
 	function showAlreadyVerifiedScreen(order: Order) {

@@ -6,7 +6,7 @@ import Layout from '../layouts/Layout.astro';
 import '../styles/receipt.css';
 import { serviceClient } from '../lib/family-link';
 import { isValidOrderSignature, isAwaitingCustomer } from '../lib/order-access';
-import { receiptHtml, receiptOrderFromRow } from '../lib/receipt';
+import { receiptHtml, receiptOrderFromRow, receiptStatus } from '../lib/receipt';
 
 const id = Astro.url.searchParams.get('id') || '';
 const t = Astro.url.searchParams.get('t') || '';
@@ -29,8 +29,9 @@ if (!orderNo || !isValidOrderSignature(id, t)) {
 	} else if (isAwaitingCustomer(data)) {
 		problem = { title: 'Order details not submitted yet', text: 'Your receipt will be ready once you fill in your details on your order link.' };
 	} else {
-		html = receiptHtml(receiptOrderFromRow(data));
-		status = data.status;
+		const order = receiptOrderFromRow(data);
+		html = receiptHtml(order);
+		status = receiptStatus(order);
 	}
 }
 
@@ -73,14 +74,15 @@ const title = orderNo ? `Receipt #${orderNo}` : 'Receipt';
 </Layout>
 
 <script>
+	import { downloadReceiptImage } from '../lib/receipt';
+
 	document.getElementById('btn-save-pdf')?.addEventListener('click', () => window.print());
 
 	const downloadBtn = document.getElementById('btn-download-image') as HTMLButtonElement | null;
 	downloadBtn?.addEventListener('click', async () => {
 		const card = document.getElementById('receipt-card-element');
 		// @ts-ignore loaded from the CDN above
-		const h2c = window.html2canvas;
-		if (!card || typeof h2c !== 'function') {
+		if (!card || typeof window.html2canvas !== 'function') {
 			alert('The receipt is still loading. Please try again in a second.');
 			return;
 		}
@@ -88,17 +90,7 @@ const title = orderNo ? `Receipt #${orderNo}` : 'Receipt';
 		downloadBtn.disabled = true;
 		downloadBtn.textContent = 'Preparing image…';
 		try {
-			const canvas: HTMLCanvasElement = await h2c(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-			const blob: Blob | null = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-			if (!blob) throw new Error('Could not create the image');
-			const url = URL.createObjectURL(blob);
-			const link = document.createElement('a');
-			link.download = `Receipt-${downloadBtn.dataset.orderId || 'order'}.png`;
-			link.href = url;
-			document.body.appendChild(link);
-			link.click();
-			link.remove();
-			URL.revokeObjectURL(url);
+			await downloadReceiptImage(card, `Receipt-${downloadBtn.dataset.orderId || 'order'}.png`);
 		} catch (err) {
 			console.error('Receipt image failed', err);
 			alert('Could not create the image. You can take a screenshot instead.');
@@ -111,7 +103,7 @@ const title = orderNo ? `Receipt #${orderNo}` : 'Receipt';
 
 <style>
 	.receipt-page {
-		max-width: 480px;
+		max-width: 840px;
 		margin: 0 auto;
 		padding: 32px 16px 48px;
 		display: flex;
@@ -142,6 +134,9 @@ const title = orderNo ? `Receipt #${orderNo}` : 'Receipt';
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
+		width: 100%;
+		max-width: 480px;
+		margin: 0 auto;
 	}
 	.rp-btn {
 		display: flex;
@@ -187,6 +182,7 @@ const title = orderNo ? `Receipt #${orderNo}` : 'Receipt';
 		:global(body) { background: #fff !important; }
 		.no-print { display: none !important; }
 		.receipt-page { padding: 0; max-width: none; }
+		:global(.receipt-card .rc) { padding: 0 !important; }
 		:global(.receipt-card) { box-shadow: none !important; border: none !important; }
 	}
 </style>
