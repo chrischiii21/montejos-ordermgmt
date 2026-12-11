@@ -1882,7 +1882,10 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	tr.row-upcoming td:first-child { border-left: 3px solid var(--accent-primary); }
 	tr.row-upcoming { background: var(--accent-primary-light) !important; }
 
-	.history-table-wrap { padding: 8px 0; overflow-x: auto; }
+	.history-table-wrap { padding: 8px 0; overflow-x: auto; container-type: inline-size; }
+	/* Balance shown under the total only once the Balance column is hidden (see the container queries below). */
+	.hist-sub-balance { display: none; margin-top: 2px; font-size: 0.75rem; font-weight: 600; color: var(--accent-primary); white-space: nowrap; }
+	.hist-sub-balance .is-settled { color: var(--status-completed); font-weight: 800; }
 	.history-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 	.history-table thead tr { border-bottom: 1px solid var(--border-color); }
 	.history-table th { padding: 16px 20px; text-align: left; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); white-space: nowrap; }
@@ -1923,6 +1926,18 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 	.history-table tr:last-child td { border-bottom: none; }
 	.history-table tr:hover td { background: var(--bg-card-hover); }
+	/* Columns: 1 Order · 2 Customer · 3 Total · 4 Downpayment · 5 Balance · 6 Delivery · 7 Status · 8 View.
+	   Drop the least-needed columns as the table's own width shrinks (sidebar open or not), so it never scrolls sideways.
+	   Under 640px the card list takes over. */
+	@container (max-width: 1040px) {
+		.history-table th:nth-child(4), .history-table td:nth-child(4) { display: none; }
+		.history-table th, .history-table td { padding-left: 14px; padding-right: 14px; }
+	}
+	@container (max-width: 900px) {
+		.history-table th:nth-child(5), .history-table td:nth-child(5) { display: none; }
+		.hist-sub-balance { display: block; }
+		.history-table td.customer-cell { min-width: 190px; }
+	}
 	.table-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 48px; color: var(--text-muted); font-size: 0.875rem; }
 	.table-item-entry-more {
 		font-size: 0.7rem;
@@ -2182,7 +2197,12 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.ti-incs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent-primary); }
 	.ti-incs ul { margin: 0; padding-left: 16px; color: var(--text-secondary); }
 	.ti-incs li { margin: 1px 0; }
-	.ti-incs-head .btn-chip { text-transform: none; letter-spacing: 0; }
+	.ti-icon-btn { width: 24px; height: 24px; }
+	#ticket-items-list .ticket-item-row { flex-wrap: wrap; row-gap: 6px; }
+	#ticket-items-list .ticket-item-info { flex: 1 1 150px; }
+	#ticket-items-list .ticket-item-right { margin-left: auto; }
+	/* Editing items: the ticket is the whole right column, so let it grow instead of scrolling inside 260px */
+	.pos-container.is-items-edit #ticket-items-list { max-height: none; }
 	.ti-inc-start { margin-top: 6px; }
 	.ti-inc-row .ds-input { flex: 1; min-width: 0; background: var(--bg-card); }
 	.ti-inc-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
@@ -3405,13 +3425,11 @@ Order Link: ${link}`;
 					${sent ? `<span class="followup-sent" title="${escAttr(new Date(sent).toLocaleString('en-US'))}">Follow-up copied ${escapeHtml(timeAgo(sent))}</span>` : ''}
 				</div>
 				<div class="followup-actions">
-					<button type="button" class="btn btn-primary btn-sm followup-copy" data-id="${escAttr(o.id)}" title="Copy a follow-up message with the order link">
-						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-						<span>${sent ? 'Copy again' : 'Copy follow-up'}</span>
+					<button type="button" class="action-btn btn-copy-slip followup-copy" data-id="${escAttr(o.id)}" title="Copy follow-up message" aria-label="Copy follow-up message for order ${escAttr(o.id.replace('ORD-', ''))}">
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
 					</button>
-					<button type="button" class="btn btn-secondary btn-sm btn-danger-hover followup-delete" data-id="${escAttr(o.id)}" title="Delete this order">
-						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-						<span>Delete</span>
+					<button type="button" class="action-btn btn-delete followup-delete" data-id="${escAttr(o.id)}" title="Delete order" aria-label="Delete order ${escAttr(o.id.replace('ORD-', ''))}">
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
 					</button>
 				</div>
 			</li>`;
@@ -4564,13 +4582,13 @@ Order Link: ${link}`;
 
 		// Header Edit Action Buttons
 		const editItemsBtnHTML = activeEditSection ? '' : `
-			<button type="button" class="btn-chip btn-edit-section" data-section="items" title="Edit Items">Edit</button>
+			<button type="button" class="action-btn btn-get-link btn-edit-section" data-section="items" title="Edit Items" aria-label="Edit Items"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
 		`;
 		const editPaymentBtnHTML = activeEditSection ? '' : `
-			<button type="button" class="btn-chip btn-edit-section" data-section="payment" title="Edit Payments">Edit</button>
+			<button type="button" class="action-btn btn-get-link btn-edit-section" data-section="payment" title="Edit Payments" aria-label="Edit Payments"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
 		`;
 		const editCustomerBtnHTML = activeEditSection ? '' : `
-			<button type="button" class="btn-chip btn-edit-section" data-section="customer" title="Edit Customer Details">Edit</button>
+			<button type="button" class="action-btn btn-get-link btn-edit-section" data-section="customer" title="Edit Customer Details" aria-label="Edit Customer Details"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
 		`;
 
 		const modalBody = document.getElementById('details-modal-body');
@@ -6076,7 +6094,7 @@ Christy Montejo
 			} else if (shownIncs.length) {
 				customInclusionsHtml = `
 					<div class="ti-incs">
-						<div class="ti-incs-head"><span>Inclusions</span><button type="button" class="btn-chip ti-inc-edit" data-idx="${idx}">Edit</button></div>
+						<div class="ti-incs-head"><span>Inclusions</span><button type="button" class="action-btn btn-get-link ti-inc-edit ti-icon-btn" data-idx="${idx}" title="Edit inclusions" aria-label="Edit inclusions"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
 						<ul>${shownIncs.map(inc => `<li>${escapeHtml(inc)}</li>`).join('')}</ul>
 					</div>`;
 			} else if (itemsEditOrderId) {
@@ -6699,7 +6717,7 @@ Christy Montejo
 						</div>
 						${(o.contact && o.contact.trim()) ? `<div class="customer-contact" style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${escapeHtml(o.contact)}</div>` : ''}
 					</td>
-					<td style="font-weight:700">₱${o.total.toLocaleString('en-US',{minimumFractionDigits:2})}</td>
+					<td style="font-weight:700">₱${o.total.toLocaleString('en-US',{minimumFractionDigits:2})}<span class="hist-sub-balance">${o.status === 'Completed' ? '<span class="is-settled">Settled</span>' : `Balance ₱${o.balance.toLocaleString('en-US',{minimumFractionDigits:2})}`}</span></td>
 					<td style="color:var(--status-preparing)">₱${o.downpayment.toLocaleString('en-US',{minimumFractionDigits:2})}</td>
 					<td style="color:var(--accent-primary)">₱${o.balance.toLocaleString('en-US',{minimumFractionDigits:2})}${o.status === 'Completed' ? ' <span style="font-size:0.7rem;color:var(--status-completed);font-weight:800;display:block;">Settled</span>' : ''}</td>
 					<td style="color:var(--text-secondary);font-size:0.8rem">${o.deliveryDateTime ? formatDateTime12h(o.deliveryDateTime) : formatDateTime12h(o.date)}</td>
