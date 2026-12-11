@@ -120,6 +120,17 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 					</div>
 				</section>
 
+				<!-- Customer links still not filled 24 h after they were made. Filled by renderFollowUps(). -->
+				<section class="glass-panel followup-panel" id="followup-panel" aria-labelledby="followup-title" hidden>
+					<div class="followup-head">
+						<div>
+							<h2 class="followup-title" id="followup-title">Links not filled yet <span class="followup-count" id="followup-count">0</span></h2>
+							<p class="followup-sub">Made over 24 hours ago and the customer hasn’t submitted. Copy a follow-up message for Messenger, or delete the order.</p>
+						</div>
+					</div>
+					<ul class="followup-list" id="followup-list"></ul>
+				</section>
+
 				<!-- Main Content Grid -->
 				<section class="dashboard-grid">
 					<div class="grid-table-area">
@@ -1881,19 +1892,24 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.history-table td.customer-cell {
 		/* keep table-cell display to preserve table layout; use inner wrapper for flex behavior */
 	}
+	/* Name on its own line; the status badges wrap underneath instead of squeezing the name. */
+	.history-table td.customer-cell { min-width: 230px; }
 	.history-table .customer-cell-inner {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 10px;
-		min-width: 0; /* allow child to shrink */
+		gap: 6px;
+		min-width: 0;
 	}
 	.history-table .customer-cell-inner .customer-name {
+		flex: 1 0 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		flex: 1 1 auto;
 		min-width: 0;
 	}
+	.history-table .customer-cell-inner .awaiting-badge,
+	.history-table .customer-cell-inner .draft-badge { margin-left: 0; white-space: nowrap; }
 	
 	/* Pushing boundary cells away from container border */
 	.history-table th:first-child,
@@ -2146,7 +2162,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	}
 
 	/* Customer link progress, next to the awaiting badge */
-	:global(.draft-badge) {
+	.draft-badge {
 		padding: 4px 8px;
 		border-radius: var(--radius-pill);
 		font-size: 0.7rem;
@@ -2157,7 +2173,32 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		background: rgba(37, 99, 235, 0.08);
 		border: 1px solid rgba(37, 99, 235, 0.2);
 	}
-	:global(.draft-badge.is-filling) { color: var(--status-completed); background: var(--status-completed-light); border-color: rgba(4, 120, 87, 0.25); }
+	.draft-badge.is-filling { color: var(--status-completed); background: var(--status-completed-light); border-color: rgba(4, 120, 87, 0.25); }
+
+	.draft-badge.is-unopened { color: var(--text-muted); background: transparent; border-color: var(--border-color); margin-left: 0; }
+
+	/* Follow-up list: customer links not filled 24 h after they were made */
+	.followup-panel { padding: 20px 22px; border: 1px solid rgba(245, 158, 11, 0.35); }
+	.followup-panel[hidden] { display: none; }
+	.followup-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; font-weight: 800; color: var(--text-primary); }
+	.followup-count { min-width: 22px; padding: 1px 7px; border-radius: var(--radius-pill); background: #f59e0b; color: #fff; font-size: 0.75rem; text-align: center; }
+	.followup-sub { margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary); }
+	.followup-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; }
+	.followup-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; padding: 12px 0; border-top: 1px solid var(--border-color); }
+	.followup-open { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 4px 8px; margin: -4px -8px; border: none; border-radius: var(--radius); background: none; font-family: var(--font-family); text-align: left; cursor: pointer; }
+	.followup-open:hover { background: var(--accent-primary-light); }
+	.followup-id { font-weight: 800; color: var(--accent-primary); font-size: 0.85rem; }
+	.followup-who { font-weight: 700; color: var(--text-primary); font-size: 0.88rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.followup-meta { font-size: 0.78rem; color: var(--text-muted); }
+	.followup-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+	.followup-status .draft-badge { margin-left: 0; }
+	.followup-sent { font-size: 0.75rem; color: var(--text-muted); }
+	.followup-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+	@media (max-width: 760px) {
+		.followup-panel { padding: 16px 18px; }
+		.followup-row { grid-template-columns: 1fr; }
+		.followup-actions { justify-content: flex-start; }
+	}
 
 	/* Small awaiting badge for orders missing customer details */
 	.awaiting-badge {
@@ -2966,6 +3007,8 @@ function showConfirm(message) {
 		deliveryFee?: number;
 		facebookName?: string;
 		email?: string;
+		note?: string;
+		createdAt?: string;
 	}
 
 	/** For customer-typed text placed inside HTML (attributes or content). */
@@ -3091,6 +3134,7 @@ function showConfirm(message) {
 			deliveryFee: parseFloat(row.delivery_fee ?? 0),
 			facebookName: row.facebook_name ?? '',
 			email: row.email ?? '',
+			createdAt: row.created_at ?? '',
 			items: (row.order_items ?? []).map((it: any) => ({
 				name: it.name,
 				quantity: it.quantity,
@@ -3242,6 +3286,7 @@ function showConfirm(message) {
 
 	function updateDashboard() {
 		renderGlance();
+		renderFollowUps();
 		renderPrepList();
 		renderOrdersTable();
 		updateTabCounts();
@@ -3273,6 +3318,102 @@ function showConfirm(message) {
 		return d.filled > 0
 			? `<span class="draft-badge is-filling" title="${title}">Customer filling in · step ${d.step} of 3 · ${ago}</span>`
 			: `<span class="draft-badge" title="${title}">Link opened · ${ago}</span>`;
+	}
+	// ---------- Follow-ups: customer links still not filled 24 h after the order was made ----------
+	const FOLLOW_UP_AFTER_MS = 24 * 60 * 60 * 1000;
+	function isAwaitingCustomerOrder(o: Order): boolean {
+		const c = (o.customer || '').trim();
+		return (!c || c === 'Pending Customer Details' || !o.deliveryDateTime) && o.status !== 'Completed' && o.status !== 'Cancelled';
+	}
+	function needsFollowUp(o: Order, now = Date.now()): boolean {
+		const made = o.createdAt ? new Date(o.createdAt).getTime() : NaN;
+		return isAwaitingCustomerOrder(o) && !isNaN(made) && now - made >= FOLLOW_UP_AFTER_MS;
+	}
+	function customerLinkFor(id: string): string {
+		return window.location.origin + '/order?id=' + id + '&t=' + getOrderSignature(id) + getSettingsParam();
+	}
+	function getFollowUpMessage(o: Order, link: string): string {
+		const d = customerDrafts[o.id];
+		if (d && d.filled > 0) {
+			return `Hi! Just following up on your order with Montejo's Lechon. It looks like you started filling out the form but haven't submitted it yet. You can continue where you left off using the same link. Just tap Submit at the end so we can confirm your order.
+
+Order Link: ${link}`;
+		}
+		const what = o.items?.length ? 'check your order and fill out your delivery/contact details' : 'choose your order and fill out your delivery/contact details';
+		return `Hi! Just following up on your order with Montejo's Lechon. We haven't received your details yet. Whenever you're ready, just open the link below to ${what} so we can confirm your order.
+
+Note: The payment details and mode of payment options will be shown at the end of the form once you submit.
+
+Order Link: ${link}`;
+	}
+	function followUpSentAt(id: string): string {
+		try { return localStorage.getItem('followup_sent_' + id) || ''; } catch { return ''; }
+	}
+	function renderFollowUps() {
+		const panel = document.getElementById('followup-panel');
+		const list = document.getElementById('followup-list');
+		const count = document.getElementById('followup-count');
+		if (!panel || !list) return;
+		const due = orders
+			.filter(o => needsFollowUp(o))
+			.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+		panel.hidden = due.length === 0;
+		if (count) count.textContent = String(due.length);
+		list.innerHTML = due.map(o => {
+			const who = (o.note || '').trim() || (o.facebookName || '').trim();
+			const items = o.items?.length
+				? `${o.items.length} item${o.items.length === 1 ? '' : 's'} · ${pesoAmt(o.total)}`
+				: 'No items yet';
+			const progress = draftBadge(o.id) || '<span class="draft-badge is-unopened">Not opened yet</span>';
+			const sent = followUpSentAt(o.id);
+			return `<li class="followup-row">
+				<button type="button" class="followup-open" data-id="${escAttr(o.id)}" title="View order">
+					<span class="followup-id">#${escapeHtml(o.id.replace('ORD-', ''))}</span>
+					<span class="followup-who">${who ? 'FB: ' + escapeHtml(who) : '<span class="text-muted">No name noted</span>'}</span>
+					<span class="followup-meta">${escapeHtml(items)} · link made ${escapeHtml(timeAgo(o.createdAt!))}</span>
+				</button>
+				<div class="followup-status">
+					${progress}
+					${sent ? `<span class="followup-sent" title="${escAttr(new Date(sent).toLocaleString('en-US'))}">Follow-up copied ${escapeHtml(timeAgo(sent))}</span>` : ''}
+				</div>
+				<div class="followup-actions">
+					<button type="button" class="action-btn followup-copy" data-id="${escAttr(o.id)}" title="Copy a follow-up message with the order link">
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+						<span>${sent ? 'Copy again' : 'Copy follow-up'}</span>
+					</button>
+					<button type="button" class="action-btn btn-delete followup-delete" data-id="${escAttr(o.id)}" title="Delete this order">
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+						<span>Delete</span>
+					</button>
+				</div>
+			</li>`;
+		}).join('');
+	}
+	function setupFollowUps() {
+		document.getElementById('followup-list')?.addEventListener('click', async e => {
+			const target = e.target as HTMLElement;
+			const copy = target.closest<HTMLButtonElement>('.followup-copy');
+			const del = target.closest<HTMLButtonElement>('.followup-delete');
+			const open = target.closest<HTMLElement>('.followup-open');
+			const id = (copy || del || open)?.dataset.id;
+			if (!id) return;
+			if (open) { openDetailsModal(id); return; }
+			if (del) {
+				if (await showConfirm(`Delete Order #${id.replace('ORD-', '')}? The customer's link will stop working.`)) await deleteOrder(id);
+				return;
+			}
+			const order = orders.find(o => o.id === id);
+			if (!order) return;
+			try {
+				await navigator.clipboard.writeText(getFollowUpMessage(order, customerLinkFor(id)));
+				try { localStorage.setItem('followup_sent_' + id, new Date().toISOString()); } catch { /* private mode */ }
+				showToast('Follow-up message copied. Paste it in Messenger.');
+				renderFollowUps();
+			} catch (err) {
+				console.error('Could not copy follow-up message: ', err);
+				showToast('Could not copy the message.');
+			}
+		});
 	}
 	async function loadCustomerDrafts() {
 		try {
@@ -3441,8 +3582,9 @@ function showConfirm(message) {
 			const row = (e.target as HTMLElement).closest<HTMLElement>('.glance-collect-row[data-id]');
 			if (row) openDetailsModal(row.dataset.id!);
 		});
-		// Keep "Next:" and the day rollover current without a reload.
-		setInterval(() => { renderGlance(); renderPrepList(); }, 60 * 1000);
+		setupFollowUps();
+		// Keep "Next:", the day rollover and the follow-up list current without a reload.
+		setInterval(() => { renderGlance(); renderPrepList(); renderFollowUps(); }, 60 * 1000);
 	}
 
 	// 3. Render Orders Table (dashboard preview)
