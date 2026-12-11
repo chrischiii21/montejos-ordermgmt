@@ -635,13 +635,47 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		#confirm-modal-overlay .modal-header {
 			display: flex;
 			justify-content: space-between;
-			align-items: center;
-			border-bottom: 1px solid var(--border-color);
-			padding-bottom: 12px;
+			align-items: flex-start;
+			gap: 12px;
+			padding: 0;
 			margin: 0;
 		}
 
+		#confirm-modal-overlay .modal-body {
+			padding: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 20px;
+		}
+
+		#confirm-modal-overlay #confirm-modal-message:empty { display: none; }
+
+		#confirm-modal-overlay .confirm-actions {
+			display: flex;
+			gap: 10px;
+			justify-content: flex-end;
+		}
+
+		#confirm-modal-overlay .btn-danger {
+			background: var(--status-cancelled);
+			color: #fff;
+			box-shadow: none;
+		}
+
+		#confirm-modal-overlay .btn-danger:hover {
+			background: color-mix(in srgb, var(--status-cancelled) 85%, #000);
+			transform: none;
+			box-shadow: none;
+		}
+
+		#confirm-modal-overlay .btn:focus-visible {
+			outline: 2px solid var(--accent-primary);
+			outline-offset: 2px;
+		}
+
 		#confirm-modal-overlay .modal-header h3 {
+			padding-top: 4px;
+			line-height: 1.35;
 			font-size: 1.1rem;
 			font-weight: 800;
 			margin: 0;
@@ -736,20 +770,20 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 		<!-- Confirmation Modal (custom) -->
 		<div class="modal-overlay" id="confirm-modal-overlay" aria-hidden="true">
-			<div class="modal-container" style="max-width:420px; width:90%;">
+			<div class="modal-container" style="max-width:420px; width:90%;" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message">
 				<div class="modal-header">
 					<div class="modal-title-group">
-						<h3 style="margin:0; font-size:1.1rem; font-weight:800; color:var(--text-primary);">Confirm action</h3>
+						<h3 id="confirm-modal-title">Are you sure?</h3>
 					</div>
 					<button class="close-btn" id="close-confirm-modal-btn" aria-label="Close modal">
 						<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
 					</button>
 				</div>
-				<div class="modal-body" style="padding:18px 20px;">
-					<p id="confirm-modal-message" style="margin:0 0 16px; color:var(--text-primary);">Are you sure?</p>
-					<div style="display:flex; gap:12px; justify-content:flex-end;">
-						<button class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>
-						<button class="btn btn-primary" id="confirm-ok-btn">OK</button>
+				<div class="modal-body">
+					<p id="confirm-modal-message"></p>
+					<div class="confirm-actions">
+						<button type="button" class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>
+						<button type="button" class="btn btn-primary" id="confirm-ok-btn">Confirm</button>
 					</div>
 				</div>
 			</div>
@@ -2981,24 +3015,36 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	const orderLinkSigs: Record<string, string> = {};
 
 // showConfirm: displays the custom confirmation modal and resolves true/false
-function showConfirm(message) {
+/**
+ * Confirmation dialog. Resolves true when confirmed.
+ * opts.title: the question, naming the action ("Delete order #10093?")
+ * opts.confirmLabel: the button, saying what happens ("Delete order"); opts.cancelLabel defaults to "Cancel"
+ * opts.danger: destructive action: dark red button, focus starts on the safe button
+ */
+function showConfirm(message, opts = {}) {
 	return new Promise((resolve) => {
 		const overlay = document.getElementById('confirm-modal-overlay');
+		const title = document.getElementById('confirm-modal-title');
 		const msg = document.getElementById('confirm-modal-message');
 		const okBtn = document.getElementById('confirm-ok-btn');
 		const cancelBtn = document.getElementById('confirm-cancel-btn');
 		const closeBtn = document.getElementById('close-confirm-modal-btn');
 		if (!overlay || !msg || !okBtn || !cancelBtn) return resolve(false);
-		msg.textContent = message || 'Are you sure?';
+		if (title) title.textContent = opts.title || 'Are you sure?';
+		msg.textContent = message || '';
+		okBtn.textContent = opts.confirmLabel || 'Confirm';
+		cancelBtn.textContent = opts.cancelLabel || 'Cancel';
+		okBtn.classList.toggle('btn-danger', !!opts.danger);
+		okBtn.classList.toggle('btn-primary', !opts.danger);
 		overlay.classList.add('active');
+		overlay.setAttribute('aria-hidden', 'false');
 
-		// Accessibility: focus and keyboard handlers
+		// Focus the safe choice for destructive actions. Enter activates whichever button has focus.
 		const prevActive = document.activeElement;
-		okBtn.focus();
+		(opts.danger ? cancelBtn : okBtn).focus();
 
 		const onKey = (e) => {
 			if (e.key === 'Escape') { e.preventDefault(); doCancel(); }
-			if (e.key === 'Enter') { e.preventDefault(); doOk(); }
 		};
 
 		const onOverlayClick = (e) => {
@@ -3007,6 +3053,7 @@ function showConfirm(message) {
 
 		const cleanup = () => {
 			overlay.classList.remove('active');
+			overlay.setAttribute('aria-hidden', 'true');
 			okBtn.removeEventListener('click', doOk);
 			cancelBtn.removeEventListener('click', doCancel);
 			closeBtn?.removeEventListener('click', doCancel);
@@ -3445,7 +3492,7 @@ Order Link: ${link}`;
 			if (!id) return;
 			if (open) { openDetailsModal(id); return; }
 			if (del) {
-				if (await showConfirm(`Delete Order #${id.replace('ORD-', '')}? The customer's link will stop working.`)) await deleteOrder(id);
+				if (await showConfirm(`The order and its customer link are removed. This can't be undone.`, { title: `Delete order #${id.replace('ORD-', '')}?`, confirmLabel: 'Delete order', danger: true })) await deleteOrder(id);
 				return;
 			}
 			const order = orders.find(o => o.id === id);
@@ -3922,7 +3969,7 @@ Order Link: ${link}`;
 		const genBtn = document.getElementById('generate-family-link-btn') as HTMLButtonElement | null;
 		input.value = window.location.origin + (input.dataset.path || '');
 		genBtn?.addEventListener('click', async () => {
-			const ok = await showConfirm('Generate a new family link? The current link will stop working, so you will need to send the new one to your family.');
+			const ok = await showConfirm('The current link stops working, so you will need to send the new one to your family.', { title: 'Make a new family link?', confirmLabel: 'Make new link', danger: true });
 			if (!ok) return;
 			genBtn.disabled = true;
 			genBtn.textContent = 'Generating…';
@@ -4800,7 +4847,7 @@ Order Link: ${link}`;
 			btn.addEventListener('click', async (e) => {
 				const id = (e.currentTarget as HTMLButtonElement).getAttribute('data-id');
 				if (!id) return;
-				const confirmed = await showConfirm(`Are you sure you want to mark Order #${id.replace('ORD-', '')} as Preparing?`);
+				const confirmed = await showConfirm('', { title: `Start preparing order #${id.replace('ORD-', '')}?`, confirmLabel: 'Start preparing' });
 				if (confirmed) {
 					await updateOrderStatus(id, 'Preparing');
 					renderDetailsModalContent();
@@ -4813,7 +4860,7 @@ Order Link: ${link}`;
 			btn.addEventListener('click', async (e) => {
 				const id = (e.currentTarget as HTMLButtonElement).getAttribute('data-id');
 				if (!id) return;
-				const confirmed = await showConfirm(`Are you sure you want to mark Order #${id.replace('ORD-', '')} as Completed?`);
+				const confirmed = await showConfirm('', { title: `Mark order #${id.replace('ORD-', '')} as completed?`, confirmLabel: 'Mark completed' });
 				if (confirmed) {
 					await updateOrderStatus(id, 'Completed');
 					const detailsModalOverlay = document.getElementById('details-modal-overlay');
@@ -4827,7 +4874,7 @@ Order Link: ${link}`;
 			btn.addEventListener('click', async (e) => {
 				const id = (e.currentTarget as HTMLButtonElement).getAttribute('data-id');
 				if (!id) return;
-				const confirmed = await showConfirm(`Are you sure you want to cancel Order #${id.replace('ORD-', '')}?`);
+				const confirmed = await showConfirm('It stays in Order History as Cancelled. If the customer gave an email, they are told it was cancelled.', { title: `Cancel order #${id.replace('ORD-', '')}?`, confirmLabel: 'Cancel order', cancelLabel: 'Keep order', danger: true });
 				if (confirmed) {
 					await updateOrderStatus(id, 'Cancelled');
 					const detailsModalOverlay = document.getElementById('details-modal-overlay');
@@ -4841,7 +4888,7 @@ Order Link: ${link}`;
 			btn.addEventListener('click', async (e) => {
 				const id = (e.currentTarget as HTMLButtonElement).getAttribute('data-id');
 				if (!id) return;
-				const confirmed = await showConfirm(`Are you sure you want to delete the record for Order #${id.replace('ORD-', '')}?`);
+				const confirmed = await showConfirm(`The order and its items are removed for good. This can't be undone.`, { title: `Delete order #${id.replace('ORD-', '')}?`, confirmLabel: 'Delete order', danger: true });
 				if (confirmed) {
 					await deleteOrder(id);
 					const detailsModalOverlay = document.getElementById('details-modal-overlay');
@@ -7374,7 +7421,7 @@ Christy Montejo
 		if (clearBtn && !clearBtn.dataset.bound) {
 			clearBtn.dataset.bound = '1';
 			clearBtn.addEventListener('click', async () => {
-				if (await showConfirm('Clear ALL orders from the database? This cannot be undone.')) {
+				if (await showConfirm("Every order is removed from the database. This can't be undone.", { title: 'Delete all orders?', confirmLabel: 'Delete all orders', danger: true })) {
 					const res = await fetch('/api/orders', { method: 'DELETE' }).catch(() => null);
 					if (!res || !res.ok) { showToast('Failed to clear orders.'); return; }
 					fetch('/api/google-calendar-sync', { method: 'POST' }).catch(() => {}); // take them off the live calendar too
