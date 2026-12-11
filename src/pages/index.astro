@@ -3186,6 +3186,16 @@ function showConfirm(message, opts = {}) {
 			.replace(/'/g, '&#039;');
 	}
 
+	/** "Dec 12, 8:00 AM" (year added only when it isn't this year), for narrow tables. */
+	function formatDateTimeShort(dateTimeStr: string): string {
+		if (!dateTimeStr) return '';
+		const d = new Date(dateTimeStr.replace(' ', 'T'));
+		if (isNaN(d.getTime())) return dateTimeStr;
+		const sameYear = d.getFullYear() === new Date().getFullYear();
+		const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+		return `${day}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
+	}
+
 	function formatTime12h(dateTimeStr: string): string {
 		if (!dateTimeStr) return '';
 		const d = new Date(dateTimeStr.replace(' ', 'T'));
@@ -3791,11 +3801,12 @@ Order Link: ${link}`;
 						</div>
 						${(order.contact && order.contact.trim()) ? `<div class="customer-contact" style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${escapeHtml(order.contact)}</div>` : ''}
 						${noteHtml}
+						<div class="row-compact-meta"><span class="cm-id">#${order.id.replace('ORD-', '')}</span><span class="status-badge cm-status ${statusClass}">${order.status}</span></div>
 					</td>
-					<td class="date-cell">${order.deliveryDateTime ? formatDateTime12h(order.deliveryDateTime) : '<span class="text-muted">Pending Customer Input</span>'}</td>
+					<td class="date-cell">${order.deliveryDateTime ? `<span class="date-long">${formatDateTime12h(order.deliveryDateTime)}</span><span class="date-short">${formatDateTimeShort(order.deliveryDateTime)}</span>` : '<span class="text-muted">Pending Customer Input</span>'}</td>
 					<td class="amount-cell">
 						<div class="amt-total">${pesoAmt(order.total)}</div>
-						<div class="amt-sub">DP ${pesoAmt(order.downpayment)} · ${order.balance > 0 ? `<span class="is-due">Bal ${pesoAmt(order.balance)}</span>` : '<span class="is-paid">Paid</span>'}</div>
+						<div class="amt-sub"><span class="amt-dp">DP ${pesoAmt(order.downpayment)} · </span>${order.balance > 0 ? `<span class="is-due">Bal ${pesoAmt(order.balance)}</span>` : '<span class="is-paid">Paid</span>'}</div>
 						${(!(order.downpayment > 0) && order.total > 0 && order.status !== 'Completed' && order.status !== 'Cancelled') ? '<span class="unpaid-dp-badge">No DP yet</span>' : ''}
 						${feePendingBadge(order)}
 					</td>

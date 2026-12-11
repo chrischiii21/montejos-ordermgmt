@@ -693,6 +693,35 @@
 	/* ===== MOBILE: keep the panel inside the viewport ===== */
 	.order-table-container { min-width: 0; }
 
+	/* ===== Fit the table to its own width (sidebar open or not), instead of scrolling sideways =====
+	   Columns: 1 view · 2 order ID · 3 customer · 4 delivery date · 5 amount · 6 status.
+	   Each step hides detail that is still one tap away in the order details. */
+	.table-scroll-wrapper { container: orders-table / inline-size; }
+	:global(.orders-table .date-short),
+	:global(.orders-table .row-compact-meta),
+	:global(.orders-table .cm-id),
+	:global(.orders-table .cm-status) { display: none; }
+
+	@container orders-table (max-width: 900px) {
+		:global(.orders-table .date-long),
+		:global(.orders-table .amt-dp),
+		:global(.orders-table .customer-contact) { display: none; }
+		:global(.orders-table .date-short) { display: inline; white-space: nowrap; }
+	}
+	@container orders-table (max-width: 720px) {
+		:global(.orders-table th:nth-child(2)),
+		:global(.orders-table td.order-id-cell) { display: none; }
+		:global(.orders-table .row-compact-meta) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+		:global(.orders-table .cm-id) { display: inline; font-family: monospace; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+	}
+	@container orders-table (max-width: 560px) {
+		:global(.orders-table th:nth-child(6)),
+		:global(.orders-table tr > td:nth-child(6)) { display: none; }
+		:global(.orders-table .cm-status) { display: inline-flex; padding: 2px 8px; font-size: 0.68rem; }
+		:global(.orders-table th),
+		:global(.orders-table td) { padding-left: 10px; padding-right: 10px; }
+	}
+
 	@media (max-width: 640px) {
 		.order-table-container { padding: 16px 14px; gap: 16px; }
 		.filter-tabs { padding-bottom: 2px; }
