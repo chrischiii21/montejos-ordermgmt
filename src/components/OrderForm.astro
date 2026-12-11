@@ -48,6 +48,9 @@
 						<span class="error-message" id="ticket-items-error">Add at least one item to submit the order</span>
 					</div>
 
+					<!-- Only while editing an existing order's items (see openItemsEditor in index.astro) -->
+					<div class="items-edit-summary" id="items-edit-summary" hidden></div>
+
 					<div class="cart-divider"></div>
 
 					<div class="form-group">
@@ -70,6 +73,15 @@
 							<input type="checkbox" id="prefill-customer-checkbox" style="width: 16px; height: 16px; margin-right: 8px; cursor: pointer; accent-color: var(--accent-primary);" />
 							<span style="font-size: 0.775rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: var(--text-secondary);">Active Customer?</span>
 						</label>
+					</div>
+
+					<!-- Customer mode only: who the link goes to, so unfilled links can be followed up. Saved as the owner note. -->
+					<div class="form-group" id="link-note-group" style="display: none;">
+						<label for="link-note">Customer's Facebook Name</label>
+						<div class="input-wrapper">
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="input-icon"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+							<input type="text" id="link-note" placeholder="Who you're sending the link to (optional)" maxlength="120" autocomplete="off" />
+						</div>
 					</div>
 
 					<div id="customer-details-section">
@@ -911,7 +923,7 @@
 		transition: var(--transition-smooth);
 	}
 
-	.ticket-empty-state {
+	:global(.ticket-empty-state) {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -1534,4 +1546,20 @@
 			gap: 10px;
 		}
 	}
+
+	/* Editing an existing order's items: keep the menu and the ticket, hide the new-order fields. */
+	.items-edit-summary[hidden] { display: none; }
+	.items-edit-summary {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 14px 16px;
+		border-radius: var(--radius);
+		background: var(--bg-well);
+		border: 1px solid var(--border-color);
+		font-size: 0.85rem;
+		color: var(--text-secondary);
+	}
+	.pos-container.is-items-edit .cart-scroll > :not(.ticket-items-container):not(.items-edit-summary) { display: none !important; }
+	.pos-container.is-items-edit #form-draft-banner { display: none !important; }
 </style>
