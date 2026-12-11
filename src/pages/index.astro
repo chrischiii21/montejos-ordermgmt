@@ -170,7 +170,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 					<div class="history-table-wrap">
 						<table class="history-table">
 							<thead><tr>
-								<th>Order #</th><th>Customer</th><th>Total</th><th>Downpayment</th><th>Balance</th><th>Delivery Date</th><th>Status</th><th></th>
+								<th>Order #</th><th>Customer</th><th>Total</th><th>Downpayment</th><th>Balance</th><th>Delivery Date</th><th>Status</th>
 							</tr></thead>
 							<tbody id="history-body"></tbody>
 						</table>
@@ -1914,6 +1914,9 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 <style is:global>
 	/* === Order History Table (Global to support dynamic rows) === */
 	tr.row-upcoming td:first-child { border-left: 3px solid var(--accent-primary); }
+	.row-clickable { cursor: pointer; }
+	.row-clickable:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; }
+	.history-card.row-clickable:hover { border-color: var(--border-color-hover); }
 	tr.row-upcoming { background: var(--accent-primary-light) !important; }
 
 	.history-table-wrap { padding: 8px 0; overflow-x: auto; container-type: inline-size; }
@@ -2852,24 +2855,6 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.hcard-fig-value.is-balance { color: var(--accent-primary); }
 	.hcard-settled { display: block; font-size: 0.62rem; font-weight: 800; color: var(--status-completed); }
 
-	.hcard-btn {
-		display: flex; align-items: center; justify-content: center; gap: 7px;
-		width: 100%;
-		padding: 10px;
-		border-radius: var(--radius-pill);
-		background: var(--bg-card);
-		border: 1px solid var(--border-color);
-		color: var(--text-secondary);
-		font-family: var(--font-family);
-		font-size: 0.78rem; font-weight: 700;
-		cursor: pointer;
-		transition: var(--transition-smooth);
-	}
-	.hcard-btn:hover, .hcard-btn:active {
-		background: var(--accent-primary-light);
-		border-color: var(--accent-primary);
-		color: var(--accent-primary);
-	}
 
 	/* === Order History Pagination === */
 	.history-pagination {
@@ -3686,6 +3671,7 @@ Order Link: ${link}`;
 			if (row) openDetailsModal(row.dataset.id!);
 		});
 		setupFollowUps();
+		setupClickableRows();
 		// Keep "Next:", the day rollover and the follow-up list current without a reload.
 		setInterval(() => { renderGlance(); renderPrepList(); renderFollowUps(); }, 60 * 1000);
 	}
@@ -3787,12 +3773,7 @@ Order Link: ${link}`;
 			const isUpcoming = upcoming.includes(order);
 
 			return `
-				<tr data-order-id="${order.id}"${isUpcoming ? ' class="row-upcoming"' : ''}>
-					<td>
-						<button class="action-btn btn-view-details" data-id="${order.id}" title="View Details">
-							<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"/><circle cx="12" cy="12" r="3"/></svg>
-						</button>
-					</td>
+				<tr data-order-id="${order.id}" data-id="${order.id}" class="row-clickable${isUpcoming ? ' row-upcoming' : ''}" tabindex="0" title="View order details">
 					<td class="order-id-cell">#${order.id.replace('ORD-', '')}</td>
 					<td class="customer-cell">
 						<div class="customer-cell-inner">
@@ -4391,16 +4372,30 @@ Order Link: ${link}`;
 		load();
 	}
 
-	function bindTableActionButtons() {
-		// View Details Button
-		document.querySelectorAll('.btn-view-details').forEach(btn => {
-			btn.addEventListener('click', (e) => {
-				const id = (e.currentTarget as HTMLButtonElement).getAttribute('data-id');
-				if (id) {
-					openDetailsModal(id);
-				}
-			});
+	// Any .row-clickable[data-id] (dashboard rows, Order History rows and cards) opens that order.
+	// Delegated once; clicks on buttons/links inside a row keep their own action.
+	function setupClickableRows() {
+		const openFrom = (e: Event) => {
+			const target = e.target as HTMLElement;
+			const row = target.closest<HTMLElement>('.row-clickable[data-id]');
+			if (!row) return null;
+			if (target !== row && target.closest('button, a, input, select, textarea, label')) return null;
+			return row.dataset.id || null;
+		};
+		document.addEventListener('click', e => {
+			if (window.getSelection()?.toString()) return; // selecting text, not opening
+			const id = openFrom(e);
+			if (id) openDetailsModal(id);
 		});
+		document.addEventListener('keydown', e => {
+			if (e.key !== 'Enter' && e.key !== ' ') return;
+			if (!(e.target as HTMLElement).matches?.('.row-clickable[data-id]')) return;
+			const id = openFrom(e);
+			if (id) { e.preventDefault(); openDetailsModal(id); }
+		});
+	}
+
+	function bindTableActionButtons() {
 
 		// Table Copy Link Button (same behavior as copy-slip)
 		document.querySelectorAll('.btn-get-link').forEach(btn => {
@@ -6766,7 +6761,7 @@ Christy Montejo
 			empty.style.display = 'none';
 			tbody.innerHTML = pagedOrders.map(o => {
 				const sc = `badge-${o.status.toLowerCase()}`;
-				return `<tr>
+				return `<tr class="row-clickable" data-id="${o.id}" tabindex="0" title="View order details">
 					<td style="font-weight:700;color:var(--accent-primary)">#${o.id.replace('ORD-','')}</td>
 					<td class="customer-cell">
 						<div class="customer-cell-inner">
@@ -6780,9 +6775,6 @@ Christy Montejo
 					<td style="color:var(--accent-primary)">₱${o.balance.toLocaleString('en-US',{minimumFractionDigits:2})}${o.status === 'Completed' ? ' <span style="font-size:0.7rem;color:var(--status-completed);font-weight:800;display:block;">Settled</span>' : ''}</td>
 					<td style="color:var(--text-secondary);font-size:0.8rem">${o.deliveryDateTime ? formatDateTime12h(o.deliveryDateTime) : formatDateTime12h(o.date)}</td>
 					<td><span class="status-badge ${sc}">${o.status}</span></td>
-					<td><button class="action-btn btn-view-details" data-id="${o.id}" title="View Details" style="padding:6px">
-						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"/><circle cx="12" cy="12" r="3"/></svg>
-					</button></td>
 				</tr>`;
 			}).join('');
 			// Same orders as cards, for the phone layout that drops the table
@@ -6793,7 +6785,7 @@ Christy Montejo
 					const awaiting = !named || !o.deliveryDateTime;
 					const money = (n: number) => `₱${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 					return `
-					<article class="history-card">
+					<article class="history-card row-clickable" data-id="${o.id}" tabindex="0" aria-label="View order #${o.id.replace('ORD-','')}">
 						<div class="hcard-top">
 							<span class="hcard-id">#${o.id.replace('ORD-','')}</span>
 							<span class="status-badge ${sc}">${o.status}</span>
@@ -6812,21 +6804,10 @@ Christy Montejo
 							<div class="hcard-fig"><span class="hcard-fig-label">Downpayment</span><span class="hcard-fig-value is-dp">${money(o.downpayment)}</span></div>
 							<div class="hcard-fig"><span class="hcard-fig-label">Balance</span><span class="hcard-fig-value is-balance">${money(o.balance)}${o.status === 'Completed' ? '<span class="hcard-settled">Settled</span>' : ''}</span></div>
 						</div>
-						<button class="hcard-btn" data-id="${o.id}">
-							<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"/><circle cx="12" cy="12" r="3"/></svg>
-							<span>View details</span>
-						</button>
 					</article>`;
 				}).join('');
 			}
 
-			// Bind detail buttons (table rows and cards)
-			[tbody, cardsEl].forEach(root => root?.querySelectorAll('.btn-view-details, .hcard-btn').forEach(btn => {
-				btn.addEventListener('click', e => {
-					const id = (e.currentTarget as HTMLElement).getAttribute('data-id');
-					if (id) openDetailsModal(id);
-				});
-			}));
 
 			// Render pagination controls
 			if (pagEl) {

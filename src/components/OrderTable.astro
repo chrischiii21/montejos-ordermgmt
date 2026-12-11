@@ -35,7 +35,6 @@
 		<table class="orders-table">
 			<thead>
 				<tr>
-					<th class="action-col"></th>
 					<th>Order ID</th>
 					<th>Customer</th>
 					<th>Delivery Date</th>
@@ -267,16 +266,8 @@
 		vertical-align: middle;
 	}
 
-	/* Action column — wider with centered padding */
-	.action-col {
-		width: 64px;
-		text-align: center;
-	}
-	:global(.orders-table td:first-child) {
-		padding: 12px 8px;
-		text-align: center;
-		vertical-align: middle;
-	}
+	:global(.orders-table th:first-child),
+	:global(.orders-table td:first-child) { padding-left: 20px; }
 
 	/* CSS for items injected via JS */
 	:global(.orders-table tbody tr) {
@@ -285,7 +276,7 @@
 	}
 
 	:global(.orders-table tbody tr:hover) {
-		background: rgba(var(--tint-rgb), 0.015);
+		background: var(--bg-card-hover);
 	}
 
 	:global(.orders-table tbody tr:last-child td) {
@@ -474,28 +465,6 @@
 
 	.empty-state-table p {
 		font-size: 0.8rem;
-	}
-
-	/* Row Details button styles */
-	:global(.btn-view-details) {
-		cursor: pointer;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-		color: var(--text-secondary) !important;
-		background: rgba(var(--tint-rgb), 0.03) !important;
-		border: 1px solid var(--border-color) !important;
-		border-radius: var(--radius-pill) !important;
-		width: 32px !important;
-		height: 32px !important;
-	}
-
-	:global(.btn-view-details:hover) {
-		color: var(--accent-primary) !important;
-		background: var(--accent-primary-light) !important;
-		border-color: var(--accent-primary) !important;
-		transform: scale(1.05);
 	}
 
 	:global(tr.detail-row) {
@@ -694,7 +663,7 @@
 	.order-table-container { min-width: 0; }
 
 	/* ===== Fit the table to its own width (sidebar open or not), instead of scrolling sideways =====
-	   Columns: 1 view · 2 order ID · 3 customer · 4 delivery date · 5 amount · 6 status.
+	   Columns: 1 order ID · 2 customer · 3 delivery date · 4 amount · 5 status.
 	   Each step hides detail that is still one tap away in the order details. */
 	.table-scroll-wrapper { container: orders-table / inline-size; }
 	:global(.orders-table .date-short),
@@ -709,14 +678,14 @@
 		:global(.orders-table .date-short) { display: inline; white-space: nowrap; }
 	}
 	@container orders-table (max-width: 720px) {
-		:global(.orders-table th:nth-child(2)),
+		:global(.orders-table th:nth-child(1)),
 		:global(.orders-table td.order-id-cell) { display: none; }
 		:global(.orders-table .row-compact-meta) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 		:global(.orders-table .cm-id) { display: inline; font-family: monospace; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
 	}
 	@container orders-table (max-width: 560px) {
-		:global(.orders-table th:nth-child(6)),
-		:global(.orders-table tr > td:nth-child(6)) { display: none; }
+		:global(.orders-table th:nth-child(5)),
+		:global(.orders-table tr > td:nth-child(5)) { display: none; }
 		:global(.orders-table .cm-status) { display: inline-flex; padding: 2px 8px; font-size: 0.68rem; }
 		:global(.orders-table th),
 		:global(.orders-table td) { padding-left: 10px; padding-right: 10px; }
