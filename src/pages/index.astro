@@ -472,7 +472,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 							</span>
 							<div class="settings-head-text">
 								<h2 class="settings-head-title">Blocked Dates</h2>
-								<p class="settings-head-sub">Days customers can't choose on their order link, e.g. when you're closed or fully booked. You can still put an order on these days from the dashboard. You can also block a day from the Calendar tab.</p>
+								<p class="settings-head-sub">Days customers can't choose on their order link, e.g. when you're closed or fully booked. Their calendar marks these days and shows your reason. You can still put an order on these days from the dashboard. You can also block a day from the Calendar tab.</p>
 							</div>
 						</header>
 
@@ -486,8 +486,8 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 								<input type="date" id="s-block-to" />
 							</div>
 							<div class="settings-field blocked-reason-field">
-								<label for="s-block-reason">Note (only you see this)</label>
-								<input type="text" id="s-block-reason" maxlength="100" placeholder="e.g. Fully booked, Holy Week, family event" />
+								<label for="s-block-reason">Reason (customers see this)</label>
+								<input type="text" id="s-block-reason" maxlength="100" placeholder="e.g. Fully booked, Closed for Holy Week" />
 							</div>
 							<button type="button" class="btn-save-settings" id="add-blocked-btn">Block</button>
 						</div>

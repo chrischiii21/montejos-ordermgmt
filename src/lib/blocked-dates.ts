@@ -1,11 +1,11 @@
 // Dates customers can't book (shop closed, fully booked, holiday…), set in Settings → Blocked Dates
 // or from the dashboard calendar. Stored as JSON in the existing `app_settings` table (row key
 // 'blocked_dates'), like the delivery zones, so no extra SQL is needed.
-// The customer order link greys these days out; /api/update-order refuses them on submit.
+// The customer order link marks these days (with the reason) and won't select them; /api/update-order refuses them on submit.
 // The shop itself can still put an order on a blocked date from the dashboard.
 import { serviceClient } from './family-link';
 
-/** A blocked day. `reason` is only shown in the dashboard, never to customers. */
+/** A blocked day. `reason` is shown to customers on their order link, so keep it customer-friendly. */
 export interface BlockedDate { date: string; reason?: string }
 
 const SETTING_KEY = 'blocked_dates';

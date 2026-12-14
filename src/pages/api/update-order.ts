@@ -118,8 +118,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           return deny('Please fill in your name and the date & time.', 400);
         }
         // Days the shop blocked in Settings can't be booked from the order link.
-        if (isBlocked(String(clean.delivery_date_time), await getBlockedDates())) {
-          return deny('Sorry, we are not taking orders on that date. Please choose another day.', 400);
+        const blockedDay = (await getBlockedDates()).find(b => isBlocked(String(clean.delivery_date_time), [b]));
+        if (blockedDay) {
+          return deny(`Sorry, we are not taking orders on that date${blockedDay.reason ? ` (${blockedDay.reason})` : ''}. Please choose another day.`, 400);
         }
         // PH mobile number: 11 digits starting with 09 (+63 / 63 forms are converted).
         const contact = normalizePhMobile(String(clean.contact ?? ''));
