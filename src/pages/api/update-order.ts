@@ -11,6 +11,7 @@ import { normalizeEmail, isValidEmail, EMAIL_HINT } from '../../lib/email-addres
 import { syncOrderToGoogle } from '../../lib/google-calendar';
 import { sendOrderEmail } from '../../lib/email';
 import { cleanAddedItems, addedTotal } from '../../lib/added-items';
+import { getBlockedDates, isBlocked } from '../../lib/blocked-dates';
 
 const deny = (error: string, status = 403) => new Response(JSON.stringify({ error }), { status });
 
@@ -115,6 +116,10 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         }
         if (!String(clean.customer ?? '').trim() || !String(clean.delivery_date_time ?? '').trim()) {
           return deny('Please fill in your name and the date & time.', 400);
+        }
+        // Days the shop blocked in Settings can't be booked from the order link.
+        if (isBlocked(String(clean.delivery_date_time), await getBlockedDates())) {
+          return deny('Sorry, we are not taking orders on that date. Please choose another day.', 400);
         }
         // PH mobile number: 11 digits starting with 09 (+63 / 63 forms are converted).
         const contact = normalizePhMobile(String(clean.contact ?? ''));

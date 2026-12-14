@@ -1355,6 +1355,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	.dt-day:disabled { color: var(--text-muted); opacity: 0.4; cursor: default; font-weight: 400; }
 	.dt-day.is-today { box-shadow: inset 0 0 0 1.5px var(--accent-primary); }
 	.dt-day.is-selected { background: var(--accent-primary); color: #fff; box-shadow: none; }
+	.dt-day.is-blocked:disabled { text-decoration: line-through; opacity: 0.35; }
 	.dt-step { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
 	.dt-time-group + .dt-time-group { margin-top: 10px; }
 	.dt-time-group-name { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
@@ -3307,6 +3308,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	let dtTime = '';                // 'HH:MM'
 	let dtView = new Date();        // month shown
 	dtView.setDate(1);
+	let dtBlocked = new Set<string>(); // 'YYYY-MM-DD' days the shop blocked (Settings → Blocked Dates)
 
 	const pad2 = (n: number) => String(n).padStart(2, '0');
 	const ymd = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -3346,9 +3348,10 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			const date = new Date(y, m, d);
 			const key = ymd(date);
 			const past = date < today;
-			const cls = ['dt-day', key === ymd(today) ? 'is-today' : '', key === dtDate ? 'is-selected' : ''].filter(Boolean).join(' ');
-			const label = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-			cells.push(`<button type="button" class="${cls}" data-date="${key}" ${past ? 'disabled' : ''} aria-pressed="${key === dtDate}" aria-label="${label}">${d}</button>`);
+			const blocked = !past && dtBlocked.has(key);
+			const cls = ['dt-day', key === ymd(today) ? 'is-today' : '', key === dtDate ? 'is-selected' : '', blocked ? 'is-blocked' : ''].filter(Boolean).join(' ');
+			const label = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (blocked ? ' (not available)' : '');
+			cells.push(`<button type="button" class="${cls}" data-date="${key}" ${past || blocked ? 'disabled' : ''} aria-pressed="${key === dtDate}" aria-label="${label}" ${blocked ? 'title="Not available"' : ''}>${d}</button>`);
 		}
 		grid.innerHTML = cells.join('');
 	}
@@ -3393,6 +3396,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(custInputDatetime?.value || '');
 		dtDate = m ? m[1] : '';
 		dtTime = m ? m[2] : '';
+		if (dtBlocked.has(dtDate)) { dtDate = ''; dtTime = ''; } // e.g. a draft saved before the day was blocked
 		if (dtDate) {
 			const [y, mo] = dtDate.split('-').map(Number);
 			dtView = new Date(y, mo - 1, 1);
@@ -3428,6 +3432,25 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			dtWrite();
 		});
 		syncDateTimePicker();
+		loadBlockedDates();
+	}
+
+	/** Grey out the days the shop blocked. A saved/draft date on a blocked day is cleared. */
+	async function loadBlockedDates() {
+		try {
+			const res = await fetch('/api/blocked-dates', { cache: 'no-store' });
+			const body = await res.json();
+			dtBlocked = new Set((body.dates ?? []).map((d: { date: string }) => d.date));
+		} catch { return; } // can't load: the server still refuses blocked days on submit
+		if (dtDate && dtBlocked.has(dtDate)) {
+			dtDate = '';
+			dtTime = '';
+			showFormToast('Sorry, the date you picked is no longer available. Please choose another day.');
+		}
+		dtRenderDays();
+		dtRenderTimes();
+		dtWrite();
+		updateContinueState();
 	}
 
 	// ---------- Step 2 checks ----------
