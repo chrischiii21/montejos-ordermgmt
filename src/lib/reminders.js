@@ -181,6 +181,7 @@ function formatOrder(o, index) {
 		+ `   📦 Fulfillment: <b>${escapeHtml(o.fulfillment_type || 'Delivery')} @ ${formatTime12h(timePart)}</b>\n`
 		+ `   📍 Address: ${escapeHtml(o.address || 'N/A')}\n`
 		+ `   📞 Contact: ${escapeHtml(o.contact || 'N/A')}\n`
+		+ (o.customer_note && String(o.customer_note).trim() ? `   📝 <b>Customer note:</b> <i>${escapeHtml(String(o.customer_note).trim())}</i>\n` : '')
 		+ `   🛒 Items:\n${items}\n`
 		+ `   💵 Total: <b>${peso(o.total)}</b>\n`
 		+ `   💳 Downpayment: <b>${peso(o.downpayment)}</b>\n`

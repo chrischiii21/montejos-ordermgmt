@@ -8,7 +8,7 @@ export const GET: APIRoute = async ({ params }) => {
 	if (!db) return new Response('Server is missing Supabase settings', { status: 503 });
 	const { data, error } = await db
 		.from('orders')
-		.select('id, customer, facebook_name, address, contact, delivery_date_time, fulfillment_type, status, total, downpayment, balance, order_items(name, quantity, price, custom_inclusions)')
+		.select('id, customer, facebook_name, address, contact, customer_note, delivery_date_time, fulfillment_type, status, total, downpayment, balance, order_items(name, quantity, price, custom_inclusions)')
 		.not('status', 'eq', 'Cancelled')
 		.not('delivery_date_time', 'is', null)
 		.order('delivery_date_time', { ascending: true })

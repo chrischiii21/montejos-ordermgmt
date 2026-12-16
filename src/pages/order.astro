@@ -107,6 +107,37 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			</div>
 		</div>
 
+		<!-- Shown while the order loads; hidden by whichever screen comes next (hidePortalLoading). -->
+		<div id="portal-loading" aria-busy="true">
+			<p class="sr-only" role="status">Loading your order…</p>
+			<div class="step-indicator" aria-hidden="true">
+				<div class="step active"><span class="step-num">1</span><span class="step-text">Verify Items</span></div>
+				<div class="step-line"></div>
+				<div class="step"><span class="step-num">2</span><span class="step-text">Delivery Info</span></div>
+				<div class="step-line"></div>
+				<div class="step"><span class="step-num">3</span><span class="step-text">Review Details</span></div>
+				<div class="step-line"></div>
+				<div class="step"><span class="step-num">4</span><span class="step-text">Secure Payment</span></div>
+			</div>
+			<section class="glass-panel step-content-card" aria-hidden="true">
+				<div class="card-header-group">
+					<span class="sk sk-lg" style="width: 15ch"></span>
+					<span class="sk sk-sm sk-gap" style="width: 34ch"></span>
+				</div>
+				<span class="sk sk-block sk-notice"></span>
+				<div class="sk-items">
+					{[22, 17, 25].map(w => (
+						<div class="sk-item"><span class="sk" style={`width: ${w}ch`}></span><span class="sk" style="width: 8ch"></span></div>
+					))}
+				</div>
+				<div class="sk-items">
+					<div class="sk-item"><span class="sk sk-sm" style="width: 9ch"></span><span class="sk sk-sm" style="width: 8ch"></span></div>
+					<div class="sk-item"><span class="sk" style="width: 7ch"></span><span class="sk sk-lg" style="width: 10ch"></span></div>
+				</div>
+				<span class="sk sk-btn"></span>
+			</section>
+		</div>
+
 		<!-- Wizard Portal -->
 		<main id="portal-wizard" class="animate-fade-in" style="display: none;">
 			<!-- Step Indicator -->
@@ -379,6 +410,17 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						<span class="error-message">Please choose a date and a time</span>
 					</div>
 
+					<!-- Optional note to the shop: shown on the owners' Telegram alerts, reminders and dashboard. -->
+					<div class="form-group">
+						<label for="cust-input-note">Notes or Special Requests <span class="optional-tag">Optional</span></label>
+						<p class="field-hint">Anything we should know? For example: how you want it chopped, extra sauce, a message for a celebration, or what time to call before arriving.</p>
+						<div class="input-wrapper" style="align-items: flex-start; padding-top: 8px;">
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="input-icon" style="margin-top: 4px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+							<textarea id="cust-input-note" rows="3" maxlength="500" placeholder="e.g. Please chop into serving pieces and add extra liver sauce" style="width: 100%; background: transparent; border: none; outline: none; color: var(--text-primary); font-family: var(--font-family); font-size: 0.875rem; resize: vertical;"></textarea>
+						</div>
+						<span class="note-count" id="cust-note-count" aria-live="polite">0 / 500</span>
+					</div>
+
 					<div class="form-group">
 						<label for="cust-input-downpayment">Downpayment Amount to Send (₱)</label>
 							<div class="input-wrapper">
@@ -461,6 +503,10 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							<div id="review-address-container" style="grid-column: span 2; display: flex; flex-direction: column; gap: 2px;">
 								<span style="font-size: 0.75rem; color: var(--text-secondary);">Delivery Address</span>
 								<strong id="review-delivery-address" style="color: var(--text-primary);">-</strong>
+							</div>
+							<div id="review-note-container" style="grid-column: span 2; display: none; flex-direction: column; gap: 2px;">
+								<span style="font-size: 0.75rem; color: var(--text-secondary);">Notes or Special Requests</span>
+								<strong id="review-customer-note" style="color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere;">-</strong>
 							</div>
 						</div>
 					</div>
@@ -907,6 +953,16 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		color: var(--text-secondary);
 	}
 	.field-hint strong { color: var(--accent-primary); }
+	/* Loading skeleton (bars: .sk in Layout.astro) */
+	#portal-loading { display: flex; flex-direction: column; gap: 0; }
+	#portal-loading[hidden] { display: none; }
+	#portal-loading .step-content-card { display: flex; flex-direction: column; gap: 20px; }
+	.sk.sk-notice { height: 64px; }
+	.sk-items { display: flex; flex-direction: column; gap: 14px; padding: 16px 0; border-top: 1px solid var(--border-color); }
+	.sk-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+	.sk.sk-btn { height: 46px; width: 100%; border-radius: var(--radius); }
+	.optional-tag { margin-left: 6px; font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: none; letter-spacing: 0; }
+	.note-count { align-self: flex-end; font-size: 0.7rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 	.auto-fee-badge {
 		display: inline-block;
 		margin-left: 6px;
@@ -1714,6 +1770,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		deliveryFee?: number;
 		facebookName?: string;
 		email?: string;
+		customerNote?: string;
 	}
 
 	let currentOrder: Order | null = null;
@@ -1901,6 +1958,10 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	const custInputAddress = document.getElementById('cust-input-address') as HTMLTextAreaElement;
 	const custInputDatetime = document.getElementById('cust-input-datetime') as HTMLInputElement;
 	const custInputDownpayment = document.getElementById('cust-input-downpayment') as HTMLInputElement;
+	const custInputNote = document.getElementById('cust-input-note') as HTMLTextAreaElement | null;
+	const custNoteCount = document.getElementById('cust-note-count');
+	const updateNoteCount = () => { if (custNoteCount && custInputNote) custNoteCount.textContent = `${custInputNote.value.length} / 500`; };
+	custInputNote?.addEventListener('input', updateNoteCount);
 
 	// Warning element for contact
 	const contactWarningSubtext = document.getElementById('contact-warning-subtext');
@@ -1922,6 +1983,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	const reviewDeliveryDatetime = document.getElementById('review-delivery-datetime');
 	const reviewDeliveryAddress = document.getElementById('review-delivery-address');
 	const reviewAddressContainer = document.getElementById('review-address-container');
+	const reviewNoteContainer = document.getElementById('review-note-container');
+	const reviewCustomerNote = document.getElementById('review-customer-note');
 	const reviewDatetimeLabel = document.getElementById('review-datetime-label');
 	const reviewItemsList = document.getElementById('review-items-list');
 	const reviewSubtotal = document.getElementById('review-subtotal');
@@ -2073,6 +2136,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		const portalWizard = document.getElementById('portal-wizard');
 		const errorScreen = document.getElementById('error-screen');
 
+		hidePortalLoading();
 		if (verifiedScreen && receiptContainer && portalWizard && errorScreen) {
 			receiptContainer.innerHTML = generateReceiptHtml(order);
 			setReceiptPageLinks(order.id);
@@ -2186,7 +2250,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		applySharedSettingsFromUrl();
 	});
 
+	/** Removes the loading skeleton; every screen that can follow the load calls this. */
+	function hidePortalLoading() {
+		const loading = document.getElementById('portal-loading');
+		if (loading) loading.hidden = true;
+	}
+
 	function showError(title: string, description: string) {
+		hidePortalLoading();
 		if (errorScreen && errorTitle && errorDesc && portalWizard) {
 			errorTitle.textContent = title;
 			errorDesc.textContent = description;
@@ -2197,6 +2268,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 	function initializeWizard() {
 		if (!currentOrder || !portalWizard) return;
+		hidePortalLoading();
 		portalWizard.style.display = 'block';
 
 		// Step 1: Render Items & Inclusions
@@ -2504,6 +2576,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				address: custInputAddress?.value || '',
 				deliveryDateTime: custInputDatetime?.value || '',
 				downpayment: custInputDownpayment?.value || '',
+				customerNote: custInputNote?.value || '',
 				method: methodLocked ? '' : chosenMethod,
 				zone: selectedZone,
 				otherAreaText,
@@ -2551,6 +2624,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		put(custInputEmail, fields.email);
 		put(custInputAddress, fields.address);
 		put(custInputDatetime, fields.deliveryDateTime);
+		put(custInputNote, fields.customerNote);
+		updateNoteCount();
 		// Downpayment is prefilled by us, so it alone doesn't count as "restored".
 		if (custInputDownpayment && typeof fields.downpayment === 'string' && fields.downpayment.trim()) custInputDownpayment.value = fields.downpayment;
 
@@ -3043,6 +3118,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				currentOrder.contact = custInputContact.value.trim();
 				currentOrder.facebookName = custInputFb.value.trim();
 				currentOrder.email = normalizeEmail(custInputEmail?.value);
+				currentOrder.customerNote = (custInputNote?.value || '').trim().slice(0, 500);
 				// Pickup has no customer address; Meetup stores the preferred meetup place.
 				currentOrder.address = chosenMethod === 'Pickup' ? '' : custInputAddress.value.trim();
 				// Add the picked barangay to the address so it shows on the slip, dashboard and family calendar.
@@ -3085,6 +3161,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				
 				if (reviewAddressContainer) reviewAddressContainer.style.display = isPickup ? 'none' : 'flex';
 				if (reviewDeliveryAddress) reviewDeliveryAddress.textContent = currentOrder.address || '-';
+				if (reviewNoteContainer) reviewNoteContainer.style.display = currentOrder.customerNote ? 'flex' : 'none';
+				if (reviewCustomerNote) reviewCustomerNote.textContent = currentOrder.customerNote || '-';
 
 				// Items review table list
 				if (reviewItemsList) {
@@ -3195,6 +3273,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							contact: currentOrder.contact,
 							facebook_name: currentOrder.facebookName || null,
 							...(currentOrder.email ? { email: currentOrder.email } : {}), // only sent when given
+							...(currentOrder.customerNote ? { customer_note: currentOrder.customerNote } : {}),
 							address: currentOrder.address,
 							delivery_date_time: currentOrder.deliveryDateTime,
 							downpayment: currentOrder.downpayment,

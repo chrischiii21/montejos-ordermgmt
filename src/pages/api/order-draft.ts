@@ -15,7 +15,7 @@ const json = (body: unknown, status = 200) =>
 // Only these fields are kept, each as a short string (or the dessert picks map).
 const FIELD_LIMITS: Record<string, number> = {
 	customer: 200, contact: 20, facebookName: 200, email: 254, address: 500, deliveryDateTime: 40,
-	downpayment: 20, method: 20, zone: 120, otherAreaText: 120
+	downpayment: 20, method: 20, zone: 120, otherAreaText: 120, customerNote: 500
 };
 
 /** The order behind a valid link (legacy links only while it still awaits the customer), or null. */

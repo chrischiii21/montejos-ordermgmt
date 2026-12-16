@@ -4,7 +4,7 @@ import { getInclusionsForTelegram, peso } from './reminders.js';
 // built below) and the live Google Calendar sync (google-calendar.ts).
 
 export const ORDER_EVENT_SELECT =
-	'id, customer, facebook_name, address, contact, delivery_date_time, fulfillment_type, status, total, downpayment, balance, order_items(name, quantity, custom_inclusions)';
+	'id, customer, facebook_name, address, contact, customer_note, delivery_date_time, fulfillment_type, status, total, downpayment, balance, order_items(name, quantity, custom_inclusions)';
 
 export type FeedOrder = {
 	id: string;
@@ -12,6 +12,7 @@ export type FeedOrder = {
 	facebook_name: string | null;
 	address: string | null;
 	contact: string | null;
+	customer_note?: string | null;     // customer's special requests, from the order link
 	delivery_date_time: string | null; // 'YYYY-MM-DD HH:MM', Philippine time
 	fulfillment_type: string | null;
 	status: string;
@@ -54,6 +55,7 @@ export function orderEvent(o: FeedOrder): OrderEvent | null {
 			...(o.facebook_name ? [`FB: ${o.facebook_name}`] : []),
 			`Contact: ${o.contact || 'N/A'}`,
 			`Address: ${o.address || 'N/A'}`,
+			...(o.customer_note?.trim() ? ['', `NOTE FROM CUSTOMER: ${o.customer_note.trim()}`] : []),
 			'',
 			'Items:',
 			...(items.length ? items : ['No items listed']),

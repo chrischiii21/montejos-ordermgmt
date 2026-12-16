@@ -43,7 +43,19 @@
 				</tr>
 			</thead>
 			<tbody id="order-table-body">
-				<!-- Rows injected via client JS -->
+				<!-- Rows injected via client JS; these skeleton rows show until the orders load -->
+				{[[14, 10, 17], [11, 9, 15], [16, 11, 17], [12, 10, 14], [15, 9, 16], [10, 11, 15]].map(([name, contact, date]) => (
+					<tr class="sk-row" aria-hidden="true">
+						<td class="order-id-cell"><span class="sk" style="width: 4ch"></span></td>
+						<td class="customer-cell">
+							<span class="sk" style={`width: ${name}ch`}></span>
+							<span class="sk sk-sm sk-gap" style={`width: ${contact}ch`}></span>
+						</td>
+						<td class="date-cell"><span class="sk" style={`width: ${date}ch`}></span></td>
+						<td class="amount-cell"><span class="sk" style="width: 9ch"></span></td>
+						<td><span class="sk sk-pill"></span></td>
+					</tr>
+				))}
 			</tbody>
 		</table>
 

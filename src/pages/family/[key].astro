@@ -42,7 +42,7 @@ const googleLive = isGoogleCalendarConfigured();
 	<!-- This page is designed for light mode only, so the calendar colors stay readable. -->
 	<script is:inline>document.documentElement.setAttribute('data-theme', 'light');</script>
 
-	<div class="fam">
+	<div class="fam is-loading" aria-busy="true">
 		<!-- "Add to Home Screen" helper. Filled in by the script below depending on the phone/browser. -->
 		<aside class="fam-install" id="fam-install" hidden>
 			<img src="/icons/family-192.png" alt="" class="fam-install-icon" />
@@ -58,7 +58,7 @@ const googleLive = isGoogleCalendarConfigured();
 			<img src="/logo.jpg" alt="" class="fam-logo" />
 			<div>
 				<h1 class="fam-title">Montejo's Orders</h1>
-				<p class="fam-sub" id="fam-updated">Loading…</p>
+				<p class="fam-sub" id="fam-updated" role="status">Loading orders…</p>
 			</div>
 			<button class="fam-refresh" id="fam-refresh" aria-label="Refresh">
 				<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -92,7 +92,10 @@ const googleLive = isGoogleCalendarConfigured();
 			<div class="fam-weekdays">
 				<span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
 			</div>
-			<div class="fam-grid" id="fam-grid"></div>
+			<div class="fam-grid" id="fam-grid">
+				<!-- Skeleton days until the orders load (renderGrid replaces them) -->
+				{Array.from({ length: 35 }, () => <div class="fam-cell-sk" aria-hidden="true"><span class="sk" style="width: 2ch"></span></div>)}
+			</div>
 			<div class="fam-legend" aria-hidden="true">
 				<span><i class="lg-orders">1</i>Number of orders</span>
 				<span><i class="lg-today"></i>Today</span>
@@ -281,6 +284,25 @@ const googleLive = isGoogleCalendarConfigured();
 		line-height: 1;
 		cursor: pointer;
 	}
+	/* Loading skeleton (bars: .sk in Layout.astro). Counts read 0 until the orders arrive, so show bars instead. */
+	.fam-cell-sk { display: flex; justify-content: center; align-items: center; min-height: 48px; }
+	.fam.is-loading :is(.fam-glance-date, .fam-glance-count) {
+		color: transparent;
+		width: fit-content;
+		min-width: 10ch;
+		min-height: 1em;
+		border-radius: 6px;
+		background: linear-gradient(100deg,
+			rgba(var(--hairline-rgb), 0.07) 40%,
+			rgba(var(--hairline-rgb), 0.13) 50%,
+			rgba(var(--hairline-rgb), 0.07) 60%) fixed;
+		background-size: 200vw 100%;
+		animation: sk-sweep 1.8s linear infinite;
+	}
+	.fam.is-loading .fam-glance-count { min-width: 7ch; }
+	.fam.is-loading .fam-glance-count * { color: transparent; }
+	.fam.is-loading .fam-glance-card { pointer-events: none; }
+	@media (prefers-reduced-motion: reduce) { .fam.is-loading :is(.fam-glance-date, .fam-glance-count) { animation: none; } }
 	.fam-weekdays, .fam-grid {
 		display: grid;
 		grid-template-columns: repeat(7, 1fr);
@@ -556,6 +578,8 @@ const googleLive = isGoogleCalendarConfigured();
 	:global(.fam-order-num) { font-size: 1rem; font-weight: 700; color: var(--text-muted); }
 	:global(.fam-order-id) { font-size: 0.95rem; color: var(--text-muted); margin-top: 2px; }
 	:global(.fam-fb) { font-size: 1rem; font-weight: 500; color: var(--text-secondary); }
+	:global(.fam-note) { margin-top: 14px; padding: 10px 12px; border-radius: 10px; font-size: 1.05rem; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; background: color-mix(in srgb, var(--status-pending, #b45309) 10%, transparent); border: 1px solid color-mix(in srgb, var(--status-pending, #b45309) 30%, transparent); }
+	:global(.fam-note .fam-label) { margin-top: 0; margin-bottom: 4px; color: var(--status-pending, #b45309); }
 	:global(.fam-label) { display: block; font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-top: 14px; }
 
 	.fam-pager {
@@ -654,6 +678,7 @@ const googleLive = isGoogleCalendarConfigured();
 		facebookName: string;
 		address: string;
 		contact: string;
+		customerNote: string;
 		deliveryDateTime: string; // 'YYYY-MM-DD HH:MM'
 		fulfillmentType: string;
 		status: Status;
@@ -723,6 +748,13 @@ const googleLive = isGoogleCalendarConfigured();
 			if (res.ok) data = (await res.json()).orders ?? [];
 		} catch { /* offline: handled below */ }
 		btn?.classList.remove('spinning');
+		// First load done, good or bad: the skeleton goes (a failed first load shows the empty calendar).
+		const root = document.querySelector('.fam');
+		if (root?.classList.contains('is-loading')) {
+			root.classList.remove('is-loading');
+			root.removeAttribute('aria-busy');
+			if (!data) renderGrid();
+		}
 		if (!data) {
 			updated.textContent = 'Could not load orders. Tap refresh to try again.';
 			return;
@@ -733,6 +765,7 @@ const googleLive = isGoogleCalendarConfigured();
 			facebookName: row.facebook_name ?? '',
 			address: row.address ?? '',
 			contact: row.contact ?? '',
+			customerNote: (row.customer_note ?? '').trim(),
 			deliveryDateTime: row.delivery_date_time ?? '',
 			fulfillmentType: row.fulfillment_type || 'Delivery',
 			status: displayStatus(row.status, row.delivery_date_time),
@@ -899,6 +932,7 @@ const googleLive = isGoogleCalendarConfigured();
 			<span class="fam-label">Contact</span>
 			<div class="fam-row">${esc(o.contact || 'N/A')}</div>
 			${tel ? `<a class="fam-call" href="tel:${esc(tel)}">Call ${esc(o.contact)}</a>` : ''}
+			${o.customerNote ? `<div class="fam-note"><span class="fam-label">Customer's note</span>${esc(o.customerNote)}</div>` : ''}
 			<span class="fam-label">Items</span>
 			<ul class="fam-items">${items}</ul>
 			<div class="fam-money">

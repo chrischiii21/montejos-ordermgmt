@@ -21,7 +21,12 @@
 	</div>
 
 	<div class="prep-day-label" id="prep-day-label"></div>
-	<ul class="prep-list" id="prep-list"></ul>
+	<ul class="prep-list" id="prep-list">
+		<!-- Skeleton lines until the orders load (renderPrepList replaces them) -->
+		{[22, 16, 26, 18, 13].map(w => (
+			<li class="sk-prep" aria-hidden="true"><span class="sk" style={`width: ${w}ch`}></span><span class="sk" style="width: 3ch"></span></li>
+		))}
+	</ul>
 </div>
 
 <style>

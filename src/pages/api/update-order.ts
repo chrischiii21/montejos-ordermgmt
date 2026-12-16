@@ -18,6 +18,14 @@ const deny = (error: string, status = 403) => new Response(JSON.stringify({ erro
 // Fields a customer may fill in from their order link. Everything else (items, totals,
 // fees, status, notes) can only be changed from the logged-in dashboard.
 const CUSTOMER_FIELDS = ['customer', 'contact', 'facebook_name', 'email', 'address', 'delivery_date_time', 'downpayment'] as const;
+// The customer's optional note to the shop (special requests). Same limit as the textarea on the order link.
+const CUSTOMER_NOTE_MAX = 500;
+
+/** Telegram block for the customer's note, or '' when there is none. Shown big so it isn't missed. */
+function customerNoteBlock(note: string | null | undefined): string {
+  const text = (note ?? '').trim();
+  return text ? `\n📝 <b>CUSTOMER NOTE / SPECIAL REQUEST:</b>\n<i>${escapeHtml(text)}</i>\n\n` : '';
+}
 
 /** Optional email: blank → null, otherwise normalized. `false` when it isn't a valid address. */
 function cleanEmail(value: unknown): string | null | false {
@@ -114,6 +122,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           const v = updates[key];
           clean[key] = v === null ? null : String(v ?? '').slice(0, key === 'address' ? 500 : 200);
         }
+        // Only sent when the customer wrote something, so an empty note never touches the column.
+        const customerNote = String(updates.customer_note ?? '').trim().slice(0, CUSTOMER_NOTE_MAX);
+        if (customerNote) clean.customer_note = customerNote;
         if (!String(clean.customer ?? '').trim() || !String(clean.delivery_date_time ?? '').trim()) {
           return deny('Please fill in your name and the date & time.', 400);
         }
@@ -328,6 +339,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
               `📍 Exact Address: ${escapeHtml(orderData.address || '')}\n` +
               `📞 Contact Number of the Receiver/s: ${escapeHtml(orderData.contact || '')}\n` +
               `⏰ Time & Date: <b>${escapeHtml(formattedDateTime)}</b>\n` +
+              customerNoteBlock(orderData.customer_note) +
               `🛒 List of Order/s:\n` +
               `${itemsText || 'No items'}\n` +
               (added.items.length ? `🆕 <b>Added by the customer:</b> ${added.items.map(it => `${it.quantity}x ${escapeHtml(it.name)}`).join(', ')}\n` : '') +
@@ -413,6 +425,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         const diffNote = getDiffText(oldOrder.note, newOrder.note, 'Owner Note');
         if (diffNote) changes.push(diffNote);
 
+        const diffCustomerNote = getDiffText(escapeHtml(oldOrder.customer_note), escapeHtml(newOrder.customer_note), 'Customer Note');
+        if (diffCustomerNote) changes.push(diffCustomerNote);
+
         let itemsChanged = false;
         if (Array.isArray(items)) {
           const oldItems = oldOrder.order_items || [];
@@ -479,6 +494,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
             `📍 Exact Address: ${escapeHtml(newOrder.address || '')}\n` +
             `📞 Contact Number of the Receiver/s: ${escapeHtml(newOrder.contact || '')}\n` +
             `⏰ Time & Date: <b>${escapeHtml(formattedDateTime)}</b>\n` +
+            customerNoteBlock(newOrder.customer_note) +
             `🛒 List of Order/s:\n` +
             `${itemsText || 'No items'}\n\n` +
             `💰 Subtotal: <b>₱${formattedSubtotal}</b>\n` +

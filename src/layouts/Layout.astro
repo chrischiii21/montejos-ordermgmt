@@ -458,4 +458,30 @@ const imageUrl = new URL(image, Astro.url.origin).href;
 	:where(.ds-input-sm) { padding: 7px 12px; font-size: 0.8rem; }
 	:where(.ds-input:focus) { border-color: var(--accent-primary); box-shadow: 0 0 10px rgba(214, 54, 31, 0.15); }
 	:where(.ds-actions) { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+	/* ===== Loading skeletons =====
+	   Grey stand-ins shaped like the real content, shown until the page's data arrives.
+	   The highlight is fixed to the viewport, so one band of light sweeps across every
+	   bar on the page at once instead of each bar shimmering on its own. */
+	.sk {
+		display: block;
+		height: 0.8em;
+		max-width: 100%;
+		border-radius: 6px;
+		background: linear-gradient(100deg,
+			rgba(var(--hairline-rgb), 0.07) 40%,
+			rgba(var(--hairline-rgb), 0.13) 50%,
+			rgba(var(--hairline-rgb), 0.07) 60%) fixed;
+		background-size: 200vw 100%;
+		animation: sk-sweep 1.8s linear infinite;
+	}
+	.sk-lg { height: 1.4em; border-radius: 8px; }
+	.sk-sm { height: 0.65em; }
+	.sk-pill { height: 1.6em; width: 7ch; border-radius: 999px; }
+	.sk-block { height: 100%; border-radius: var(--radius); }
+	.sk-gap { margin-top: 8px; }
+	@keyframes sk-sweep { from { background-position: 100vw 0; } to { background-position: -100vw 0; } }
+	@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+	/* Status text for screen readers while a skeleton is on screen */
+	.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 </style>

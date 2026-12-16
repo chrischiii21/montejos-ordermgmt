@@ -18,13 +18,14 @@ export type Database = {
           total: number;
           downpayment: number;
           balance: number;
-          note: string | null;
+          note: string | null;                  // owner-only (the customer's FB name before they fill in the link)
+          customer_note: string | null;         // customer's note / special requests, from the order link
           delivery_fee: number;
           facebook_name: string | null;
           email: string | null;                 // optional; for the receipt and reminders
         };
-        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'created_at' | 'email'> &
-          Partial<Pick<Database['public']['Tables']['orders']['Row'], 'email'>>;
+        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'created_at' | 'email' | 'customer_note'> &
+          Partial<Pick<Database['public']['Tables']['orders']['Row'], 'email' | 'customer_note'>>;
         Update: Partial<Database['public']['Tables']['orders']['Insert']>;
       };
       order_items: {
