@@ -383,6 +383,10 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 							<!-- Skeleton days until the orders load (renderCalendarView replaces them) -->
 							{Array.from({ length: 35 }, () => <div class="cal-cell cal-cell-empty" aria-hidden="true"><span class="sk sk-sm" style="width: 2ch"></span></div>)}
 						</div>
+						<div class="cal-legend" aria-hidden="true">
+							<span><i class="cal-legend-swatch is-today"></i>Today</span>
+							<span><i class="cal-legend-swatch is-blocked"></i>Blocked for customers</span>
+						</div>
 					</div>
 					<!-- Day Orders Panel -->
 					<div class="glass-panel cal-day-panel" id="cal-day-panel">
@@ -390,6 +394,8 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 							<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
 							<span>Select a date to view orders</span>
 						</div>
+						<!-- Block / unblock the selected day (renderCalendarBlockBar) -->
+						<div class="cal-block-bar" id="cal-block-bar" hidden></div>
 						<div id="cal-day-orders"></div>
 					</div>
 				</div>
@@ -572,10 +578,18 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 								<label for="s-block-reason">Reason (customers see this)</label>
 								<input type="text" id="s-block-reason" maxlength="100" placeholder="e.g. Fully booked, Closed for Holy Week" />
 							</div>
-							<button type="button" class="btn-save-settings" id="add-blocked-btn">Block</button>
+							<button type="button" class="btn-save-settings btn-block-add" id="add-blocked-btn">
+								<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
+								<span>Block dates</span>
+							</button>
 						</div>
+						<!-- What the Block button will do, updated as the dates are picked -->
+						<p class="blocked-preview" id="blocked-preview" aria-live="polite" hidden></p>
 
-						<p class="area-help" id="blocked-summary">Loading…</p>
+						<div class="blocked-list-head">
+							<h3 class="blocked-list-title">Upcoming blocked days</h3>
+							<span class="blocked-summary" id="blocked-summary">Loading…</span>
+						</div>
 						<ul class="blocked-list" id="blocked-list"></ul>
 					</section>
 
@@ -1953,20 +1967,6 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	   and they only wrap if the card is genuinely too narrow (never overflow). */
 	.settings-family-actions { gap: 8px; }
 	.settings-family-actions > * { white-space: nowrap; padding-left: 16px; padding-right: 16px; }
-	/* Blocked Dates */
-	.blocked-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end; }
-	.blocked-reason-field { grid-column: span 2; }
-	@media (max-width: 600px) { .blocked-reason-field { grid-column: auto; } }
-	.blocked-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-	.blocked-item {
-		display: flex; align-items: center; gap: 12px;
-		padding: 8px 8px 8px 14px;
-		border: 1px solid var(--border-color); border-radius: var(--radius);
-		background: var(--bg-card);
-	}
-	.blocked-item-date { font-weight: 700; font-size: 0.875rem; color: var(--text-primary); white-space: nowrap; }
-	.blocked-item-reason { flex: 1; min-width: 0; font-size: 0.82rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.blocked-item .btn-family-open { padding: 6px 14px; font-size: 0.8rem; margin-left: auto; }
 	.settings-family-hint { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
 	.settings-family-hint code { font-size: 0.75rem; padding: 1px 5px; border-radius: 4px; background: var(--bg-secondary); }
 
@@ -2042,6 +2042,67 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 </style>
 
 <style is:global>
+	/* Blocked Dates (Settings). Global: the list rows are built in JavaScript, which scoped styles cannot reach. */
+	.blocked-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end; }
+	.blocked-reason-field { grid-column: span 2; }
+	@media (max-width: 600px) { .blocked-reason-field { grid-column: auto; } }
+	/* Primary "block" button. Full style here (not only .btn-save-settings, which is scoped) because the
+	   Calendar panel's button is built in JavaScript. */
+	.btn-block-add {
+		display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+		background: var(--accent-gradient); border: none; color: #fff;
+		padding: 11px 20px; border-radius: var(--radius-pill);
+		font-family: var(--font-family); font-weight: 700; font-size: 0.875rem; cursor: pointer;
+		box-shadow: 0 4px 15px rgba(214, 54, 31, 0.25);
+		transition: var(--transition-smooth);
+	}
+	.btn-block-add:hover { box-shadow: 0 6px 20px rgba(214, 54, 31, 0.4); }
+	.btn-block-add:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	.btn-block-add:disabled { opacity: 0.6; cursor: wait; transform: none; }
+	.blocked-preview { margin: -4px 0 0; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; }
+	.blocked-preview strong { color: var(--text-primary); }
+	.blocked-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+	.blocked-list-title { font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
+	.blocked-summary { font-size: 0.8rem; color: var(--text-muted); }
+	.blocked-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+	.blocked-empty { padding: 18px; border: 1px dashed var(--border-color); border-radius: var(--radius); font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+	.blocked-item {
+		display: flex; align-items: center; gap: 14px;
+		padding: 10px 10px 10px 10px;
+		border: 1px solid var(--border-color); border-radius: var(--radius);
+		background: var(--bg-card);
+	}
+	/* Tear-off calendar leaf: the month on a red band, the day(s) below */
+	.blocked-tile {
+		flex-shrink: 0; width: 64px; overflow: hidden;
+		display: flex; flex-direction: column; align-items: center;
+		border-radius: 10px; border: 1px solid rgba(var(--hairline-rgb), 0.14);
+		background: var(--bg-secondary);
+	}
+	.blocked-tile-month { width: 100%; padding: 3px 0; text-align: center; font-size: 0.68rem; font-weight: 800; color: #fff; background: var(--accent-gradient, var(--accent-primary)); }
+	.blocked-tile-day { padding: 4px 2px 6px; font-size: 1.15rem; font-weight: 800; line-height: 1.1; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.blocked-tile-day.is-range { font-size: 0.95rem; }
+	.blocked-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+	.blocked-item-date { font-weight: 700; font-size: 0.875rem; color: var(--text-primary); }
+	.blocked-item-days { font-weight: 500; color: var(--text-muted); }
+	.blocked-item-reason { font-size: 0.82rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+	.blocked-item-reason.is-none { color: var(--text-muted); font-style: italic; }
+	.btn-unblock {
+		flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+		padding: 8px 14px; border-radius: var(--radius-pill);
+		border: 1px solid var(--border-color); background: transparent; color: var(--text-primary);
+		font-family: var(--font-family); font-size: 0.8rem; font-weight: 700; cursor: pointer;
+		transition: var(--transition-smooth);
+	}
+	.btn-unblock:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+	.btn-unblock:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	.btn-unblock:disabled { opacity: 0.6; cursor: wait; }
+	@media (max-width: 520px) {
+		.blocked-item { flex-wrap: wrap; }
+		.blocked-item-body { flex-basis: calc(100% - 80px); }
+		.btn-unblock { margin-left: 78px; }
+	}
+
 	/* ===== Loading: first paint until the orders are drawn =====
 	   The boot script after the header sets data-boot-view + .is-loading; the startup code removes them.
 	   !important wins over the inline display:none on the views, so the view in the URL shows at once. */
@@ -2864,22 +2925,47 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.cal-cell.cal-selected { background: var(--accent-gradient); border-color: transparent; box-shadow: var(--glow-effect); }
 	.cal-cell.cal-selected .cal-day-num { color: #fff; }
 	.cal-cell.cal-selected .cal-order-badge { background: rgba(255,255,255,0.25); color: #fff; }
-	/* Day blocked in Settings → Blocked Dates */
+	/* Day blocked in Settings → Blocked Dates: a "closed" hatch in the brand brown (visible in both themes),
+	   a muted day number and a small ban mark in the corner, so it never fights the order count. */
 	.cal-cell.cal-blocked:not(.cal-selected) {
-		background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(var(--tint-rgb, 0,0,0), 0.05) 6px 12px);
+		background: repeating-linear-gradient(135deg, rgba(var(--hairline-rgb), 0.09) 0 2px, transparent 2px 8px);
 	}
-	.cal-cell.cal-blocked:not(.cal-selected) .cal-day-num { text-decoration: line-through; color: var(--text-muted); }
-	.cal-blocked-tag { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--status-cancelled, #dc2626); line-height: 1; }
-	.cal-cell.cal-selected .cal-blocked-tag { color: #fff; }
-	.cal-block-btn {
-		margin-left: auto; flex-shrink: 0;
-		padding: 6px 12px; border-radius: var(--radius-pill);
-		border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);
-		font-family: var(--font-family); font-size: 0.75rem; font-weight: 700; cursor: pointer;
+	.cal-cell.cal-blocked:not(.cal-selected):not(.cal-today) { border-color: rgba(var(--hairline-rgb), 0.16); border-style: dashed; }
+	.cal-cell.cal-blocked:not(.cal-selected):not(.cal-today) .cal-day-num { color: var(--text-muted); }
+	.cal-blocked-mark { position: absolute; top: 5px; right: 5px; color: var(--status-cancelled, #b91c1c); }
+	.cal-cell.cal-selected .cal-blocked-mark { color: #fff; }
+	.cal-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 0.75rem; color: var(--text-muted); }
+	.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+	.cal-legend-swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+	.cal-legend-swatch.is-today { border: 1.5px solid var(--accent-primary); }
+	.cal-legend-swatch.is-blocked { border: 1px dashed rgba(var(--hairline-rgb), 0.3); background: repeating-linear-gradient(135deg, rgba(var(--hairline-rgb), 0.18) 0 2px, transparent 2px 5px); }
+
+	/* Calendar day panel: block / unblock the selected day */
+	.cal-block-bar { padding: 14px 20px; border-bottom: 1px solid var(--border-color); }
+	.cal-block-bar[hidden] { display: none; }
+	.cal-block-open {
+		display: inline-flex; align-items: center; gap: 8px; width: 100%; justify-content: center;
+		padding: 10px 14px; border-radius: var(--radius);
+		border: 1px dashed rgba(var(--hairline-rgb), 0.22); background: transparent; color: var(--text-secondary);
+		font-family: var(--font-family); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+		transition: var(--transition-smooth);
 	}
-	.cal-block-btn:hover { border-color: var(--border-color-hover); }
-	.cal-block-btn:disabled { opacity: 0.6; cursor: wait; }
-	.cal-block-note { font-size: 0.72rem; color: var(--status-cancelled, #dc2626); font-weight: 700; margin-top: 2px; }
+	.cal-block-open:hover { border-color: var(--status-cancelled, #b91c1c); color: var(--status-cancelled, #b91c1c); }
+	.cal-block-open:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	.cal-block-open[hidden], .cal-block-form[hidden] { display: none; }
+	.cal-block-form { display: flex; flex-direction: column; gap: 8px; }
+	.cal-block-label { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
+	.cal-block-actions { display: flex; justify-content: flex-end; gap: 8px; }
+	.cal-block-actions .btn-save-settings { padding: 8px 16px; font-size: 0.8rem; }
+	.cal-block-callout {
+		display: flex; align-items: center; gap: 12px;
+		padding: 12px 14px; border-radius: var(--radius);
+		background: color-mix(in srgb, var(--status-cancelled, #b91c1c) 8%, transparent);
+		border: 1px solid color-mix(in srgb, var(--status-cancelled, #b91c1c) 22%, transparent);
+	}
+	.cal-block-callout-icon { display: flex; color: var(--status-cancelled, #b91c1c); flex-shrink: 0; }
+	.cal-block-callout-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+	.cal-block-callout-text strong { font-size: 0.85rem; color: var(--text-primary); }
 
 	/* Order count badge on a day cell */
 	.cal-order-badge {
@@ -4551,18 +4637,115 @@ Order Link: ${link}`;
 	/** Today in the Philippines as YYYY-MM-DD. */
 	const todayPhtKey = () => new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
 
+	/** 'YYYY-MM-DD' → the next day, same format. */
+	const nextDayKey = (key: string) => { const d = new Date(key + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+	/** 'YYYY-MM-DD' → text like "Thu, Apr 2" (local date, no time zone shift). */
+	const blockedDayLabel = (key: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }) =>
+		new Date(key + 'T00:00:00').toLocaleDateString('en-US', opts);
+
+	const BAN_ICON_SM = '<svg class="cal-blocked-mark" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>';
+	const BAN_ICON = BAN_ICON_SM.replace('class="cal-blocked-mark" ', '').replace(/width="12" height="12"/, 'width="18" height="18"').replace('2.75', '2.25');
+
+	/** Calendar day panel: block the selected day (with an optional reason) or unblock it. Past days can't be changed. */
+	function renderCalendarBlockBar(dateKey: string | null) {
+		const bar = document.getElementById('cal-block-bar');
+		if (!bar) return;
+		const blocked = dateKey ? blockedFor(dateKey) : undefined;
+		const editable = !!dateKey && dateKey >= todayPhtKey();
+		bar.hidden = !dateKey || (!blocked && !editable);
+		if (bar.hidden || !dateKey) { bar.innerHTML = ''; return; }
+
+		if (blocked) {
+			bar.innerHTML = `<div class="cal-block-callout">
+				<span class="cal-block-callout-icon">${BAN_ICON}</span>
+				<div class="cal-block-callout-text">
+					<strong>Blocked for customers</strong>
+					<span>${blocked.reason ? escapeHtml(blocked.reason) : "Customers can't pick this day. No reason shown."}</span>
+				</div>
+				${editable ? '<button type="button" class="btn-unblock" id="cal-unblock-btn">Unblock</button>' : ''}
+			</div>`;
+			document.getElementById('cal-unblock-btn')?.addEventListener('click', async e => {
+				const btn = e.currentTarget as HTMLButtonElement;
+				btn.disabled = true;
+				if (await saveBlockedDates(blockedDates.filter(b => b.date !== dateKey))) showToast('Date unblocked. Customers can pick it again.');
+				else btn.disabled = false;
+			});
+			return;
+		}
+
+		bar.innerHTML = `<button type="button" class="cal-block-open" id="cal-block-open">${BAN_ICON}<span>Block this day for customers</span></button>
+			<form class="cal-block-form" id="cal-block-form" hidden>
+				<label class="cal-block-label" for="cal-block-reason">Reason customers will see (optional)</label>
+				<input type="text" id="cal-block-reason" class="ds-input" maxlength="100" placeholder="e.g. Fully booked" autocomplete="off" />
+				<div class="cal-block-actions">
+					<button type="button" class="btn-unblock" id="cal-block-cancel">Cancel</button>
+					<button type="submit" class="btn-save-settings btn-block-add" id="cal-block-confirm">${BAN_ICON}<span>Block day</span></button>
+				</div>
+			</form>`;
+		const open = document.getElementById('cal-block-open') as HTMLButtonElement;
+		const form = document.getElementById('cal-block-form') as HTMLFormElement;
+		const input = document.getElementById('cal-block-reason') as HTMLInputElement;
+		open.addEventListener('click', () => { open.hidden = true; form.hidden = false; input.focus(); });
+		document.getElementById('cal-block-cancel')?.addEventListener('click', () => { form.hidden = true; open.hidden = false; open.focus(); });
+		form.addEventListener('submit', async e => {
+			e.preventDefault();
+			const confirm = document.getElementById('cal-block-confirm') as HTMLButtonElement;
+			confirm.disabled = true;
+			const reason = input.value.trim();
+			if (await saveBlockedDates([...blockedDates, reason ? { date: dateKey, reason } : { date: dateKey }])) {
+				showToast('Date blocked. Customers can no longer pick it.');
+			} else {
+				confirm.disabled = false;
+			}
+		});
+	}
+
+	/** Back-to-back blocked days with the same reason, as one period each (a week off shows as one row). */
+	function blockedPeriods(list: { date: string; reason?: string }[]) {
+		const periods: { start: string; end: string; reason: string; dates: string[] }[] = [];
+		for (const b of [...list].sort((a, c) => a.date.localeCompare(c.date))) {
+			const last = periods[periods.length - 1];
+			if (last && last.reason === (b.reason || '') && nextDayKey(last.end) === b.date) {
+				last.end = b.date;
+				last.dates.push(b.date);
+			} else {
+				periods.push({ start: b.date, end: b.date, reason: b.reason || '', dates: [b.date] });
+			}
+		}
+		return periods;
+	}
+
 	function renderBlockedList() {
 		const list = document.getElementById('blocked-list');
 		const summary = document.getElementById('blocked-summary');
 		if (!list || !summary) return;
 		const n = blockedDates.length;
-		summary.textContent = n ? `${n} upcoming blocked day${n === 1 ? '' : 's'}.` : 'No blocked days. Customers can pick any day.';
-		list.innerHTML = blockedDates.map(b => {
-			const label = new Date(b.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+		summary.textContent = n ? `${n} day${n === 1 ? '' : 's'}` : '';
+		if (!n) {
+			list.innerHTML = '<li class="blocked-empty">No blocked days. Customers can pick any open day.</li>';
+			return;
+		}
+		list.innerHTML = blockedPeriods(blockedDates).map(p => {
+			const single = p.start === p.end;
+			const startMonth = blockedDayLabel(p.start, { month: 'short' });
+			const endMonth = blockedDayLabel(p.end, { month: 'short' });
+			const month = startMonth === endMonth ? startMonth : `${startMonth}–${endMonth}`;
+			const days = single ? String(Number(p.start.slice(8))) : `${Number(p.start.slice(8))}–${Number(p.end.slice(8))}`;
+			const when = single ? blockedDayLabel(p.start) : `${blockedDayLabel(p.start)} to ${blockedDayLabel(p.end)}`;
+			const year = blockedDayLabel(p.start, { year: 'numeric' });
+			const showYear = year !== String(new Date().getFullYear());
 			return `<li class="blocked-item">
-				<span class="blocked-item-date">${label}</span>
-				<span class="blocked-item-reason">${escapeHtml(b.reason || '')}</span>
-				<button type="button" class="btn-family-open" data-unblock="${b.date}" aria-label="Unblock ${label}">Unblock</button>
+				<div class="blocked-tile" aria-hidden="true">
+					<span class="blocked-tile-month">${month}</span>
+					<span class="blocked-tile-day${single ? '' : ' is-range'}">${days}</span>
+				</div>
+				<div class="blocked-item-body">
+					<span class="blocked-item-date">${when}${showYear ? `, ${year}` : ''}${single ? '' : ` <span class="blocked-item-days">(${p.dates.length} days)</span>`}</span>
+					${p.reason
+						? `<span class="blocked-item-reason">${escapeHtml(p.reason)}</span>`
+						: '<span class="blocked-item-reason is-none">No reason shown to customers</span>'}
+				</div>
+				<button type="button" class="btn-unblock" data-unblock="${p.dates.join(',')}" aria-label="Unblock ${escAttr(when)}">Unblock</button>
 			</li>`;
 		}).join('');
 	}
@@ -4595,23 +4778,46 @@ Order Link: ${link}`;
 		const list = document.getElementById('blocked-list');
 		if (!from || !to || !reason || !addBtn || !list) return;
 		from.min = to.min = todayPhtKey();
-		from.addEventListener('change', () => { to.min = from.value || todayPhtKey(); });
+		const preview = document.getElementById('blocked-preview');
 
-		addBtn.addEventListener('click', async () => {
+		/** The days the form would block, or null when the dates aren't valid yet. */
+		const pickedDays = (): string[] | null => {
 			const start = from.value;
 			const end = to.value || start;
-			if (!start) { showToast('Choose a date to block.'); from.focus(); return; }
-			if (end < start) { showToast('"Until" must be on or after the first date.'); to.focus(); return; }
+			if (!start || end < start) return null;
 			const days: string[] = [];
-			for (let d = new Date(start + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= end && days.length < 366; d.setUTCDate(d.getUTCDate() + 1)) {
-				days.push(d.toISOString().slice(0, 10));
+			for (let k = start; k <= end && days.length < 366; k = nextDayKey(k)) days.push(k);
+			return days;
+		};
+		const updatePreview = () => {
+			if (!preview) return;
+			const days = pickedDays();
+			if (to.value && from.value && to.value < from.value) {
+				preview.hidden = false;
+				preview.textContent = '"Until" must be on or after the first date.';
+				return;
 			}
+			preview.hidden = !days;
+			if (!days) return;
+			const range = days.length === 1
+				? `<strong>${blockedDayLabel(days[0], { weekday: 'long', month: 'long', day: 'numeric' })}</strong>`
+				: `<strong>${blockedDayLabel(days[0])}</strong> to <strong>${blockedDayLabel(days[days.length - 1])}</strong> (${days.length} days)`;
+			preview.innerHTML = `Customers won't be able to pick ${range}.`;
+		};
+		from.addEventListener('change', () => { to.min = from.value || todayPhtKey(); updatePreview(); });
+		to.addEventListener('change', updatePreview);
+
+		addBtn.addEventListener('click', async () => {
+			if (!from.value) { showToast('Choose a date to block.'); from.focus(); return; }
+			const days = pickedDays();
+			if (!days) { showToast('"Until" must be on or after the first date.'); to.focus(); return; }
 			const note = reason.value.trim();
 			const next = [...blockedDates.filter(b => !days.includes(b.date)), ...days.map(date => (note ? { date, reason: note } : { date }))];
 			addBtn.disabled = true;
 			if (await saveBlockedDates(next)) {
 				showToast(days.length === 1 ? 'Date blocked.' : `${days.length} days blocked.`);
 				from.value = to.value = reason.value = '';
+				updatePreview();
 			}
 			addBtn.disabled = false;
 		});
@@ -4619,9 +4825,13 @@ Order Link: ${link}`;
 		list.addEventListener('click', async e => {
 			const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-unblock]');
 			if (!btn) return;
+			const dates = (btn.dataset.unblock || '').split(',');
 			btn.disabled = true;
-			if (await saveBlockedDates(blockedDates.filter(b => b.date !== btn.dataset.unblock))) showToast('Date unblocked.');
-			else btn.disabled = false;
+			if (await saveBlockedDates(blockedDates.filter(b => !dates.includes(b.date)))) {
+				showToast(dates.length === 1 ? 'Date unblocked.' : `${dates.length} days unblocked.`);
+			} else {
+				btn.disabled = false;
+			}
 		});
 
 		fetch('/api/blocked-dates', { cache: 'no-store' })
@@ -7855,10 +8065,10 @@ Christy Montejo
 				? `<span class="cal-order-badge">${info.count}</span>`
 				: '';
 
-			html += `<div class="${cls}" data-date="${dateKey}" tabindex="0" role="button" aria-label="${dateKey}">
+			html += `<div class="${cls}" data-date="${dateKey}" tabindex="0" role="button" aria-label="${dateKey}${blocked ? ', blocked for customers' : ''}"${blocked ? ` title="Blocked for customers${blocked.reason ? ': ' + escAttr(blocked.reason) : ''}"` : ''}>
 				<span class="cal-day-num">${d}</span>
 				${badge}
-				${blocked ? '<span class="cal-blocked-tag">Blocked</span>' : ''}
+				${blocked ? BAN_ICON_SM : ''}
 			</div>`;
 		}
 		grid.innerHTML = html;
@@ -7895,6 +8105,7 @@ Christy Montejo
 		if (!dateKey) {
 			header.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="3" x2="21" y1="10" y2="10"/></svg><span>Select a date to view orders</span>`;
 			body.innerHTML = '';
+			renderCalendarBlockBar(null);
 			return;
 		}
 
@@ -7904,21 +8115,8 @@ Christy Montejo
 			<div>
 				<div class="cal-day-title">${formatted}</div>
 				<div class="cal-day-count">${dayOrders.length} order${dayOrders.length !== 1 ? 's' : ''}</div>
-				${blockedFor(dateKey) ? `<div class="cal-block-note">Blocked for customers${blockedFor(dateKey)!.reason ? ' · ' + escapeHtml(blockedFor(dateKey)!.reason!) : ''}</div>` : ''}
-			</div>
-			${dateKey >= todayPhtKey() ? `<button type="button" class="cal-block-btn" id="cal-block-btn">${blockedFor(dateKey) ? 'Unblock date' : 'Block date'}</button>` : ''}`;
-		document.getElementById('cal-block-btn')?.addEventListener('click', async e => {
-			const btn = e.currentTarget as HTMLButtonElement;
-			btn.disabled = true;
-			const next = blockedFor(dateKey)
-				? blockedDates.filter(b => b.date !== dateKey)
-				: [...blockedDates, { date: dateKey }];
-			if (await saveBlockedDates(next)) {
-				showToast(blockedFor(dateKey) ? 'Date blocked: customers can no longer pick it.' : 'Date unblocked.');
-			} else {
-				btn.disabled = false;
-			}
-		});
+			</div>`;
+		renderCalendarBlockBar(dateKey);
 
 		if (dayOrders.length === 0) {
 			body.innerHTML = `<div class="cal-no-orders">

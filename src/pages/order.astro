@@ -1412,21 +1412,23 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	.dt-day:disabled { color: var(--text-muted); opacity: 0.4; cursor: default; font-weight: 400; }
 	.dt-day.is-today { box-shadow: inset 0 0 0 1.5px var(--accent-primary); }
 	.dt-day.is-selected { background: var(--accent-primary); color: #fff; box-shadow: none; }
-	/* Days the shop blocked: still tappable to see why, but never selected */
+	/* Days the shop blocked: a "closed" hatch and a muted number (not red: it isn't an error).
+	   Still tappable to see why, but never selected. */
 	.dt-day.is-blocked {
-		position: relative; cursor: not-allowed;
-		color: var(--status-cancelled); text-decoration: line-through;
-		background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(var(--tint-rgb), 0.06) 5px 10px);
+		cursor: not-allowed; color: var(--text-muted); font-weight: 500;
+		background: repeating-linear-gradient(135deg, rgba(var(--hairline-rgb), 0.1) 0 2px, transparent 2px 7px);
+		box-shadow: inset 0 0 0 1px rgba(var(--hairline-rgb), 0.08);
 	}
-	.dt-day.is-blocked::after {
-		content: ''; position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%);
-		width: 4px; height: 4px; border-radius: 50%; background: var(--status-cancelled);
-	}
-	.dt-day.is-blocked:hover { background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(var(--tint-rgb), 0.1) 5px 10px); }
+	.dt-day.is-blocked.is-today { box-shadow: inset 0 0 0 1.5px var(--accent-primary); }
+	.dt-day.is-blocked:hover { background: repeating-linear-gradient(135deg, rgba(var(--hairline-rgb), 0.16) 0 2px, transparent 2px 7px); }
 	.dt-day.is-blocked.is-flash { animation: dt-shake 0.3s; }
 	@keyframes dt-shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
-	.dt-blocked-note { list-style: none; margin: 10px 0 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; border-radius: 10px; background: rgba(var(--tint-rgb), 0.04); font-size: 0.8rem; color: var(--text-secondary); }
-	.dt-blocked-note li::before { content: '●'; color: var(--status-cancelled); font-size: 0.6rem; margin-right: 6px; vertical-align: 2px; }
+	@media (prefers-reduced-motion: reduce) { .dt-day.is-blocked.is-flash { animation: none; } }
+	/* Under the calendar: a key for the hatch, then each closed period with the shop's reason */
+	.dt-blocked-note { list-style: none; margin: 12px 0 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; border-radius: 10px; border: 1px solid rgba(var(--hairline-rgb), 0.1); background: rgba(var(--hairline-rgb), 0.03); font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; }
+	.dt-blocked-note li { display: flex; align-items: baseline; gap: 8px; }
+	.dt-blocked-key { font-weight: 700; color: var(--text-primary); }
+	.dt-blocked-swatch { flex-shrink: 0; align-self: center; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(var(--hairline-rgb), 0.14); background: repeating-linear-gradient(135deg, rgba(var(--hairline-rgb), 0.2) 0 2px, transparent 2px 5px); }
 	.dt-blocked-note strong { color: var(--text-primary); }
 	.dt-step { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
 	.dt-time-group + .dt-time-group { margin-top: 10px; }
@@ -3468,11 +3470,20 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			const prefix = `${y}-${pad2(m + 1)}-`;
 			const rows = [...dtBlocked].filter(([k]) => k.startsWith(prefix) && k >= todayKey).sort(([a], [b]) => a.localeCompare(b));
 			note.hidden = !rows.length;
-			note.innerHTML = rows.map(([k, r]) => {
+			// Back-to-back days with the same reason read as one period ("Thu, Apr 2 to Wed, Apr 8").
+			const periods: { start: string; end: string; reason: string }[] = [];
+			for (const [k, r] of rows) {
+				const last = periods[periods.length - 1];
+				const next = last && ymd(new Date(new Date(last.end + 'T00:00:00').getTime() + 36 * 3600_000));
+				if (last && last.reason === (r || '') && next === k) last.end = k;
+				else periods.push({ start: k, end: k, reason: r || '' });
+			}
+			const dayText = (k: string) => {
 				const [yy, mo, dd] = k.split('-').map(Number);
-				const day = new Date(yy, mo - 1, dd).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-				return `<li><strong>${day}</strong> · Not available${r ? ': ' + dtEsc(r) : ''}</li>`;
-			}).join('');
+				return new Date(yy, mo - 1, dd).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+			};
+			note.innerHTML = `<li><span class="dt-blocked-swatch" aria-hidden="true"></span><span class="dt-blocked-key">Not available</span></li>` +
+				periods.map(p => `<li><strong>${p.start === p.end ? dayText(p.start) : `${dayText(p.start)} to ${dayText(p.end)}`}</strong>${p.reason ? `<span>${dtEsc(p.reason)}</span>` : ''}</li>`).join('');
 		}
 	}
 
