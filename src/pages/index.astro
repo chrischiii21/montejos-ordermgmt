@@ -409,6 +409,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 					<header class="kds-lane-head">
 						<h2 class="kds-lane-title" id="kds-preparing-title">Preparing now</h2>
 						<span class="kds-col-count" id="kcol-preparing-count">0</span>
+						<p class="kds-head-note" id="kds-preparing-empty" hidden>Nothing on the fire. Tap <strong>Start preparing</strong> on an order to move it here.</p>
 					</header>
 					<div class="kds-cards" id="kds-preparing-body">
 						<div class="kitchen-card sk-kcard" aria-hidden="true">
@@ -418,7 +419,6 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 							<div class="sk-actions"><span class="sk sk-pill"></span></div>
 						</div>
 					</div>
-					<p class="kds-col-empty" id="kds-preparing-empty">Nothing on the fire. Tap <strong>Start preparing</strong> on an order below to move it here.</p>
 				</section>
 
 				<!-- Pending: grouped by delivery day, soonest first -->
@@ -426,6 +426,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 					<header class="kds-lane-head">
 						<h2 class="kds-lane-title" id="kds-pending-title">Pending</h2>
 						<span class="kds-col-count" id="kcol-pending-count">0</span>
+						<p class="kds-head-note" id="kds-pending-empty" hidden></p>
 					</header>
 					<div id="kds-pending-body">
 						<div class="kds-cards">
@@ -439,7 +440,6 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 							))}
 						</div>
 					</div>
-					<p class="kds-col-empty" id="kds-pending-empty">No pending orders. New ones show up here on their own.</p>
 				</section>
 			</div>
 
@@ -2507,7 +2507,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	html.is-loading .main-content .view-container { pointer-events: none; }
 	html:not(.is-loading) .boot-status { display: none; }
 	/* "No orders" messages would be wrong before the orders arrive */
-	html.is-loading :is(.kds-col-empty, .kds-all-empty, .table-empty-state, .empty-state-table) { display: none !important; }
+	html.is-loading :is(.kds-head-note, .table-empty-state, .empty-state-table) { display: none !important; }
 	/* Counts and totals read 0 until the orders arrive: show them as bars instead */
 	html.is-loading :is(.glance-big, .glance-date, .glance-split, .tab-count, .kds-col-count, .kitchen-badge) {
 		color: transparent !important;
@@ -3142,37 +3142,39 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		background: var(--status-preparing);
 		color: #fff;
 	}
-	/* Nothing cooking: the tray folds down to one line */
-	.kds-lane-preparing.is-empty {
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px 16px;
-		padding: 14px 20px;
-		background: var(--bg-card);
-		border-color: var(--border-color);
+	/* The tray hugs its cards instead of stretching across the page */
+	.kds-lane-preparing {
+		align-self: flex-start;
+		max-width: 100%;
 	}
-	.kds-lane-preparing.is-empty .kds-lane-title { font-size: 1rem; }
+	.kds-lane-preparing .kds-cards {
+		display: flex;
+		flex-wrap: wrap;
+	}
+	.kds-lane-preparing .kitchen-card {
+		width: 340px;
+		max-width: 100%;
+	}
+	/* Nothing cooking: no tray at all, just the heading line with its note, like "Pending" */
+	.kds-lane-preparing.is-empty {
+		padding: 0;
+		background: none;
+		border: none;
+	}
 	.kds-lane-preparing.is-empty .kds-col-count {
 		background: rgba(var(--hairline-rgb), 0.07);
 		color: var(--text-secondary);
 	}
 
-	.kds-col-empty {
-		margin: 0;
+	.kds-lane-head { flex-wrap: wrap; }
+	.kds-head-note {
+		margin: 0 0 0 6px;
 		font-size: 0.85rem;
 		line-height: 1.5;
 		color: var(--text-muted);
 	}
-	.kds-col-empty strong { color: var(--text-secondary); }
-	.kds-col-empty[hidden], .kds-cards[hidden] { display: none; }
-	#kds-pending-empty {
-		padding: 28px 20px;
-		text-align: center;
-		background: var(--bg-card);
-		border: 1px dashed rgba(var(--hairline-rgb), 0.18);
-		border-radius: var(--radius);
-	}
+	.kds-head-note strong { color: var(--text-secondary); font-weight: 600; }
+	.kds-head-note[hidden], .kds-cards[hidden] { display: none; }
 
 	.kds-cards {
 		display: grid;
@@ -3199,7 +3201,6 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 	/* "Later": one compact row per order, so far-off days don't each take a screen of cards */
 	#view-live-kitchen { container: kitchen / inline-size; }
-	.kds-soon-none { margin: 0 0 4px; font-size: 0.85rem; color: var(--text-muted); }
 	.kds-later {
 		list-style: none;
 		margin: 0;
@@ -3301,6 +3302,11 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		letter-spacing: -0.02em;
 		color: var(--text-primary);
 		font-variant-numeric: tabular-nums;
+	}
+	.kcard-day {
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: var(--text-secondary);
 	}
 	.kcard-countdown {
 		font-size: 0.78rem;
@@ -8744,9 +8750,6 @@ ${paymentInfo.gcash.num}`;
 			const t = dayTitle(key);
 			return daySection(t.title, t.sub, list.length, `<div class="kds-cards">${list.map(o => renderKitchenCard(o, now, false)).join('')}</div>`, key !== tomorrowKey);
 		}).join('');
-		if (!keys.length && later.length) {
-			html += '<p class="kds-soon-none">Nothing due today or tomorrow.</p>';
-		}
 		if (later.length) {
 			let lastDay = '';
 			const rows = later.map(o => {
@@ -8758,7 +8761,10 @@ ${paymentInfo.gcash.num}`;
 			html += daySection('Later', '', later.length, `<ol class="kds-later">${rows}</ol>`, false);
 		}
 		pendingBody.innerHTML = html;
-		pendingEmpty.hidden = pendingOrders.length > 0;
+		// Empty states are a short note beside the heading, never a box of their own
+		pendingEmpty.textContent = !pendingOrders.length ? 'No pending orders. New ones show up here on their own.'
+			: !keys.length ? 'Nothing due today or tomorrow.' : '';
+		pendingEmpty.hidden = !pendingEmpty.textContent;
 
 		setupKitchenActions();
 	}
@@ -8821,9 +8827,9 @@ ${paymentInfo.gcash.num}`;
 		const mins = when ? (when.getTime() - now.getTime()) / 60000 : Infinity;
 		const sameDay = when ? localDayKey(when) === localDayKey(now) : false;
 		const urgency = mins < 0 ? 'is-late' : mins <= 120 ? 'is-soon' : sameDay ? 'is-today' : '';
-		const timeLabel = when
-			? `${showDay && !sameDay ? when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' : ''}${kitchenTime(when)}`
-			: 'No time set';
+		const timeLabel = when ? kitchenTime(when) : 'No time set';
+		// Cards outside a day group (Preparing now) name the day on a small line above the time
+		const dayLabel = when && showDay && !sameDay ? when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 		const num = o.id.replace('ORD-', '');
 		const mode = o.fulfillmentType ? `<span class="kcard-mode">${escapeHtml(o.fulfillmentType)}</span>` : '';
 		const itemsHTML = o.items.map(it => `<li class="kcard-item">
@@ -8834,9 +8840,10 @@ ${paymentInfo.gcash.num}`;
 				</div>
 			</li>`).join('');
 		const isPending = o.status === 'Pending';
-		return `<article class="kitchen-card status-${o.status.toLowerCase()} ${urgency}" aria-label="Order ${num}, ready by ${escAttr(timeLabel)}">
+		return `<article class="kitchen-card status-${o.status.toLowerCase()} ${urgency}" aria-label="Order ${num}, ready by ${escAttr(dayLabel ? `${dayLabel}, ${timeLabel}` : timeLabel)}">
 			<header class="kcard-header">
 				<div class="kcard-when">
+					${dayLabel ? `<span class="kcard-day">${escapeHtml(dayLabel)}</span>` : ''}
 					<span class="kcard-time">${escapeHtml(timeLabel)}</span>
 					${when ? `<span class="kcard-countdown">${kitchenCountdown(when, now)}</span>` : ''}
 				</div>
