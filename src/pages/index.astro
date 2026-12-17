@@ -2232,12 +2232,14 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.pay-wait-row:first-child { border-top: none; }
 	.pay-wait-who { font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.pay-wait-meta { font-size: 0.8rem; color: var(--text-muted); }
+	.pay-wait-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 	@media (max-width: 860px) {
 		.pay-card { grid-template-columns: 96px minmax(0, 1fr); }
 		.pay-thumb { width: 96px; height: 128px; }
 		.pay-verify { grid-column: 1 / -1; padding: 12px 0 0; border-left: none; border-top: 1px solid var(--border-color); }
-		.pay-wait-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-		.pay-wait-meta { grid-column: 2; grid-row: 2; }
+		.pay-wait-row { grid-template-columns: auto minmax(0, 1fr); }
+		.pay-wait-meta { grid-column: 2; }
+		.pay-wait-actions { grid-column: 1 / -1; justify-content: flex-start; }
 	}
 	/* Blocked Dates (Settings). Global: the list rows are built in JavaScript, which scoped styles cannot reach. */
 	.blocked-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end; }
@@ -5216,8 +5218,22 @@ Order Link: ${link}`;
 			return `<div class="pp-box is-neutral"><div class="pp-line"><strong>No downpayment needed</strong> <span class="pp-when">· suki / arranged</span></div></div>`;
 		}
 		if (!order.paymentProofAt || order.paymentProofAmount == null) {
+			if (order.paymentConfirmedAt) {
+				const confirmedAt = new Date(order.paymentConfirmedAt).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' });
+				return `<div class="pp-box is-confirmed"><div class="pp-line"><strong>✓ Payment confirmed</strong> <span class="pp-when">· ${escapeHtml(confirmedAt)} · marked paid by you (no screenshot)</span></div></div>`;
+			}
 			if (!waitingForPayment(order)) return '';
-			return `<div class="pp-box is-waiting"><div class="pp-line"><strong>Waiting for payment</strong> <span class="pp-when">· no screenshot yet</span></div></div>`;
+			// Paid outside the form (e.g. filled in before screenshot upload existed, or sent on Messenger).
+			return `
+				<div class="pp-box is-waiting">
+					<div class="pp-line"><strong>Waiting for payment</strong> <span class="pp-when">· no screenshot yet</span></div>
+					<div class="pp-when">Already paid another way (Messenger, cash, or before screenshots were asked)? Check your GCash / Maribank, then mark it paid.</div>
+					<div class="pp-actions">
+						<label class="sr-only" for="pp-paid-amount">Amount received</label>
+						<input type="number" step="0.01" min="0" id="pp-paid-amount" class="ds-input pp-amount" value="${order.downpayment || ''}" />
+						<button type="button" class="btn btn-primary btn-sm pp-mark-paid" data-id="${escAttr(order.id)}">Mark as paid</button>
+					</div>
+				</div>`;
 		}
 		const sentAt = new Date(order.paymentProofAt).toLocaleString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 		if (order.paymentConfirmedAt) {
@@ -5422,11 +5438,19 @@ Order Link: ${link}`;
 					<button type="button" class="pay-open">#${escapeHtml(o.id.replace('ORD-', ''))}</button>
 					<span class="pay-wait-who">${escapeHtml(o.customer)}</span>
 					<span class="pay-wait-meta">${o.deliveryDateTime ? escapeHtml(formatDateTimeShort(o.deliveryDateTime)) : ''} · DP ${pesoAmt(o.downpayment)}</span>
-					<button type="button" class="btn btn-secondary btn-sm pay-remind">Copy reminder</button>
+					<span class="pay-wait-actions">
+						<button type="button" class="btn btn-secondary btn-sm pay-remind">Copy reminder</button>
+						<button type="button" class="btn btn-secondary btn-sm pay-mark-paid">Mark as paid</button>
+					</span>
 				</li>`).join('') : '<li class="pay-empty">Everyone who submitted has sent a screenshot.</li>';
 			waitList.querySelectorAll<HTMLElement>('.pay-wait-row').forEach(row => {
 				const id = row.dataset.id || '';
 				row.querySelector('.pay-open')?.addEventListener('click', () => openDetailsModal(id));
+				// Uses the downpayment asked; for a different amount, open the order and type it there.
+				row.querySelector('.pay-mark-paid')?.addEventListener('click', () => {
+					const o = orders.find(x => x.id === id);
+					if (o) confirmPayment(id, o.downpayment);
+				});
 				row.querySelector('.pay-remind')?.addEventListener('click', async () => {
 					const o = orders.find(x => x.id === id);
 					if (!o) return;
@@ -5476,6 +5500,14 @@ Order Link: ${link}`;
 		modal.querySelector<HTMLButtonElement>('.pp-view')?.addEventListener('click', (e) => {
 			const id = (e.currentTarget as HTMLButtonElement).dataset.id;
 			if (id) openProofViewer(id);
+		});
+		modal.querySelector<HTMLButtonElement>('.pp-mark-paid')?.addEventListener('click', async (e) => {
+			const btn = e.currentTarget as HTMLButtonElement;
+			const id = btn.dataset.id;
+			if (!id) return;
+			btn.disabled = true;
+			const amount = parseFloat((document.getElementById('pp-paid-amount') as HTMLInputElement | null)?.value || '');
+			if (!(await confirmPayment(id, amount))) btn.disabled = false;
 		});
 		modal.querySelector<HTMLButtonElement>('.pp-go-verify')?.addEventListener('click', () => {
 			document.getElementById('close-details-modal-btn')?.click();
