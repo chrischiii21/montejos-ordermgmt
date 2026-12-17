@@ -270,7 +270,7 @@ const imageUrl = new URL(image, Astro.url.origin).href;
 		background-color: var(--bg-primary);
 		color: var(--text-primary);
 		min-height: 100vh;
-		overflow-x: hidden;
+		overflow-x: clip; /* not hidden: that makes body a scroll box and breaks position: sticky */
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 		/* Background ambient lights */

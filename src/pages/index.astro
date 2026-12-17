@@ -414,20 +414,38 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 							</span>
 							<div class="settings-head-text">
 								<h2 class="settings-head-title">Payment Methods</h2>
-								<p class="settings-head-sub">Shown to customers on the order links you share.</p>
+								<p class="settings-head-sub">Shown to customers on their order links. Saved on the server, so every device and every link uses these.</p>
 							</div>
 						</header>
 
 						<div class="settings-pay-grid">
 							<div class="settings-pay-card">
-								<span class="settings-pay-brand brand-maribank">Maribank</span>
+								<span class="settings-pay-brand brand-maribank"><img src="/payment/maribank.png" alt="" width="18" height="18" />Maribank</span>
 								<div class="settings-field"><label for="s-maribank-name">Account Name</label><input type="text" id="s-maribank-name" autocomplete="off" /></div>
 								<div class="settings-field"><label for="s-maribank-num">Account Number</label><input type="text" id="s-maribank-num" inputmode="numeric" autocomplete="off" /></div>
+								<div class="settings-qr" data-method="maribank">
+									<span class="settings-qr-label">QR Code</span>
+									<img class="settings-qr-img" alt="Maribank QR code" hidden />
+									<span class="settings-qr-empty">No QR yet. Customers only see the account number.</span>
+									<div class="settings-qr-actions">
+										<label class="settings-qr-upload">Upload QR<input type="file" accept="image/*" class="settings-qr-input" data-method="maribank" hidden /></label>
+										<button type="button" class="settings-qr-remove" data-method="maribank" hidden>Remove</button>
+									</div>
+								</div>
 							</div>
 							<div class="settings-pay-card">
-								<span class="settings-pay-brand brand-gcash">GCash</span>
+								<span class="settings-pay-brand brand-gcash"><img src="/payment/gcash.svg" alt="" width="18" height="18" />GCash</span>
 								<div class="settings-field"><label for="s-gcash-name">Account Name</label><input type="text" id="s-gcash-name" autocomplete="off" /></div>
 								<div class="settings-field"><label for="s-gcash-num">Account Number</label><input type="text" id="s-gcash-num" inputmode="numeric" autocomplete="off" /></div>
+								<div class="settings-qr" data-method="gcash">
+									<span class="settings-qr-label">QR Code</span>
+									<img class="settings-qr-img" alt="GCash QR code" hidden />
+									<span class="settings-qr-empty">No QR yet. Customers only see the account number.</span>
+									<div class="settings-qr-actions">
+										<label class="settings-qr-upload">Upload QR<input type="file" accept="image/*" class="settings-qr-input" data-method="gcash" hidden /></label>
+										<button type="button" class="settings-qr-remove" data-method="gcash" hidden>Remove</button>
+									</div>
+								</div>
 							</div>
 						</div>
 
@@ -1960,6 +1978,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	}
 	.settings-pay-card:focus-within { border-color: var(--border-color-hover); }
 	.settings-pay-brand {
+		display: inline-flex; align-items: center; gap: 6px;
 		align-self: flex-start;
 		font-size: 0.68rem; font-weight: 800;
 		text-transform: uppercase; letter-spacing: 0.08em;
@@ -1967,6 +1986,22 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	}
 	.brand-maribank { color: var(--accent-primary); background: var(--accent-primary-light); border: 1px solid rgba(214, 54, 31,0.25); }
 	.brand-gcash { color: #0ea5e9; background: rgba(14,165,233,0.12); border: 1px solid rgba(14,165,233,0.3); }
+	.settings-pay-brand img { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
+	/* QR code per account (Settings → Payment Methods) */
+	.settings-qr { display: flex; flex-direction: column; gap: 8px; }
+	.settings-qr-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+	.settings-qr-img { width: 140px; height: 140px; object-fit: contain; background: #fff; border-radius: var(--radius); padding: 6px; border: 1px solid var(--border-color); }
+	.settings-qr-empty { font-size: 0.78rem; color: var(--text-secondary); }
+	.settings-qr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+	.settings-qr-upload, .settings-qr-remove {
+		font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+		padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--border-color);
+		background: var(--bg-card); color: var(--text-primary);
+	}
+	.settings-qr-upload:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+	.settings-qr-upload:focus-within { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	.settings-qr-remove { color: var(--text-secondary); }
+	.settings-qr-remove:hover { color: var(--status-cancelled); border-color: var(--status-cancelled); }
 
 	.settings-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 	.settings-field label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
@@ -3674,6 +3709,7 @@ function showConfirm(message, opts = {}) {
 
 		// Set default payment and downpayment details in the order form from settings
 		updateFormPaymentDetails();
+		loadPaymentInfo(); // the shop's accounts from the server (for the order form and copied slips)
 
 		// Load orders from Supabase
 		await loadOrders();
@@ -5949,12 +5985,12 @@ ${order.downpaymentRequired === false
 M O D E   O F   P A Y M E N T S
 
 Maribank Details
-Christy Montejo
-11953471393
+${paymentInfo.maribank.name}
+${paymentInfo.maribank.num}
 
 Gcash Details
-Christy Montejo
-09760721404`;
+${paymentInfo.gcash.name}
+${paymentInfo.gcash.num}`;
 
 		navigator.clipboard.writeText(slipText).then(() => {
 			btn.classList.add('copied');
@@ -7964,25 +8000,32 @@ Christy Montejo
 	}
 	function saveSettings(s: AppSettings) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
 
+	// The shop's payment accounts, from the server (Settings → Payment Methods, src/lib/payment-methods.ts).
+	// Starts from this browser's old saved values until the server answers (they used to live only here).
+	interface PayAccount { name: string; num: string; qr: string | null }
+	let paymentInfo: { maribank: PayAccount; gcash: PayAccount } = (() => {
+		const s = loadSettings();
+		return { maribank: { name: s.maribankName, num: s.maribankNum, qr: null }, gcash: { name: s.gcashName, num: s.gcashNum, qr: null } };
+	})();
+	async function loadPaymentInfo() {
+		try {
+			const res = await fetch('/api/payment-methods', { cache: 'no-store' });
+			const body = await res.json();
+			if (!res.ok) return;
+			// Never saved on the server yet: keep this browser's values so Settings shows them, ready to save.
+			if (body.saved) paymentInfo = body.methods;
+			else paymentInfo = { maribank: { ...paymentInfo.maribank, qr: null }, gcash: { ...paymentInfo.gcash, qr: null } };
+			updateFormPaymentDetails();
+		} catch { /* keep what we have */ }
+	}
+
 	function getSettingsParam(): string {
 		try {
+			// Only the downpayment % travels in the link. Account names and numbers are loaded by the
+			// order page from the server: a link can be edited, so it must not carry where to send money.
 			const s = loadSettings();
-			if (
-				s.maribankName === DEFAULT_SETTINGS.maribankName &&
-				s.maribankNum === DEFAULT_SETTINGS.maribankNum &&
-				s.gcashName === DEFAULT_SETTINGS.gcashName &&
-				s.gcashNum === DEFAULT_SETTINGS.gcashNum &&
-				s.dpPct === DEFAULT_SETTINGS.dpPct
-			) {
-				return '';
-			}
-			const parts = [
-				s.maribankName || '',
-				s.maribankNum || '',
-				s.gcashName || '',
-				s.gcashNum || '',
-				s.dpPct !== undefined ? String(s.dpPct) : '50'
-			];
+			if (s.dpPct === DEFAULT_SETTINGS.dpPct) return '';
+			const parts = ['', '', '', '', s.dpPct !== undefined ? String(s.dpPct) : '50'];
 			const rawStr = parts.join('|');
 			const b64 = btoa(unescape(encodeURIComponent(rawStr)));
 			return '&s=' + encodeURIComponent(b64);
@@ -8116,10 +8159,10 @@ Christy Montejo
 	function updateFormPaymentDetails() {
 		try {
 			const s = loadSettings();
-			document.querySelectorAll('.form-maribank-name').forEach(el => el.textContent = s.maribankName || '');
-			document.querySelectorAll('.form-maribank-num').forEach(el => el.textContent = s.maribankNum || '');
-			document.querySelectorAll('.form-gcash-name').forEach(el => el.textContent = s.gcashName || '');
-			document.querySelectorAll('.form-gcash-num').forEach(el => el.textContent = s.gcashNum || '');
+			document.querySelectorAll('.form-maribank-name').forEach(el => el.textContent = paymentInfo.maribank.name || '');
+			document.querySelectorAll('.form-maribank-num').forEach(el => el.textContent = paymentInfo.maribank.num || '');
+			document.querySelectorAll('.form-gcash-name').forEach(el => el.textContent = paymentInfo.gcash.name || '');
+			document.querySelectorAll('.form-gcash-num').forEach(el => el.textContent = paymentInfo.gcash.num || '');
 			
 			const pct = s.dpPct !== undefined ? s.dpPct : 50;
 			const noteEl = document.getElementById('form-payment-note');
@@ -8131,29 +8174,102 @@ Christy Montejo
 		}
 	}
 
+	/** QR preview / Upload / Remove in Settings → Payment Methods. */
+	function renderQrSettings() {
+		document.querySelectorAll<HTMLElement>('.settings-qr').forEach(box => {
+			const m = (paymentInfo as any)[box.dataset.method || ''] as PayAccount | undefined;
+			const img = box.querySelector<HTMLImageElement>('.settings-qr-img');
+			const empty = box.querySelector<HTMLElement>('.settings-qr-empty');
+			const remove = box.querySelector<HTMLButtonElement>('.settings-qr-remove');
+			const upload = box.querySelector<HTMLElement>('.settings-qr-upload');
+			const qr = m?.qr || null;
+			if (img) { img.hidden = !qr; if (qr) img.src = qr; }
+			if (empty) empty.hidden = !!qr;
+			if (remove) remove.hidden = !qr;
+			if (upload?.firstChild) upload.firstChild.textContent = qr ? 'Replace QR' : 'Upload QR';
+		});
+	}
+
 	function renderSettingsView() {
 		const s = loadSettings();
-		const fields: [string, keyof AppSettings][] = [
-			['s-maribank-name','maribankName'],['s-maribank-num','maribankNum'],
-			['s-gcash-name','gcashName'],['s-gcash-num','gcashNum'],['s-dp-pct','dpPct']
-		];
-		fields.forEach(([id, key]) => {
-			const el = document.getElementById(id) as HTMLInputElement;
-			if (el && !el.dataset.bound) el.value = String(s[key]);
-		});
+		const dpInput = document.getElementById('s-dp-pct') as HTMLInputElement | null;
+		if (dpInput) dpInput.value = String(s.dpPct);
+		const fillPayFields = () => {
+			const set = (id: string, v: string) => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) el.value = v; };
+			set('s-maribank-name', paymentInfo.maribank.name);
+			set('s-maribank-num', paymentInfo.maribank.num);
+			set('s-gcash-name', paymentInfo.gcash.name);
+			set('s-gcash-num', paymentInfo.gcash.num);
+			renderQrSettings();
+		};
+		fillPayFields();
+		loadPaymentInfo().then(fillPayFields); // latest from the server
 
-		const savePayBtn = document.getElementById('save-payment-btn');
+		const savePayBtn = document.getElementById('save-payment-btn') as HTMLButtonElement | null;
 		if (savePayBtn && !savePayBtn.dataset.bound) {
 			savePayBtn.dataset.bound = '1';
-			savePayBtn.addEventListener('click', () => {
-				const cur = loadSettings();
-				cur.maribankName = (document.getElementById('s-maribank-name') as HTMLInputElement)?.value || cur.maribankName;
-				cur.maribankNum = (document.getElementById('s-maribank-num') as HTMLInputElement)?.value || cur.maribankNum;
-				cur.gcashName = (document.getElementById('s-gcash-name') as HTMLInputElement)?.value || cur.gcashName;
-				cur.gcashNum = (document.getElementById('s-gcash-num') as HTMLInputElement)?.value || cur.gcashNum;
-				saveSettings(cur);
-				updateFormPaymentDetails();
-				showToast('Payment info saved!');
+			savePayBtn.addEventListener('click', async () => {
+				const val = (id: string) => ((document.getElementById(id) as HTMLInputElement | null)?.value || '').trim();
+				const body = {
+					maribank: { name: val('s-maribank-name'), num: val('s-maribank-num') },
+					gcash: { name: val('s-gcash-name'), num: val('s-gcash-num') }
+				};
+				savePayBtn.disabled = true;
+				try {
+					const res = await fetch('/api/payment-methods', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+					const result = await res.json().catch(() => ({}));
+					if (!res.ok) { showToast(result.error || 'Could not save the payment info.'); return; }
+					paymentInfo = result.methods;
+					fillPayFields();
+					updateFormPaymentDetails();
+					showToast('Payment info saved! Every order link now shows these.');
+				} catch {
+					showToast('Could not save the payment info.');
+				} finally {
+					savePayBtn.disabled = false;
+				}
+			});
+
+			// QR upload / remove (one per account)
+			document.querySelectorAll<HTMLInputElement>('.settings-qr-input').forEach(input => {
+				input.addEventListener('change', async () => {
+					const file = input.files?.[0];
+					const method = input.dataset.method || '';
+					input.value = '';
+					if (!file) return;
+					if (file.size > 2 * 1024 * 1024) { showToast('The QR picture is too large (max 2 MB).'); return; }
+					const form = new FormData();
+					form.append('method', method);
+					form.append('file', file);
+					showToast('Uploading QR…');
+					try {
+						const res = await fetch('/api/payment-methods', { method: 'POST', body: form });
+						const result = await res.json().catch(() => ({}));
+						if (!res.ok) { showToast(result.error || 'Could not upload the QR.'); return; }
+						paymentInfo = result.methods;
+						renderQrSettings();
+						showToast('QR code saved! Customers see it on their order links.');
+					} catch {
+						showToast('Could not upload the QR.');
+					}
+				});
+			});
+			document.querySelectorAll<HTMLButtonElement>('.settings-qr-remove').forEach(btn => {
+				btn.addEventListener('click', async () => {
+					const method = btn.dataset.method || '';
+					const label = method === 'gcash' ? 'GCash' : 'Maribank';
+					if (!(await showConfirm('Customers will only see the account number.', { title: `Remove the ${label} QR code?`, confirmLabel: 'Remove QR', danger: true }))) return;
+					try {
+						const res = await fetch('/api/payment-methods', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method }) });
+						const result = await res.json().catch(() => ({}));
+						if (!res.ok) { showToast(result.error || 'Could not remove the QR.'); return; }
+						paymentInfo = result.methods;
+						renderQrSettings();
+						showToast('QR code removed.');
+					} catch {
+						showToast('Could not remove the QR.');
+					}
+				});
 			});
 		}
 

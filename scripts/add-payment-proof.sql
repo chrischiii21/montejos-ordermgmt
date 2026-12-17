@@ -17,3 +17,9 @@ alter table public.orders add column if not exists downpayment_required boolean 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('payment-proofs', 'payment-proofs', false, 4194304, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
+
+-- The shop's GCash / Maribank QR codes, uploaded in Settings → Payment Info (src/lib/payment-methods.ts).
+-- Private too: customers get them through GET /api/payment-qr. 2 MB cap, images only.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('payment-qr', 'payment-qr', false, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
