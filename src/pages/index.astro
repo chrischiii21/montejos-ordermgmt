@@ -1350,6 +1350,28 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		color: var(--accent-primary);
 		border: 1px solid rgba(214, 54, 31, 0.3);
 	}
+	:global(.pay-check-badge) {
+		display: inline-block;
+		margin-top: 4px;
+		font-size: 0.68rem;
+		font-weight: 800;
+		padding: 2px 8px;
+		border-radius: var(--radius-pill);
+		background: rgba(16, 185, 129, 0.12);
+		color: var(--status-completed);
+		border: 1px solid rgba(16, 185, 129, 0.35);
+	}
+	/* Payment proof block in the order details (paymentProofHtml) */
+	:global(.pp-box) {
+		display: flex; flex-direction: column; gap: 8px;
+		padding: 10px 12px; margin-bottom: 12px; border-radius: var(--radius);
+		background: rgba(16, 185, 129, 0.07); border: 1px solid rgba(16, 185, 129, 0.35);
+		font-size: 0.85rem; color: var(--text-primary);
+	}
+	:global(.pp-box.is-confirmed) { background: rgba(var(--tint-rgb), 0.02); border-color: rgba(var(--hairline-rgb), 0.12); }
+	:global(.pp-when), :global(.pp-hint), :global(.pp-gone) { color: var(--text-secondary); font-size: 0.78rem; }
+	:global(.pp-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+	:global(.pp-amount) { width: 8.5rem; }
 	:global(.fee-pending-note) {
 		font-size: 0.8rem;
 		line-height: 1.4;
@@ -3392,6 +3414,11 @@ function showConfirm(message, opts = {}) {
 		note?: string;
 		customerNote?: string; // customer's note / special requests from the order link
 		createdAt?: string;
+		// Payment screenshot sent from the order link (src/lib/payment-proof.ts)
+		paymentProofAmount?: number | null; // amount the customer says they sent
+		paymentProofAt?: string;            // when they sent it ('' = never)
+		paymentProofFile?: boolean;         // screenshot still stored (cleaned up 30 days after the order)
+		paymentConfirmedAt?: string;        // when the shop confirmed it ('' = not yet)
 	}
 
 	/** For customer-typed text placed inside HTML (attributes or content). */
@@ -3533,6 +3560,10 @@ function showConfirm(message, opts = {}) {
 			facebookName: row.facebook_name ?? '',
 			email: row.email ?? '',
 			createdAt: row.created_at ?? '',
+			paymentProofAmount: row.payment_proof_amount != null ? parseFloat(row.payment_proof_amount) : null,
+			paymentProofAt: row.payment_proof_at ?? '',
+			paymentProofFile: !!row.payment_proof_path,
+			paymentConfirmedAt: row.payment_confirmed_at ?? '',
 			items: (row.order_items ?? []).map((it: any) => ({
 				name: it.name,
 				quantity: it.quantity,
@@ -4102,7 +4133,7 @@ Order Link: ${link}`;
 					<td class="amount-cell">
 						<div class="amt-total">${pesoAmt(order.total)}</div>
 						<div class="amt-sub"><span class="amt-dp">DP ${pesoAmt(order.downpayment)} · </span>${order.balance > 0 ? `<span class="is-due">Bal ${pesoAmt(order.balance)}</span>` : '<span class="is-paid">Paid</span>'}</div>
-						${(!(order.downpayment > 0) && order.total > 0 && order.status !== 'Completed' && order.status !== 'Cancelled') ? '<span class="unpaid-dp-badge">No DP yet</span>' : ''}
+						${paymentToCheck(order) ? '<span class="pay-check-badge">💸 Payment to check</span>' : (!(order.downpayment > 0) && order.total > 0 && order.status !== 'Completed' && order.status !== 'Cancelled') ? '<span class="unpaid-dp-badge">No DP yet</span>' : ''}
 						${feePendingBadge(order)}
 					</td>
 					<td><span class="status-badge ${statusClass}">${order.status}</span></td>
@@ -4957,6 +4988,107 @@ Order Link: ${link}`;
 		});
 	}
 
+	/** Customer sent a payment screenshot that the shop hasn't confirmed yet. */
+	function paymentToCheck(order: Order): boolean {
+		return !!order.paymentProofAt && !order.paymentConfirmedAt && order.status !== 'Cancelled';
+	}
+
+	/** Payment proof block at the top of the Payment Breakdown card: the screenshot, Confirm and Not received. */
+	function paymentProofHtml(order: Order): string {
+		if (!order.paymentProofAt || order.paymentProofAmount == null) return '';
+		const sentAt = new Date(order.paymentProofAt).toLocaleString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+		const viewBtn = order.paymentProofFile
+			? `<button type="button" class="btn btn-secondary btn-sm pp-view" data-id="${escAttr(order.id)}">View screenshot</button>`
+			: '<span class="pp-gone">Screenshot deleted after 30 days</span>';
+		if (order.paymentConfirmedAt) {
+			const confirmedAt = new Date(order.paymentConfirmedAt).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' });
+			return `
+				<div class="pp-box is-confirmed">
+					<div class="pp-line"><strong>✓ Payment confirmed</strong> on ${escapeHtml(confirmedAt)}. Customer sent ${pesoAmt(order.paymentProofAmount)}.</div>
+					<div class="pp-actions">${viewBtn}</div>
+				</div>`;
+		}
+		return `
+			<div class="pp-box">
+				<div class="pp-line"><strong>💸 Customer says they sent ${pesoAmt(order.paymentProofAmount)}</strong> <span class="pp-when">· ${escapeHtml(sentAt)}</span></div>
+				<div class="pp-hint">Check your GCash / Maribank first. Confirming sets the downpayment to the amount below.</div>
+				<div class="pp-actions">
+					${viewBtn}
+					<label class="sr-only" for="pp-amount">Amount received</label>
+					<input type="number" step="0.01" min="0" id="pp-amount" class="ds-input pp-amount" value="${order.paymentProofAmount}" />
+					<button type="button" class="btn btn-primary btn-sm pp-confirm" data-id="${escAttr(order.id)}">Confirm payment</button>
+					<button type="button" class="btn btn-secondary btn-sm pp-reject" data-id="${escAttr(order.id)}">Not received</button>
+				</div>
+			</div>`;
+	}
+
+	function bindPaymentProofButtons() {
+		const modal = document.getElementById('details-modal-body');
+		if (!modal) return;
+
+		modal.querySelector<HTMLButtonElement>('.pp-view')?.addEventListener('click', async (e) => {
+			const id = (e.currentTarget as HTMLButtonElement).dataset.id;
+			if (!id) return;
+			const tab = window.open('', '_blank'); // opened now, so the popup blocker allows it
+			try {
+				const res = await fetch(`/api/payment-proof?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+				const body = await res.json().catch(() => ({}));
+				if (!res.ok || !body.url) { tab?.close(); showToast(body.error || 'Could not open the screenshot.'); return; }
+				if (tab) { tab.opener = null; tab.location.href = body.url; } else window.location.href = body.url;
+			} catch {
+				tab?.close();
+				showToast('Could not open the screenshot.');
+			}
+		});
+
+		modal.querySelector<HTMLButtonElement>('.pp-confirm')?.addEventListener('click', async (e) => {
+			const btn = e.currentTarget as HTMLButtonElement;
+			const id = btn.dataset.id;
+			const order = orders.find(o => o.id === id);
+			const amount = parseFloat((document.getElementById('pp-amount') as HTMLInputElement | null)?.value || '');
+			if (!id || !order) return;
+			if (!(amount > 0)) { showToast('Enter the amount you received.'); return; }
+			const ok = await showConfirm(`Downpayment becomes ${pesoAmt(amount)} and the balance ${pesoAmt(Math.max(0, order.total - amount))}.`, { title: `Confirm payment for order #${id.replace('ORD-', '')}?`, confirmLabel: 'Confirm payment' });
+			if (!ok) return;
+			btn.disabled = true;
+			try {
+				const res = await fetch('/api/payment-proof', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, amount }) });
+				const body = await res.json().catch(() => ({}));
+				if (!res.ok) { showToast(body.error || 'Could not confirm the payment.'); btn.disabled = false; return; }
+				order.downpayment = body.downpayment;
+				order.balance = body.balance;
+				order.paymentConfirmedAt = body.confirmedAt;
+				updateDashboard();
+				renderDetailsModalContent();
+				showToast('Payment confirmed!');
+			} catch {
+				showToast('Could not confirm the payment.');
+				btn.disabled = false;
+			}
+		});
+
+		modal.querySelector<HTMLButtonElement>('.pp-reject')?.addEventListener('click', async (e) => {
+			const id = (e.currentTarget as HTMLButtonElement).dataset.id;
+			const order = orders.find(o => o.id === id);
+			if (!id || !order) return;
+			const ok = await showConfirm('The screenshot is deleted and the customer can send a new one from their order link. Message them to let them know.', { title: `Payment not received for order #${id.replace('ORD-', '')}?`, confirmLabel: 'Not received', danger: true });
+			if (!ok) return;
+			try {
+				const res = await fetch('/api/payment-proof', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+				const body = await res.json().catch(() => ({}));
+				if (!res.ok) { showToast(body.error || 'Could not clear the payment.'); return; }
+				order.paymentProofAmount = null;
+				order.paymentProofAt = '';
+				order.paymentProofFile = false;
+				updateDashboard();
+				renderDetailsModalContent();
+				showToast('Payment cleared. The customer can send a new screenshot.');
+			} catch {
+				showToast('Could not clear the payment.');
+			}
+		});
+	}
+
 	let currentEditingOrderId: string | null = null;
 	let activeEditSection: 'items' | 'customer' | 'payment' | null = null;
 
@@ -5201,6 +5333,7 @@ Order Link: ${link}`;
 								${editPaymentBtnHTML}
 							</div>
 							${deliveryFeePending(order) ? `<div class="fee-pending-note">Delivery fee not set: <strong>${escapeHtml(offListArea(order.address) || 'this area')}</strong> is not on the delivery fee list, so the customer's receipt shows the balance as "To be determined". Set the fee here with Edit, and add the area in Settings → Pickup &amp; Delivery Fees so future orders get it automatically.</div>` : ''}
+							${activeEditSection === 'payment' ? '' : paymentProofHtml(order)}
 							${paymentHTML}
 						</div>
 					</div>
@@ -5230,6 +5363,7 @@ Order Link: ${link}`;
 			// Rebind listeners
 			bindModalActionButtons();
 			bindEditSectionListeners();
+			bindPaymentProofButtons();
 		}
 	}
 

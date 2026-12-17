@@ -16,6 +16,7 @@ Tests are standalone scripts in `scripts/`, run one at a time with Node (>=22.12
 ```bash
 node scripts/test-reminder-skip.mjs   # offline, fakes Supabase/Telegram via assert
 node scripts/test-calendar.mjs        # offline
+node scripts/test-payment-proof.mjs   # offline: screenshot type, amount limits, 30-day cleanup
 node scripts/test-create-order.js     # hits a running dev server on :4321
 ```
 

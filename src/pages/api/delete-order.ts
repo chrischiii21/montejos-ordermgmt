@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { isDashboardSession } from '../../lib/family-link';
 import { markOrdersChanged } from '../../lib/reminders.js';
 import { syncOrderToGoogle } from '../../lib/google-calendar';
+import { removeProofFile } from '../../lib/payment-proof';
 
 // POST { id }: delete an order and its items. No Telegram alert is sent for deletions,
 // but it counts as a change for the daily reminder.
@@ -25,7 +26,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const { id } = payload as any;
     if (!id) return new Response(JSON.stringify({ error: 'Missing id' }), { status: 400 });
 
-    const { data: existing, error: fetchErr } = await supabase.from('orders').select('id').eq('id', id).maybeSingle();
+    const { data: existing, error: fetchErr } = await supabase.from('orders').select('*').eq('id', id).maybeSingle(); // '*' so this works before the payment-proof columns exist
     if (fetchErr || !existing) {
       console.error('Order to delete not found', fetchErr);
       return new Response(JSON.stringify({ error: 'Order not found' }), { status: 404 });
@@ -43,6 +44,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       return new Response(JSON.stringify({ error: orderErr.message || orderErr }), { status: 500 });
     }
 
+    await removeProofFile(supabase, existing.payment_proof_path); // its payment screenshot, if any
     await markOrdersChanged(supabase);
     await syncOrderToGoogle(supabase, id); // order is gone, so this removes its calendar event; never throws
     return new Response(JSON.stringify({ ok: true }), { status: 200 });

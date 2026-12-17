@@ -86,6 +86,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				</div>
 			</div>
 
+			<!-- Upload payment screenshot + amount (src/lib/payment-proof-client.ts) -->
+			<div id="payment-proof-verified" class="pp-mount"></div>
+
 			<!-- Receipt Preview -->
 			<div id="receipt-container-verified" style="width: 100%; display: flex; justify-content: center; padding: 12px 0;">
 				<!-- Dynamic Receipt HTML -->
@@ -563,7 +566,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
 					</div>
 					<h3>Details Submitted Successfully!</h3>
-					<p>To finalize your reservation, please send your chosen downpayment using GCash or Maribank. Send a screenshot of the receipt to our Facebook Messenger page.</p>
+					<p>To finalize your reservation, please send your chosen downpayment using GCash or Maribank, then upload the screenshot of your payment below.</p>
 				</div>
 
 				<div class="payment-summary-block" style="background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.15); border-radius: var(--radius); padding: 16px; margin-bottom: 8px; font-size: 0.9rem; text-align: left; display: flex; flex-direction: column; gap: 6px;">
@@ -618,6 +621,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					</div>
 				</div>
 
+				<!-- Upload payment screenshot + amount (src/lib/payment-proof-client.ts) -->
+				<div id="payment-proof-step4" class="pp-mount"></div>
+
 				<!-- Receipt Preview in Step 4 -->
 				<div id="receipt-container-step4" style="width: 100%; display: flex; justify-content: center; padding: 12px 0;">
 					<!-- Dynamic Receipt HTML -->
@@ -634,7 +640,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 				<div class="receipt-note">
 					<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="note-icon"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>
-					<span>Please capture a screenshot of your payment transfer and message it directly to our FB Page. Mention Order ID: <strong id="cust-order-id-display">ORD-XXX</strong>.</span>
+					<span>Trouble uploading? You can also message your payment screenshot to our FB Page. Mention Order ID: <strong id="cust-order-id-display">ORD-XXX</strong>.</span>
 				</div>
 
 				<div class="form-actions-center" style="margin-top: 16px;">
@@ -659,6 +665,42 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 </Layout>
 
 <style is:global>
+	/* Payment proof card (amount + screenshot upload), src/lib/payment-proof-client.ts */
+	.pp-mount:empty { display: none; }
+	.pp-card {
+		display: flex; flex-direction: column; gap: 12px; text-align: left;
+		padding: 18px; border-radius: var(--radius);
+		background: rgba(var(--tint-rgb), 0.03); border: 1.5px solid var(--border-color);
+	}
+	.pp-title { margin: 0; font-size: 1rem; font-weight: 800; color: var(--text-primary); }
+	.pp-sub { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--text-secondary); }
+	.pp-field { display: flex; flex-direction: column; gap: 6px; }
+	.pp-field label, .pp-label { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
+	.pp-input {
+		font: inherit; font-size: 1rem; padding: 12px 14px; border-radius: var(--radius);
+		border: 1.5px solid var(--border-color); background: transparent; color: var(--text-primary);
+	}
+	.pp-input:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+	.pp-file {
+		display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+		min-height: 96px; padding: 14px; border-radius: var(--radius); cursor: pointer;
+		border: 1.5px dashed var(--border-color); color: var(--text-secondary); font-size: 0.875rem; font-weight: 600;
+	}
+	.pp-file:hover { border-color: var(--accent-primary); color: var(--text-primary); }
+	.pp-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+	.pp-file-input:focus-visible + .pp-file, .pp-field:focus-within .pp-file { border-color: var(--accent-primary); }
+	.pp-preview { max-width: 100%; max-height: 260px; border-radius: calc(var(--radius) - 4px); object-fit: contain; }
+	.pp-submit { width: 100%; padding: 14px; font-weight: 700; }
+	.pp-msg { margin: 0; min-height: 1.2em; font-size: 0.85rem; color: var(--text-secondary); }
+	.pp-msg.is-error { color: var(--status-cancelled); font-weight: 600; }
+	.pp-sent, .pp-done { border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.05); }
+	.pp-status { margin: 0; font-size: 0.95rem; color: var(--text-primary); }
+	.pp-tick { color: #10b981; font-weight: 800; margin-right: 4px; }
+	.pp-link {
+		align-self: flex-start; padding: 0; border: none; background: none; cursor: pointer;
+		font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--accent-primary); text-decoration: underline;
+	}
+
 	.customer-portal-container {
 		max-width: 680px;
 		margin: 0 auto;
@@ -1745,6 +1787,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 	import { receiptHtml, downloadReceiptImage as saveReceiptImage } from '../lib/receipt';
 	import { OFF_LIST_MARK, deliveryFeePending } from '../lib/service-areas';
+	import { mountPaymentProof, type PaymentState } from '../lib/payment-proof-client';
 
 	// 1. Script State
 	interface OrderItem {
@@ -1777,6 +1820,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 	let currentOrder: Order | null = null;
 	let currentStep = 1;
+	// Payment screenshot the customer sent from this page (see showPaymentProof).
+	let paymentState: PaymentState = { amount: null, at: null, confirmedAt: null };
 
 	const PACKAGE_INCLUSIONS: Record<string, string[]> = {
 		"Set A Lechon Package": [
@@ -2132,6 +2177,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		});
 	}
 
+	/** The "send your payment proof" card (amount + screenshot), once the details are submitted. */
+	function showPaymentProof(containerId: string, order: Order) {
+		const root = document.getElementById(containerId);
+		const t = new URLSearchParams(window.location.search).get('t') || '';
+		if (!root || !t) return;
+		mountPaymentProof(root, { orderId: order.id, t, suggested: order.downpayment || 0, state: paymentState });
+	}
+
 	function showAlreadyVerifiedScreen(order: Order) {
 		const verifiedScreen = document.getElementById('verified-screen');
 		const receiptContainer = document.getElementById('receipt-container-verified');
@@ -2142,6 +2195,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		if (verifiedScreen && receiptContainer && portalWizard && errorScreen) {
 			receiptContainer.innerHTML = generateReceiptHtml(order);
 			setReceiptPageLinks(order.id);
+			showPaymentProof('payment-proof-verified', order);
 			verifiedScreen.style.display = 'flex';
 			portalWizard.style.display = 'none';
 			errorScreen.style.display = 'none';
@@ -2232,6 +2286,11 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				total: parseFloat(it.total),
 				customInclusions: it.custom_inclusions ?? []
 			}))
+		};
+		paymentState = {
+			amount: data.payment_proof_amount ?? null,
+			at: data.payment_proof_at ?? null,
+			confirmedAt: data.payment_confirmed_at ?? null
 		};
 
 		// Check if already filled up/verified (either locally in localStorage, or in the database details)
@@ -3298,6 +3357,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					custOrderIdDisplay.textContent = currentOrder.id;
 				}
 				setReceiptPageLinks(currentOrder.id);
+				showPaymentProof('payment-proof-step4', currentOrder);
 
 				goToStep(4);
 			} catch (e) {

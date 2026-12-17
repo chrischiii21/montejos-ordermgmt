@@ -142,7 +142,7 @@ function buildEmail(o: ReceiptOrder, kind: EmailKind): { subject: string; html: 
 		confirmation: {
 			subject: `Order #${no} confirmed – ${method} on ${when}`,
 			heading: 'Your order is confirmed!',
-			intro: `${hi} thank you for ordering from Montejo's! Here are your order details. To lock in your slot, please send your downpayment and message the screenshot to our Facebook page.`,
+			intro: `${hi} thank you for ordering from Montejo's! Here are your order details. To lock in your slot, please send your downpayment and upload the screenshot on your order page (or message it to our Facebook page).`,
 			button: 'View / Download Receipt',
 			outro: `We'll also email you a reminder the day before your order.`
 		},

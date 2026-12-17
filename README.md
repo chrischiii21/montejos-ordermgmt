@@ -80,6 +80,7 @@ Settings → **Telegram Alerts** on the live site shows which of the Telegram/Su
 | `/api/tomorrow-reminder` | 10:00 | 6:00 PM | Telegram list of tomorrow's orders, skipped when there are none |
 | `/api/customer-emails` | 10:00 | 6:00 PM | Customer reminder and thank-you emails |
 | `/api/google-calendar-sync` | 16:00 | 12:00 AM | Re-syncs the family Google Calendar to fix missed updates |
+| `/api/payment-proof-cleanup` | 19:00 | 3:00 AM | Deletes customers' payment screenshots 30 days after the order date |
 
 ### Local development
 

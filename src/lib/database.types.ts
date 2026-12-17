@@ -23,9 +23,14 @@ export type Database = {
           delivery_fee: number;
           facebook_name: string | null;
           email: string | null;                 // optional; for the receipt and reminders
+          // Payment proof from the order link (scripts/add-payment-proof.sql, src/lib/payment-proof.ts)
+          payment_proof_path: string | null;    // screenshot in the payment-proofs bucket; null once cleaned up
+          payment_proof_amount: number | null;  // amount the customer says they sent
+          payment_proof_at: string | null;      // when they uploaded it
+          payment_confirmed_at: string | null;  // when the shop confirmed it (sets downpayment)
         };
-        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'created_at' | 'email' | 'customer_note'> &
-          Partial<Pick<Database['public']['Tables']['orders']['Row'], 'email' | 'customer_note'>>;
+        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'created_at' | 'email' | 'customer_note' | 'payment_proof_path' | 'payment_proof_amount' | 'payment_proof_at' | 'payment_confirmed_at'> &
+          Partial<Pick<Database['public']['Tables']['orders']['Row'], 'email' | 'customer_note' | 'payment_proof_path' | 'payment_proof_amount' | 'payment_proof_at' | 'payment_confirmed_at'>>;
         Update: Partial<Database['public']['Tables']['orders']['Insert']>;
       };
       order_items: {

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { isDashboardSession, serviceClient } from '../../lib/family-link';
 import { getOrderSignature } from '../../lib/order-access';
+import { PROOF_BUCKET } from '../../lib/payment-proof';
 
 // Dashboard-only order access. The browser never talks to Supabase directly: the tables are
 // locked with RLS, and only this server (service-role key) can read or write them.
@@ -46,6 +47,13 @@ export const PATCH: APIRoute = async ({ request, cookies }) => {
 export const DELETE: APIRoute = async ({ cookies }) => {
 	const { db, error } = guard(cookies);
 	if (!db) return error;
+	// Payment screenshots first, while the orders still say where they are.
+	const { data: proofs } = await db.from('orders').select('payment_proof_path').not('payment_proof_path', 'is', null);
+	const paths = (proofs ?? []).map((o: any) => o.payment_proof_path);
+	if (paths.length) {
+		const { error: rmErr } = await db.storage.from(PROOF_BUCKET).remove(paths);
+		if (rmErr) console.error('Could not remove payment screenshots:', rmErr.message);
+	}
 	const { error: itemsErr } = await db.from('order_items').delete().neq('order_id', '');
 	if (itemsErr) return json({ error: itemsErr.message }, 500);
 	const { error: dbErr } = await db.from('orders').delete().neq('id', '');
