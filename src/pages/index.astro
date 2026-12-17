@@ -404,40 +404,47 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 					</button>
 				</div>
 
-				<!-- Preparing now: on top while orders are cooking; a single line when nothing is -->
-				<section class="kds-lane kds-lane-preparing" aria-labelledby="kds-preparing-title">
-					<header class="kds-lane-head">
+				<!-- Each lane is a panel: a header bar (title, count, note) over its contents (renderKitchenView fills them) -->
+				<section class="glass-panel kds-panel kds-lane-preparing" aria-labelledby="kds-preparing-title">
+					<header class="kds-panel-head">
 						<h2 class="kds-lane-title" id="kds-preparing-title">Preparing now</h2>
 						<span class="kds-col-count" id="kcol-preparing-count">0</span>
-						<p class="kds-head-note" id="kds-preparing-empty" hidden>Nothing on the fire. Tap <strong>Start preparing</strong> on an order to move it here.</p>
 					</header>
-					<div class="kds-cards" id="kds-preparing-body">
-						<div class="kitchen-card sk-kcard" aria-hidden="true">
-							<div class="hcard-top"><span class="sk" style="width: 8ch"></span><span class="sk sk-sm" style="width: 6ch"></span></div>
-							<span class="sk" style="width: 14ch"></span>
-							<div class="sk-lines"><span class="sk sk-sm" style="width: 18ch"></span><span class="sk sk-sm" style="width: 13ch"></span></div>
-							<div class="sk-actions"><span class="sk sk-pill"></span></div>
-						</div>
-					</div>
-				</section>
-
-				<!-- Pending: grouped by delivery day, soonest first -->
-				<section class="kds-lane" aria-labelledby="kds-pending-title">
-					<header class="kds-lane-head">
-						<h2 class="kds-lane-title" id="kds-pending-title">Pending</h2>
-						<span class="kds-col-count" id="kcol-pending-count">0</span>
-						<p class="kds-head-note" id="kds-pending-empty" hidden></p>
-					</header>
-					<div id="kds-pending-body">
-						<div class="kds-cards">
-							{[3, 2, 3].map(lines => (
+					<div class="kds-panel-body">
+						<div class="kds-cards" id="kds-preparing-body">
 								<div class="kitchen-card sk-kcard" aria-hidden="true">
 									<div class="hcard-top"><span class="sk" style="width: 8ch"></span><span class="sk sk-sm" style="width: 6ch"></span></div>
 									<span class="sk" style="width: 14ch"></span>
-									<div class="sk-lines">{Array.from({ length: lines }, (_, i) => <span class="sk sk-sm" style={`width: ${[20, 15, 18][i]}ch`}></span>)}</div>
+									<div class="sk-lines"><span class="sk sk-sm" style="width: 18ch"></span><span class="sk sk-sm" style="width: 13ch"></span></div>
 									<div class="sk-actions"><span class="sk sk-pill"></span></div>
 								</div>
-							))}
+						</div>
+						<p class="kds-empty-note" id="kds-preparing-empty" hidden>Nothing on the fire. Tap <strong>Start</strong> on a pending order to move it here.</p>
+					</div>
+				</section>
+
+				<section class="glass-panel kds-panel" aria-labelledby="kds-pending-title">
+					<header class="kds-panel-head">
+						<h2 class="kds-lane-title" id="kds-pending-title">Pending</h2>
+						<span class="kds-col-count" id="kcol-pending-count">0</span>
+						<p class="kds-head-note" id="kds-pending-note" hidden></p>
+					</header>
+					<div class="kds-panel-body is-flush" id="kds-pending-body">
+						<div class="kds-day">
+							<div class="kds-cards">
+								<div class="kitchen-card sk-kcard" aria-hidden="true">
+									<div class="hcard-top"><span class="sk" style="width: 8ch"></span><span class="sk sk-sm" style="width: 6ch"></span></div>
+									<span class="sk" style="width: 14ch"></span>
+									<div class="sk-lines"><span class="sk sk-sm" style="width: 18ch"></span><span class="sk sk-sm" style="width: 13ch"></span></div>
+									<div class="sk-actions"><span class="sk sk-pill"></span></div>
+								</div>
+								<div class="kitchen-card sk-kcard" aria-hidden="true">
+									<div class="hcard-top"><span class="sk" style="width: 8ch"></span><span class="sk sk-sm" style="width: 6ch"></span></div>
+									<span class="sk" style="width: 14ch"></span>
+									<div class="sk-lines"><span class="sk sk-sm" style="width: 18ch"></span><span class="sk sk-sm" style="width: 13ch"></span></div>
+									<div class="sk-actions"><span class="sk sk-pill"></span></div>
+								</div>
+							</div>
 						</div>
 					</div>
 				</section>
@@ -3097,23 +3104,29 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		border-color: var(--text-secondary);
 	}
 
-	/* === Live Kitchen: lanes === */
-	.kds-lane {
+	/* === Live Kitchen: panels ===
+	   Each lane is a card: a header bar (title, count, note) over a body that holds the orders. */
+	.kds-panel {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
 		min-width: 0;
+		overflow: hidden;
 	}
-
-	.kds-lane-head {
+	.kds-panel-head {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		flex-wrap: wrap;
+		gap: 6px 10px;
+		padding: 16px 22px;
+		border-bottom: 1px solid var(--border-color);
 	}
+	.kds-panel-body { padding: 20px 22px; }
+	/* Pending holds full-bleed rows and day sections that bring their own padding */
+	.kds-panel-body.is-flush { padding: 0; }
 
 	.kds-lane-title {
 		margin: 0;
-		font-size: 1.15rem;
+		font-size: 1.05rem;
 		font-weight: 700;
 		letter-spacing: -0.01em;
 		color: var(--text-primary);
@@ -3131,21 +3144,13 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* Orders being cooked get their own tinted tray, so they never blend into the queue */
-	.kds-lane-preparing {
-		padding: 20px;
-		background: color-mix(in srgb, var(--status-preparing) 5%, var(--bg-card));
-		border: 1px solid color-mix(in srgb, var(--status-preparing) 28%, transparent);
-		border-radius: var(--radius-lg);
+	/* Preparing: a tinted header marks the orders being cooked; the count turns solid once there are any */
+	.kds-lane-preparing .kds-panel-head {
+		background: color-mix(in srgb, var(--status-preparing) 6%, transparent);
 	}
-	.kds-lane-preparing .kds-col-count {
+	.kds-lane-preparing:has(.kitchen-card:not(.sk-kcard)) .kds-col-count {
 		background: var(--status-preparing);
 		color: #fff;
-	}
-	/* The tray hugs its cards instead of stretching across the page */
-	.kds-lane-preparing {
-		align-self: flex-start;
-		max-width: 100%;
 	}
 	.kds-lane-preparing .kds-cards {
 		display: flex;
@@ -3155,26 +3160,22 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		width: 340px;
 		max-width: 100%;
 	}
-	/* Nothing cooking: no tray at all, just the heading line with its note, like "Pending" */
-	.kds-lane-preparing.is-empty {
-		padding: 0;
-		background: none;
-		border: none;
-	}
-	.kds-lane-preparing.is-empty .kds-col-count {
-		background: rgba(var(--hairline-rgb), 0.07);
-		color: var(--text-secondary);
-	}
 
-	.kds-lane-head { flex-wrap: wrap; }
 	.kds-head-note {
-		margin: 0 0 0 6px;
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--text-muted);
+	}
+	.kds-head-note::before { content: '·'; margin-right: 8px; }
+	.kds-empty-note {
+		margin: 0;
 		font-size: 0.85rem;
 		line-height: 1.5;
 		color: var(--text-muted);
 	}
-	.kds-head-note strong { color: var(--text-secondary); font-weight: 600; }
-	.kds-head-note[hidden], .kds-cards[hidden] { display: none; }
+	.kds-panel-body.is-flush > .kds-empty-note { padding: 20px 22px; }
+	.kds-empty-note strong { color: var(--text-secondary); font-weight: 600; }
+	.kds-head-note[hidden], .kds-empty-note[hidden], .kds-cards[hidden] { display: none; }
 
 	.kds-cards {
 		display: grid;
@@ -3183,21 +3184,23 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		align-items: start;
 	}
 
-	/* One group per delivery day */
-	.kds-day + .kds-day { margin-top: 28px; }
+	/* One section per delivery day inside the Pending panel */
+	.kds-day { padding: 18px 22px 22px; }
+	.kds-day + .kds-day { border-top: 1px solid var(--border-color); }
 	.kds-day-head {
 		display: flex;
 		align-items: baseline;
 		flex-wrap: wrap;
 		gap: 4px 10px;
-		margin: 0 0 12px;
-		padding-bottom: 8px;
-		border-bottom: 1px solid var(--border-color);
+		margin: 0 0 14px;
 	}
 	.kds-day-title { font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
 	.kds-day.is-today .kds-day-title { color: var(--accent-primary); }
 	.kds-day-sub { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
 	.kds-day-count { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+	/* The "Later" section's rows run edge to edge like the list on its own */
+	.kds-day:has(> .kds-later) { padding: 18px 0 0; }
+	.kds-day:has(> .kds-later) .kds-day-head { margin: 0 22px 8px; }
 
 	/* "Later": one compact row per order, so far-off days don't each take a screen of cards */
 	#view-live-kitchen { container: kitchen / inline-size; }
@@ -3205,18 +3208,13 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		background: var(--bg-card);
-		border: 1px solid var(--border-color);
-		border-radius: var(--radius);
-		box-shadow: var(--card-shadow);
-		overflow: hidden;
 	}
 	.kds-row {
 		display: grid;
 		grid-template-columns: 9.5rem minmax(0, 1fr) auto auto;
 		align-items: center;
 		gap: 16px;
-		padding: 12px 16px;
+		padding: 12px 22px;
 		border-top: 1px solid var(--border-color);
 		transition: opacity 0.15s;
 	}
@@ -3860,7 +3858,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 	/* Grid/flex children default to min-width:auto, which lets wide content
 	   (tables, charts, long IDs) push the whole page sideways. */
-	.kds-lane,
+	.kds-panel,
 	.kds-cards,
 	.cal-layout,
 	.cal-panel,
@@ -3887,7 +3885,11 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		#cal-day-orders { padding: 12px; }
 
 		.kitchen-card { padding: 16px; }
-		.kds-lane-preparing { padding: 16px; }
+		.kds-panel-head { padding: 14px 16px; }
+		.kds-panel-body { padding: 16px; }
+		.kds-day { padding: 16px 16px 18px; }
+		.kds-day:has(> .kds-later) .kds-day-head { margin: 0 16px 8px; }
+		.kds-row { padding: 12px 16px; }
 
 		/* Eight columns will never fit a phone: hide the table and show the
 		   card list that renderHistoryView() renders alongside it. */
@@ -8714,13 +8716,12 @@ ${paymentInfo.gcash.num}`;
 		const preparingBody = document.getElementById('kds-preparing-body');
 		const pendingBody = document.getElementById('kds-pending-body');
 		const preparingEmpty = document.getElementById('kds-preparing-empty');
-		const pendingEmpty = document.getElementById('kds-pending-empty');
-		if (!preparingBody || !pendingBody || !preparingEmpty || !pendingEmpty) return;
+		const pendingNote = document.getElementById('kds-pending-note');
+		if (!preparingBody || !pendingBody || !preparingEmpty || !pendingNote) return;
 
 		preparingBody.innerHTML = preparingOrders.map(o => renderKitchenCard(o, now, true)).join('');
 		preparingBody.hidden = preparingOrders.length === 0;
 		preparingEmpty.hidden = preparingOrders.length > 0;
-		document.querySelector('.kds-lane-preparing')?.classList.toggle('is-empty', preparingOrders.length === 0);
 
 		// Pending. Past due, today and tomorrow get full cards, grouped by day;
 		// everything after that is a compact list, since nobody cooks it yet.
@@ -8758,13 +8759,13 @@ ${paymentInfo.gcash.num}`;
 				lastDay = day;
 				return row;
 			}).join('');
-			html += daySection('Later', '', later.length, `<ol class="kds-later">${rows}</ol>`, false);
+			const list = `<ol class="kds-later">${rows}</ol>`;
+			// A "Later" heading only helps when it separates the list from today/tomorrow cards
+			html += keys.length ? daySection('Later', '', later.length, list, false) : list;
 		}
-		pendingBody.innerHTML = html;
-		// Empty states are a short note beside the heading, never a box of their own
-		pendingEmpty.textContent = !pendingOrders.length ? 'No pending orders. New ones show up here on their own.'
-			: !keys.length ? 'Nothing due today or tomorrow.' : '';
-		pendingEmpty.hidden = !pendingEmpty.textContent;
+		pendingBody.innerHTML = html || '<p class="kds-empty-note">No pending orders. New ones show up here on their own.</p>';
+		pendingNote.textContent = pendingOrders.length && !keys.length ? 'Nothing due today or tomorrow' : '';
+		pendingNote.hidden = !pendingNote.textContent;
 
 		setupKitchenActions();
 	}
