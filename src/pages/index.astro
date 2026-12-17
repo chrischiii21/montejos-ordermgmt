@@ -3197,6 +3197,71 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.kds-day-sub { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
 	.kds-day-count { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
 
+	/* "Later": one compact row per order, so far-off days don't each take a screen of cards */
+	#view-live-kitchen { container: kitchen / inline-size; }
+	.kds-soon-none { margin: 0 0 4px; font-size: 0.85rem; color: var(--text-muted); }
+	.kds-later {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		background: var(--bg-card);
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius);
+		box-shadow: var(--card-shadow);
+		overflow: hidden;
+	}
+	.kds-row {
+		display: grid;
+		grid-template-columns: 9.5rem minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: 16px;
+		padding: 12px 16px;
+		border-top: 1px solid var(--border-color);
+		transition: opacity 0.15s;
+	}
+	.kds-row:first-child { border-top: none; }
+	/* A new delivery day starts with a firmer line; repeated dates fade so the eye finds each day */
+	.kds-row:not(.is-same-day):not(:first-child) { border-top-color: rgba(var(--hairline-rgb), 0.16); }
+	.kds-row.is-same-day .kds-row-date { color: var(--text-muted); font-weight: 500; }
+	.kds-row.is-saving { opacity: 0.55; pointer-events: none; }
+	.kds-row-when { display: flex; flex-direction: column; gap: 1px; }
+	.kds-row-date { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); }
+	.kds-row-time { font-size: 0.78rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+	.kds-row-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+	.kds-row-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+	.kds-row-name { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.kds-row-who .kcard-mode { flex-shrink: 0; }
+	.kds-row-items { font-size: 0.8rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.kds-row-countdown { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+	.kds-row-actions { display: flex; align-items: center; gap: 8px; }
+	.kds-row-start {
+		min-height: 36px;
+		padding: 6px 16px;
+		border-radius: var(--radius-pill);
+		border: 1px solid color-mix(in srgb, var(--status-preparing) 45%, transparent);
+		background: transparent;
+		color: var(--status-preparing);
+		font-family: inherit;
+		font-size: 0.8rem;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background 0.15s, color 0.15s;
+	}
+	.kds-row-start:hover { background: var(--status-preparing); color: #fff; }
+	.kds-row-start:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	@container kitchen (max-width: 600px) {
+		.kds-row {
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas: "when actions" "main main";
+			row-gap: 8px;
+		}
+		.kds-row-when { grid-area: when; flex-direction: row; align-items: baseline; gap: 8px; }
+		.kds-row-main { grid-area: main; }
+		.kds-row-actions { grid-area: actions; }
+		.kds-row-countdown { display: none; }
+		.kds-row-items { white-space: normal; }
+	}
+
 	/* === Live Kitchen: order cards ===
 	   Read from across the kitchen: the ready-by time is the largest thing on the card. */
 	.kitchen-card {
@@ -8651,10 +8716,13 @@ ${paymentInfo.gcash.num}`;
 		preparingEmpty.hidden = preparingOrders.length > 0;
 		document.querySelector('.kds-lane-preparing')?.classList.toggle('is-empty', preparingOrders.length === 0);
 
-		// Pending, one group per delivery day
+		// Pending. Past due, today and tomorrow get full cards, grouped by day;
+		// everything after that is a compact list, since nobody cooks it yet.
 		const groups = new Map<string, Order[]>();
+		const later: Order[] = [];
 		pendingOrders.forEach(o => {
 			const key = (o.deliveryDateTime || '').slice(0, 10);
+			if (key > tomorrowKey) { later.push(o); return; }
 			const k = key < todayKey ? 'overdue' : key;
 			if (!groups.has(k)) groups.set(k, []);
 			groups.get(k)!.push(o);
@@ -8662,21 +8730,34 @@ ${paymentInfo.gcash.num}`;
 		const dayTitle = (key: string) => {
 			if (key === 'overdue') return { title: 'Past due', sub: 'Delivery time has passed' };
 			const [y, m, d] = key.split('-').map(Number);
-			const date = new Date(y, m - 1, d);
-			const full = date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-			if (key === todayKey) return { title: 'Today', sub: full };
-			if (key === tomorrowKey) return { title: 'Tomorrow', sub: full };
-			return { title: date.toLocaleDateString('en-US', { weekday: 'long' }), sub: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y !== now.getFullYear() ? { year: 'numeric' } : {}) }) };
+			const full = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+			return { title: key === todayKey ? 'Today' : 'Tomorrow', sub: full };
 		};
-		const keys = [...groups.keys()].sort((a, b) => a === 'overdue' ? -1 : b === 'overdue' ? 1 : a.localeCompare(b));
-		pendingBody.innerHTML = keys.map(key => {
+		const daySection = (title: string, sub: string, count: number, body: string, urgent: boolean) =>
+			`<section class="kds-day${urgent ? ' is-today' : ''}">
+				<h3 class="kds-day-head"><span class="kds-day-title">${title}</span>${sub ? `<span class="kds-day-sub">${sub}</span>` : ''}<span class="kds-day-count">${count} order${count === 1 ? '' : 's'}</span></h3>
+				${body}
+			</section>`;
+		const keys = ['overdue', todayKey, tomorrowKey].filter(k => groups.has(k));
+		let html = keys.map(key => {
 			const list = groups.get(key)!;
 			const t = dayTitle(key);
-			return `<section class="kds-day${key === todayKey || key === 'overdue' ? ' is-today' : ''}">
-				<h3 class="kds-day-head"><span class="kds-day-title">${t.title}</span><span class="kds-day-sub">${t.sub}</span><span class="kds-day-count">${list.length} order${list.length === 1 ? '' : 's'}</span></h3>
-				<div class="kds-cards">${list.map(o => renderKitchenCard(o, now, false)).join('')}</div>
-			</section>`;
+			return daySection(t.title, t.sub, list.length, `<div class="kds-cards">${list.map(o => renderKitchenCard(o, now, false)).join('')}</div>`, key !== tomorrowKey);
 		}).join('');
+		if (!keys.length && later.length) {
+			html += '<p class="kds-soon-none">Nothing due today or tomorrow.</p>';
+		}
+		if (later.length) {
+			let lastDay = '';
+			const rows = later.map(o => {
+				const day = (o.deliveryDateTime || '').slice(0, 10);
+				const row = renderKitchenRow(o, now, day === lastDay);
+				lastDay = day;
+				return row;
+			}).join('');
+			html += daySection('Later', '', later.length, `<ol class="kds-later">${rows}</ol>`, false);
+		}
+		pendingBody.innerHTML = html;
 		pendingEmpty.hidden = pendingOrders.length > 0;
 
 		setupKitchenActions();
@@ -8701,13 +8782,38 @@ ${paymentInfo.gcash.num}`;
 			}
 			const next = action === 'prepare' ? 'Preparing' : action === 'complete' ? 'Completed' : action === 'cancel' ? 'Cancelled' : null;
 			if (!next) return;
-			const card = btn.closest('.kitchen-card');
+			const card = btn.closest('.kitchen-card, .kds-row');
 			card?.querySelectorAll('button').forEach(b => (b as HTMLButtonElement).disabled = true);
 			card?.classList.add('is-saving');
 			await updateOrderStatus(id, next);
 			renderKitchenView(); // redraws from the saved status (or restores the card if saving failed)
 		});
 		document.getElementById('kitchen-refresh-btn')?.addEventListener('click', () => refreshKitchen());
+	}
+
+	// One line per order for the "Later" list: when, who, what, and a way to start early
+	function renderKitchenRow(o: Order, now: Date, sameDayAsPrevious: boolean): string {
+		const when = orderWhen(o);
+		const num = o.id.replace('ORD-', '');
+		const date = when ? when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'No date';
+		const items = o.items.map(it => `${it.quantity}× ${it.name}`).join(', ') || 'No items yet';
+		return `<li class="kds-row${sameDayAsPrevious ? ' is-same-day' : ''}">
+			<div class="kds-row-when">
+				<span class="kds-row-date">${escapeHtml(date)}</span>
+				<span class="kds-row-time">${when ? escapeHtml(kitchenTime(when)) : ''}</span>
+			</div>
+			<div class="kds-row-main">
+				<div class="kds-row-who"><span class="kds-row-name">${escapeHtml(o.customer)}</span>${o.fulfillmentType ? `<span class="kcard-mode">${escapeHtml(o.fulfillmentType)}</span>` : ''}</div>
+				<span class="kds-row-items" title="${escAttr(items)}">${escapeHtml(items)}</span>
+			</div>
+			<span class="kds-row-countdown">${when ? kitchenCountdown(when, now) : ''}</span>
+			<div class="kds-row-actions">
+				<button type="button" class="kcard-btn-details" data-id="${escAttr(o.id)}" data-action="details" title="View order details" aria-label="View details for order ${escAttr(num)}">
+					<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"/><circle cx="12" cy="12" r="3"/></svg>
+				</button>
+				<button type="button" class="kds-row-start" data-id="${escAttr(o.id)}" data-action="prepare" aria-label="Start preparing order ${escAttr(num)}">Start</button>
+			</div>
+		</li>`;
 	}
 
 	function renderKitchenCard(o: Order, now: Date, showDay: boolean): string {
