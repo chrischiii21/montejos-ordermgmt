@@ -2509,10 +2509,22 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		}
 	}
 
-	function initializeWizard() {
-		if (!currentOrder || !portalWizard) return;
+	/**
+	 * Show the form once we know which step to open (setupDraft), so a refresh doesn't flash step 1
+	 * first. Capped so a slow connection never leaves the customer staring at the loader.
+	 */
+	let wizardShown = false;
+	function revealWizard() {
+		if (wizardShown || !portalWizard) return;
+		wizardShown = true;
 		hidePortalLoading();
 		portalWizard.style.display = 'block';
+	}
+
+	function initializeWizard() {
+		if (!currentOrder || !portalWizard) return;
+		serverDraftPromise = fetchServerDraft(); // at the same time as the area list
+		setTimeout(revealWizard, 4000);
 
 		// Step 1: Render Items & Inclusions
 		// Bilao packages without a dessert yet get a required "Choose your dessert" picker.
@@ -2934,25 +2946,34 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		}
 	}
 
-	async function setupDraft() {
-		if (!currentOrder) return;
+	let serverDraftPromise: Promise<any> | null = null;
+	async function fetchServerDraft(): Promise<any> {
+		if (!currentOrder) return null;
 		const t = new URLSearchParams(window.location.search).get('t');
+		try {
+			const res = await fetch(`/api/order-draft?id=${encodeURIComponent(currentOrder.id)}&t=${encodeURIComponent(t || '')}`, { cache: 'no-store' });
+			return (await res.json()).draft ?? null;
+		} catch { return null; }
+	}
+
+	async function setupDraft() {
+		if (!currentOrder) { revealWizard(); return; }
 
 		// Newest of: this phone's copy, the server's copy.
 		let local: any = null;
 		try { local = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch { local = null; }
-		let server: any = null;
-		try {
-			const res = await fetch(`/api/order-draft?id=${encodeURIComponent(currentOrder.id)}&t=${encodeURIComponent(t || '')}`, { cache: 'no-store' });
-			server = (await res.json()).draft ?? null;
-		} catch { server = null; }
+		const server = await (serverDraftPromise ?? fetchServerDraft());
 		const pick = [local, server].filter(Boolean).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
 
-		if (pick?.fields && restoreDraft(pick.fields)) {
-			const note = document.getElementById('draft-restored-note');
-			if (note) note.hidden = false;
+		try {
+			if (pick?.fields && restoreDraft(pick.fields)) {
+				const note = document.getElementById('draft-restored-note');
+				if (note) note.hidden = false;
+			}
+			resumeStep(pick?.step);
+		} finally {
+			revealWizard(); // even if restoring failed, show the form
 		}
-		resumeStep(pick?.step);
 		draftReady = true;
 
 		// Tells the dashboard the link was opened (and keeps the server copy current).
