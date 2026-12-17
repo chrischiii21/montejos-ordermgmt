@@ -205,6 +205,15 @@
 						<span class="error-message" id="order-downpayment-error">Enter a valid amount (0 or more)</span>
 					</div>
 
+					<!-- Off for suki / orders already arranged: the customer can submit without paying (no receipt needed). -->
+					<label class="dp-required-toggle" for="order-dp-required">
+						<input type="checkbox" id="order-dp-required" checked />
+						<span>
+							<strong>Downpayment required</strong>
+							<small>Turn off for suki or orders you've already arranged. The customer can submit without paying or attaching a receipt.</small>
+						</span>
+					</label>
+
 					<div class="summary-box">
 						<div class="summary-row">
 							<span>TOTAL</span>
@@ -362,6 +371,14 @@
 </div>
 
 <style>
+	.dp-required-toggle {
+		display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none;
+		padding: 10px 12px; margin-bottom: 14px; border-radius: var(--radius);
+		border: 1px solid var(--border-color); background: rgba(var(--tint-rgb), 0.02);
+	}
+	.dp-required-toggle input { width: 18px; height: 18px; margin: 2px 0 0; flex-shrink: 0; cursor: pointer; accent-color: var(--accent-primary); }
+	.dp-required-toggle span { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; color: var(--text-primary); }
+	.dp-required-toggle small { font-size: 0.75rem; color: var(--text-secondary); line-height: 1.35; }
 	.form-draft-banner {
 		display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
 		margin: 0 24px 12px;

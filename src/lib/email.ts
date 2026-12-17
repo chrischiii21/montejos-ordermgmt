@@ -96,7 +96,7 @@ export async function sendOrderEmail(db: SupabaseClient, orderOrId: any, kind: E
 		return 'failed';
 	}
 
-	const content = buildEmail(receiptOrderFromRow(row), kind);
+	const content = buildEmail(receiptOrderFromRow(row), kind, row.downpayment_required !== false);
 	const result = await sendEmail({ to, ...content, idempotencyKey: `${row.id}-${kind}` });
 	if (!result.ok) {
 		await db.from('order_notifications').delete().match({ order_id: row.id, channel: 'email', kind });
@@ -129,7 +129,8 @@ const esc = (v: unknown) => String(v ?? '')
 const peso = (n: number) => `₱${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const firstName = (name: string) => (name || '').trim().split(/\s+/)[0] || 'there';
 
-function buildEmail(o: ReceiptOrder, kind: EmailKind): { subject: string; html: string; text: string } {
+// dpRequired false = the shop turned the downpayment off for this order (suki / arranged).
+function buildEmail(o: ReceiptOrder, kind: EmailKind, dpRequired = true): { subject: string; html: string; text: string } {
 	const no = o.id.replace('ORD-', '');
 	const method = o.fulfillmentType || 'Delivery';
 	const when = formatReceiptDateTime(o.deliveryDateTime);
@@ -142,7 +143,9 @@ function buildEmail(o: ReceiptOrder, kind: EmailKind): { subject: string; html: 
 		confirmation: {
 			subject: `Order #${no} confirmed – ${method} on ${when}`,
 			heading: 'Your order is confirmed!',
-			intro: `${hi} thank you for ordering from Montejo's! Here are your order details. To lock in your slot, please send your downpayment and upload the screenshot on your order page (or message it to our Facebook page).`,
+			intro: dpRequired
+				? `${hi} thank you for ordering from Montejo's! Here are your order details. Your slot is locked in once we've checked your downpayment in our account. If your payment screenshot didn't go through, you can upload it again on your order page.`
+				: `${hi} thank you for ordering from Montejo's! Here are your order details. No downpayment is needed for this order.`,
 			button: 'View / Download Receipt',
 			outro: `We'll also email you a reminder the day before your order.`
 		},
@@ -274,7 +277,7 @@ function buildEmail(o: ReceiptOrder, kind: EmailKind): { subject: string; html: 
 
 /** For previews/tests: the email for an order row, without sending. */
 export function previewEmail(row: any, kind: EmailKind) {
-	return buildEmail(receiptOrderFromRow(row), kind);
+	return buildEmail(receiptOrderFromRow(row), kind, row.downpayment_required !== false);
 }
 
 // ---------- Daily run (cron) ----------

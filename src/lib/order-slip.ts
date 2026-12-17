@@ -1,6 +1,8 @@
 // Telegram confirmation slip for an order the customer filled in on their link.
-// Sent together with their payment screenshot (src/pages/api/payment-proof.ts), not at submit,
-// so the shop gets one alert per order, when there is a payment to check.
+// Usually sent together with their payment screenshot (src/pages/api/payment-proof.ts), not at
+// submit, so the shop gets one alert per order, when there is a payment to check. Orders with the
+// downpayment turned off (suki / arranged) send it at submit instead (amountSent = null), since a
+// screenshot may never come.
 import { getInclusionsForTelegram } from './reminders.js';
 
 function escapeHtml(text: string | null | undefined): string {
@@ -24,8 +26,11 @@ export function customerNoteBlock(note: string | null | undefined): string {
 	return text ? `\n📝 <b>CUSTOMER NOTE / SPECIAL REQUEST:</b>\n<i>${escapeHtml(text)}</i>\n\n` : '';
 }
 
-/** The slip for `order` (a row with `order_items`), headed by the amount the customer says they sent. */
-export function confirmationSlip(order: any, amountSent: number): string {
+/**
+ * The slip for `order` (a row with `order_items`), headed by the amount the customer says they sent,
+ * or, with `amountSent` null, as an order that needs no downpayment.
+ */
+export function confirmationSlip(order: any, amountSent: number | null): string {
 	const itemsText = (order.order_items || []).map((it: any) => {
 		let text = `<b>${it.quantity}x ${escapeHtml(it.name)}</b>`;
 		const inclusions = getInclusionsForTelegram(it.name, it.custom_inclusions ?? it.customInclusions);
@@ -43,8 +48,16 @@ export function confirmationSlip(order: any, amountSent: number): string {
 	const feeToConfirm = method !== 'Pickup' && deliveryFee === 0;
 	const feeReason = method === 'Meetup' ? 'meetup fee, to agree by message' : 'service area not on the list';
 
-	return `💸 <b>Order ID - ${escapeHtml(String(order.id).replace('ORD-', ''))}: details submitted and payment sent.</b>\n` +
-		`Customer says they sent <b>₱${money(amountSent)}</b>. Check your GCash / Maribank, then confirm it in the dashboard.\n\n` +
+	const id = escapeHtml(String(order.id).replace('ORD-', ''));
+	const head = amountSent === null
+		? `🎉 <b>Order ID - ${id}: details submitted.</b>\nNo downpayment required for this order (turned off in the dashboard).\n\n`
+		: `💸 <b>Order ID - ${id}: details submitted and payment sent.</b>\n` +
+			`Customer says they sent <b>₱${money(amountSent)}</b>. Check your GCash / Maribank, then confirm it in the dashboard.\n\n`;
+	const payLines = amountSent === null
+		? `💳 DOWNPAYMENT: <b>Not required</b>\n⚖️ BALANCE: <b>₱${money(Math.max(0, total - num(order.downpayment)))}</b>`
+		: `💳 SENT BY CUSTOMER: <b>₱${money(amountSent)}</b> (not yet confirmed)\n⚖️ BALANCE AFTER THIS: <b>₱${money(Math.max(0, total - amountSent))}</b>`;
+
+	return head +
 		`📋 <b>C O N F I R M A T I O N   S L I P</b>\n\n` +
 		`👤 Name: <b>${escapeHtml(order.customer || '')}</b>${fb}\n` +
 		`📦 Fulfillment: <b>${escapeHtml(method)}</b>\n` +
@@ -57,6 +70,5 @@ export function confirmationSlip(order: any, amountSent: number): string {
 		`💰 Subtotal: <b>₱${money(total - deliveryFee)}</b>\n` +
 		`🛵 Delivery/Meetup Fee: <b>${feeToConfirm ? `TO BE CONFIRMED (${feeReason})` : `₱${money(deliveryFee)}`}</b>\n` +
 		`💵 TOTAL: <b>₱${money(total)}</b>${feeToConfirm ? ' + delivery fee' : ''}\n` +
-		`💳 SENT BY CUSTOMER: <b>₱${money(amountSent)}</b> (not yet confirmed)\n` +
-		`⚖️ BALANCE AFTER THIS: <b>₱${money(Math.max(0, total - amountSent))}</b>`;
+		payLines;
 }

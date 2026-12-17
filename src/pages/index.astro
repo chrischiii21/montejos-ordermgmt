@@ -1361,6 +1361,19 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		color: var(--status-completed);
 		border: 1px solid rgba(16, 185, 129, 0.35);
 	}
+	:global(.no-dp-badge) {
+		display: inline-block;
+		margin-top: 4px;
+		font-size: 0.68rem;
+		font-weight: 800;
+		padding: 2px 8px;
+		border-radius: var(--radius-pill);
+		background: rgba(var(--tint-rgb), 0.06);
+		color: var(--text-secondary);
+	}
+	:global(.dp-switch) { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; font-size: 0.82rem; color: var(--text-primary); cursor: pointer; }
+	:global(.dp-switch input) { width: 16px; height: 16px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accent-primary); cursor: pointer; }
+	:global(.dp-switch small) { display: block; color: var(--text-secondary); font-size: 0.75rem; }
 	:global(.pay-wait-badge) {
 		display: inline-block;
 		margin-top: 4px;
@@ -3429,6 +3442,7 @@ function showConfirm(message, opts = {}) {
 		paymentProofAt?: string;            // when they sent it ('' = never)
 		paymentProofFile?: boolean;         // screenshot still stored (cleaned up 30 days after the order)
 		paymentConfirmedAt?: string;        // when the shop confirmed it ('' = not yet)
+		downpaymentRequired?: boolean;      // false = suki / arranged: customer may submit without paying
 	}
 
 	/** For customer-typed text placed inside HTML (attributes or content). */
@@ -3574,6 +3588,7 @@ function showConfirm(message, opts = {}) {
 			paymentProofAt: row.payment_proof_at ?? '',
 			paymentProofFile: !!row.payment_proof_path,
 			paymentConfirmedAt: row.payment_confirmed_at ?? '',
+			downpaymentRequired: row.downpayment_required !== false,
 			items: (row.order_items ?? []).map((it: any) => ({
 				name: it.name,
 				quantity: it.quantity,
@@ -3776,17 +3791,29 @@ function showConfirm(message, opts = {}) {
 	function customerLinkFor(id: string): string {
 		return window.location.origin + '/order?id=' + id + '&t=' + getOrderSignature(id) + getSettingsParam();
 	}
+	// Added to every message copied for a customer (link, follow-up). Orders are only booked with a
+	// downpayment, and the order form asks for the payment screenshot before it can be submitted.
+	const DOWNPAYMENT_NOTE = `Note: We require a downpayment to confirm every order. We cannot book orders without a downpayment. The payment details (GCash/Maribank) are shown on the Review step of the form. Please send your downpayment there and attach the screenshot of your payment as your receipt to submit your order.`;
+
+	const NO_DOWNPAYMENT_NOTE = `Note: No downpayment is needed for this order. Just fill out the form and submit. If you'd like to pay ahead, the payment details (GCash/Maribank) are on the Review step of the form.`;
+	/** The note for this order: downpayment required (default), or turned off for suki / arranged orders. */
+	function dpNoteFor(o: Order | undefined): string {
+		return o && o.downpaymentRequired === false ? NO_DOWNPAYMENT_NOTE : DOWNPAYMENT_NOTE;
+	}
+
 	function getFollowUpMessage(o: Order, link: string): string {
 		const d = customerDrafts[o.id];
 		if (d && d.filled > 0) {
 			return `Hi! Just following up on your order with Montejo's Lechon. It looks like you started filling out the form but haven't submitted it yet. You can continue where you left off using the same link. Just tap Submit at the end so we can confirm your order.
+
+${dpNoteFor(o)}
 
 Order Link: ${link}`;
 		}
 		const what = o.items?.length ? 'check your order and fill out your delivery/contact details' : 'choose your order and fill out your delivery/contact details';
 		return `Hi! Just following up on your order with Montejo's Lechon. We haven't received your details yet. Whenever you're ready, just open the link below to ${what} so we can confirm your order.
 
-Note: The payment details and mode of payment options will be shown at the end of the form once you submit.
+${dpNoteFor(o)}
 
 Order Link: ${link}`;
 	}
@@ -4143,7 +4170,7 @@ Order Link: ${link}`;
 					<td class="amount-cell">
 						<div class="amt-total">${pesoAmt(order.total)}</div>
 						<div class="amt-sub"><span class="amt-dp">DP ${pesoAmt(order.downpayment)} · </span>${order.balance > 0 ? `<span class="is-due">Bal ${pesoAmt(order.balance)}</span>` : '<span class="is-paid">Paid</span>'}</div>
-						${paymentToCheck(order) ? '<span class="pay-check-badge">💸 Payment to check</span>' : waitingForPayment(order) ? '<span class="pay-wait-badge">Waiting for payment</span>' : (!(order.downpayment > 0) && order.total > 0 && order.status !== 'Completed' && order.status !== 'Cancelled') ? '<span class="unpaid-dp-badge">No DP yet</span>' : ''}
+						${paymentToCheck(order) ? '<span class="pay-check-badge">💸 Payment to check</span>' : waitingForPayment(order) ? '<span class="pay-wait-badge">Waiting for payment</span>' : order.downpaymentRequired === false ? '<span class="no-dp-badge">No DP needed</span>' : (!(order.downpayment > 0) && order.total > 0 && order.status !== 'Completed' && order.status !== 'Cancelled') ? '<span class="unpaid-dp-badge">No DP yet</span>' : ''}
 						${feePendingBadge(order)}
 					</td>
 					<td><span class="status-badge ${statusClass}">${order.status}</span></td>
@@ -5009,7 +5036,7 @@ Order Link: ${link}`;
 	function waitingForPayment(order: Order): boolean {
 		const submitted = !!order.deliveryDateTime && !!(order.customer || '').trim() && order.customer !== 'Pending Customer Details';
 		const created = Date.parse(order.createdAt || '');
-		return submitted && !order.paymentProofAt && !order.paymentConfirmedAt
+		return submitted && order.downpaymentRequired !== false && !order.paymentProofAt && !order.paymentConfirmedAt
 			&& (order.status === 'Pending' || order.status === 'Preparing')
 			&& Number.isFinite(created) && created >= PAYMENT_PROOF_SINCE;
 	}
@@ -5048,9 +5075,40 @@ Order Link: ${link}`;
 			</div>`;
 	}
 
+	/** "Downpayment required" switch in the order details. Off = suki / arranged (no receipt needed). */
+	function dpSwitchHtml(order: Order): string {
+		if (order.status === 'Completed' || order.status === 'Cancelled') return '';
+		return `
+			<label class="dp-switch">
+				<input type="checkbox" class="dp-required-switch" data-id="${escAttr(order.id)}" ${order.downpaymentRequired !== false ? 'checked' : ''} />
+				<span><strong>Downpayment required</strong><small>Turn off for suki or orders you've already arranged. The customer can submit without a receipt.</small></span>
+			</label>`;
+	}
+
 	function bindPaymentProofButtons() {
 		const modal = document.getElementById('details-modal-body');
 		if (!modal) return;
+
+		modal.querySelector<HTMLInputElement>('.dp-required-switch')?.addEventListener('change', async (e) => {
+			const input = e.currentTarget as HTMLInputElement;
+			const id = input.dataset.id;
+			const order = orders.find(o => o.id === id);
+			if (!id || !order) return;
+			const required = input.checked;
+			input.disabled = true;
+			try {
+				const res = await fetch('/api/update-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, orderUpdates: { downpayment_required: required } }) });
+				if (!res.ok) throw new Error(String(res.status));
+				order.downpaymentRequired = required;
+				updateDashboard();
+				renderDetailsModalContent();
+				showToast(required ? 'Downpayment required for this order.' : 'No downpayment needed for this order. Copy the link again so the message matches.');
+			} catch {
+				input.checked = !required;
+				input.disabled = false;
+				showToast('Could not change the downpayment setting.');
+			}
+		});
 
 		modal.querySelector<HTMLButtonElement>('.pp-view')?.addEventListener('click', async (e) => {
 			const id = (e.currentTarget as HTMLButtonElement).dataset.id;
@@ -5359,6 +5417,7 @@ Order Link: ${link}`;
 								${editPaymentBtnHTML}
 							</div>
 							${deliveryFeePending(order) ? `<div class="fee-pending-note">Delivery fee not set: <strong>${escapeHtml(offListArea(order.address) || 'this area')}</strong> is not on the delivery fee list, so the customer's receipt shows the balance as "To be determined". Set the fee here with Edit, and add the area in Settings → Pickup &amp; Delivery Fees so future orders get it automatically.</div>` : ''}
+							${activeEditSection === 'payment' ? '' : dpSwitchHtml(order)}
 							${activeEditSection === 'payment' ? '' : paymentProofHtml(order)}
 							${paymentHTML}
 						</div>
@@ -5840,13 +5899,13 @@ Order Link: ${link}`;
 		if (order && !(order.items?.length)) {
 			return `Hi! Here is your order link. Once you are ready, just open the link to choose your order and fill out your delivery/contact details.
 
-Note: The payment details and mode of payment options will be shown at the end of the form once you submit your order.
+${dpNoteFor(order)}
 
 Order Link: ${uniqueLink}`;
 		}
 		return `Hi! Here is the link to complete your order details. Please open the link to verify your order and fill out your delivery/contact details. If you wish to add more items apart from your current order, you can also add them through this link.
 
-Note: The payment details and mode of payment options will be shown at the end of the form once you submit your details.
+${dpNoteFor(order)}
 
 Order Link: ${uniqueLink}`;
 	}
@@ -5883,7 +5942,9 @@ TOTAL: ₱${order.total.toLocaleString('en-US', { minimumFractionDigits: 2, maxi
 DOWNPAYMENT: ₱${order.downpayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
 BALANCE: ₱${order.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${order.status === 'Completed' ? ' (Settled)' : ''}
 
-Note: To confirm your order, we are requesting 50% downpayment of the total bill, then the rest will be paid upon pickup/delivery of orders.
+${order.downpaymentRequired === false
+	? 'Note: No downpayment is needed for this order. The full amount will be paid upon pickup/delivery of orders.'
+	: 'Note: We require a 50% downpayment of the total bill to confirm your order. We cannot book orders without a downpayment. Please send the screenshot of your payment as your receipt. The rest will be paid upon pickup/delivery of orders.'}
 
 M O D E   O F   P A Y M E N T S
 
@@ -6526,6 +6587,9 @@ Christy Montejo
 			calculateFormTotals(false); // Update balance without overwriting downpayment
 		});
 
+		// "Downpayment required" off (suki / arranged): downpayment goes to 0; back on: the default %.
+		document.getElementById('order-dp-required')?.addEventListener('change', () => calculateFormTotals(true));
+
 		// Form Submit
 		form?.addEventListener('submit', async (e) => {
 			e.preventDefault();
@@ -6584,7 +6648,8 @@ Christy Montejo
 				balance: balance,
 				status: initialStatus,
 				fulfillmentType: fulfillmentChooser === 'owner' ? selectedFulfillment : undefined,
-				deliveryFee: deliveryFeeVal
+				deliveryFee: deliveryFeeVal,
+				downpaymentRequired: (document.getElementById('order-dp-required') as HTMLInputElement | null)?.checked !== false
 			};
 
 			// Save via serverless function to avoid exposing service role and to satisfy RLS
@@ -6608,7 +6673,8 @@ Christy Montejo
 							total: newOrder.total,
 							downpayment: newOrder.downpayment,
 							balance: newOrder.balance,
-							deliveryFee: newOrder.deliveryFee ?? 0
+							deliveryFee: newOrder.deliveryFee ?? 0,
+							downpaymentRequired: newOrder.downpaymentRequired
 						},
 						items: newOrder.items,
 						isOwnerFill: !isCustomerFill
@@ -6981,7 +7047,8 @@ Christy Montejo
 		
 		if (autoSetDownpayment) {
 			const s = loadSettings();
-			const factor = (s.dpPct !== undefined ? s.dpPct : 50) / 100;
+			const dpOff = (document.getElementById('order-dp-required') as HTMLInputElement | null)?.checked === false;
+			const factor = dpOff ? 0 : (s.dpPct !== undefined ? s.dpPct : 50) / 100;
 			orderDownpayment.value = (total * factor).toFixed(2);
 		}
 

@@ -37,6 +37,28 @@ async function shrinkImage(file: File): Promise<Blob> {
 	return file;
 }
 
+/** Shrinks the screenshot and sends it with the amount. Used by the Review step's Submit and by the card below. */
+export async function sendPaymentProof(opts: { orderId: string; t: string; amount: number; file: File }):
+	Promise<{ ok: true; payment: PaymentState } | { ok: false; error: string }> {
+	if (!opts.file.type.startsWith('image/')) return { ok: false, error: 'Please choose a picture (screenshot) of your payment.' };
+	try {
+		const picture = await shrinkImage(opts.file);
+		if (picture.size > MAX_BYTES) return { ok: false, error: 'The picture is too large. Please send a screenshot under 4 MB.' };
+		const body = new FormData();
+		body.append('id', opts.orderId);
+		body.append('t', opts.t);
+		body.append('amount', String(opts.amount));
+		body.append('file', picture, picture === opts.file ? opts.file.name : 'payment.jpg');
+		const res = await fetch('/api/payment-proof', { method: 'POST', body });
+		const result = await res.json().catch(() => ({}));
+		if (!res.ok) return { ok: false, error: result.error || 'Could not send your screenshot. Please try again.' };
+		const amount = Number(result.payment?.amount);
+		return { ok: true, payment: { amount: Number.isFinite(amount) ? amount : opts.amount, at: result.payment?.at ?? new Date().toISOString(), confirmedAt: null } };
+	} catch {
+		return { ok: false, error: 'Could not send your screenshot. Please check your internet connection and try again.' };
+	}
+}
+
 /**
  * Renders the card into `root`. `suggested` pre-fills the amount (the requested downpayment).
  * Safe to call again: it re-renders from scratch.
@@ -117,25 +139,11 @@ export function mountPaymentProof(root: HTMLElement, opts: { orderId: string; t:
 
 			submit.disabled = true;
 			say('Sending…');
-			try {
-				const picture = await shrinkImage(file);
-				if (picture.size > MAX_BYTES) { say('The picture is too large. Please send a screenshot under 4 MB.', true); return; }
-				const body = new FormData();
-				body.append('id', opts.orderId);
-				body.append('t', opts.t);
-				body.append('amount', String(value));
-				body.append('file', picture, picture === file ? file.name : 'payment.jpg');
-				const res = await fetch('/api/payment-proof', { method: 'POST', body });
-				const result = await res.json().catch(() => ({}));
-				if (!res.ok) { say(result.error || 'Could not send your screenshot. Please try again.', true); return; }
-				state = { amount: toNum(result.payment?.amount) ?? value, at: result.payment?.at ?? new Date().toISOString(), confirmedAt: null };
-				if (preview.src) URL.revokeObjectURL(preview.src);
-				render();
-			} catch {
-				say('Could not send your screenshot. Please check your internet connection and try again.', true);
-			} finally {
-				if (submit.isConnected) submit.disabled = false;
-			}
+			const result = await sendPaymentProof({ orderId: opts.orderId, t: opts.t, amount: value, file });
+			if (!result.ok) { say(result.error, true); submit.disabled = false; return; }
+			state = result.payment;
+			if (preview.src) URL.revokeObjectURL(preview.src);
+			render();
 		});
 	};
 

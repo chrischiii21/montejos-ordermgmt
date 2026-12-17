@@ -28,9 +28,10 @@ export type Database = {
           payment_proof_amount: number | null;  // amount the customer says they sent
           payment_proof_at: string | null;      // when they uploaded it
           payment_confirmed_at: string | null;  // when the shop confirmed it (sets downpayment)
+          downpayment_required: boolean;        // false = suki / arranged: customer may submit without a screenshot
         };
-        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'created_at' | 'email' | 'customer_note' | 'payment_proof_path' | 'payment_proof_amount' | 'payment_proof_at' | 'payment_confirmed_at'> &
-          Partial<Pick<Database['public']['Tables']['orders']['Row'], 'email' | 'customer_note' | 'payment_proof_path' | 'payment_proof_amount' | 'payment_proof_at' | 'payment_confirmed_at'>>;
+        Insert: Omit<Database['public']['Tables']['orders']['Row'], 'created_at' | 'email' | 'customer_note' | 'payment_proof_path' | 'payment_proof_amount' | 'payment_proof_at' | 'payment_confirmed_at' | 'downpayment_required'> &
+          Partial<Pick<Database['public']['Tables']['orders']['Row'], 'email' | 'customer_note' | 'payment_proof_path' | 'payment_proof_amount' | 'payment_proof_at' | 'payment_confirmed_at' | 'downpayment_required'>>;
         Update: Partial<Database['public']['Tables']['orders']['Insert']>;
       };
       order_items: {

@@ -8,6 +8,8 @@ alter table public.orders add column if not exists payment_proof_path   text;   
 alter table public.orders add column if not exists payment_proof_amount numeric(10,2); -- amount the customer says they sent
 alter table public.orders add column if not exists payment_proof_at     timestamptz;   -- when they uploaded it
 alter table public.orders add column if not exists payment_confirmed_at timestamptz;   -- when the shop confirmed it
+-- Off for suki / orders already arranged: the customer may submit without a payment screenshot.
+alter table public.orders add column if not exists downpayment_required boolean not null default true;
 
 -- Private bucket: no public URLs, and storage.objects has RLS with no policies, so only the
 -- server (service-role key) can read or write it. The dashboard views a file through a

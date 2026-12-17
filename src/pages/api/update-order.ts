@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 import { sendTelegramMessage, getInclusionsForTelegram } from '../../lib/telegram';
 import { markOrdersChanged } from '../../lib/reminders.js';
-import { customerNoteBlock } from '../../lib/order-slip';
+import { customerNoteBlock, confirmationSlip } from '../../lib/order-slip';
 import { DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../../lib/menu';
 import { isDashboardSession } from '../../lib/family-link';
 import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer, scheduledStatusAllows } from '../../lib/order-access';
@@ -293,10 +293,15 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         .single();
 
       if (!fetchErr && orderData) {
-        // No Telegram here: the confirmation slip goes out with the customer's payment screenshot
-        // (src/pages/api/payment-proof.ts), so the shop gets one alert per order. The submit still
-        // counts as a change for the 2 AM daily reminder.
-        await markOrdersChanged(supabase).catch((e: unknown) => console.error('markOrdersChanged failed:', e));
+        // Usually no Telegram here: the confirmation slip goes out with the customer's payment
+        // screenshot (src/pages/api/payment-proof.ts), so the shop gets one alert per order.
+        // Orders with the downpayment turned off (suki / arranged) send it now, as a screenshot may never come.
+        if (orderData.downpayment_required === false) {
+          await sendTelegramMessage(confirmationSlip(orderData, null)); // also counts as a change for the daily reminder
+        } else {
+          // The submit still counts as a change for the 2 AM daily reminder.
+          await markOrdersChanged(supabase).catch((e: unknown) => console.error('markOrdersChanged failed:', e));
+        }
 
         // Customer's email (if they gave one): confirmation + receipt link. Never blocks the submit.
         if (orderData.email) {

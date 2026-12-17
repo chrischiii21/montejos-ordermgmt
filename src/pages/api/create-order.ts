@@ -62,6 +62,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       balance: order.balance,
       delivery_fee: order.deliveryFee ?? order.delivery_fee ?? 0,
       facebook_name: order.facebook_name ?? order.facebookName ?? null,
+      // Off for suki / orders already arranged (the customer may submit without paying). Only sent when off,
+      // so creating orders keeps working before the column exists (scripts/add-payment-proof.sql).
+      ...(order.downpaymentRequired === false ? { downpayment_required: false } : {}),
     };
 
     // The server picks the order id (next ORD-nnn). Two orders created at the same moment can pick
