@@ -387,80 +387,60 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 			<!-- LIVE KITCHEN VIEW -->
 			<div id="view-live-kitchen" class="view-container" style="display:none">
-				<!-- KDS Top Bar -->
+				<!-- Status strip: what's on, and when the board last checked the server (renderKitchenView fills it) -->
 				<div class="kds-top-bar">
 					<div class="kds-live-indicator">
-						<span class="live-pulse"></span>
-						<span class="live-label">LIVE KITCHEN</span>
+						<span class="live-pulse" aria-hidden="true"></span>
+						<span class="live-label" id="kitchen-updated">Checks for new orders every 30 seconds</span>
 					</div>
 					<div class="kds-counts">
-						<span class="kitchen-badge badge-pending" id="kitchen-pending-count">0 Pending</span>
-						<span class="kitchen-badge badge-preparing" id="kitchen-preparing-count">0 Preparing</span>
+						<span class="kitchen-badge badge-preparing" id="kitchen-preparing-count">0 preparing</span>
+						<span class="kitchen-badge badge-today" id="kitchen-today-count">0 due today</span>
+						<span class="kitchen-badge badge-pending" id="kitchen-pending-count">0 pending</span>
 					</div>
-					<button class="btn-refresh" id="kitchen-refresh-btn">
-						<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-						Refresh
+					<button type="button" class="btn-refresh" id="kitchen-refresh-btn">
+						<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+						<span>Refresh</span>
 					</button>
 				</div>
 
-				<!-- KDS Two-Column Board -->
-				<div class="kds-board">
-					<!-- PENDING Column -->
-					<div class="kds-column">
-						<div class="kds-col-header kds-col-pending">
-							<div class="kds-col-header-left">
-								<span class="kds-col-icon">⏳</span>
-								<span class="kds-col-title">PENDING</span>
-							</div>
-							<span class="kds-col-count" id="kcol-pending-count">0</span>
+				<!-- Preparing now: on top while orders are cooking; a single line when nothing is -->
+				<section class="kds-lane kds-lane-preparing" aria-labelledby="kds-preparing-title">
+					<header class="kds-lane-head">
+						<h2 class="kds-lane-title" id="kds-preparing-title">Preparing now</h2>
+						<span class="kds-col-count" id="kcol-preparing-count">0</span>
+					</header>
+					<div class="kds-cards" id="kds-preparing-body">
+						<div class="kitchen-card sk-kcard" aria-hidden="true">
+							<div class="hcard-top"><span class="sk" style="width: 8ch"></span><span class="sk sk-sm" style="width: 6ch"></span></div>
+							<span class="sk" style="width: 14ch"></span>
+							<div class="sk-lines"><span class="sk sk-sm" style="width: 18ch"></span><span class="sk sk-sm" style="width: 13ch"></span></div>
+							<div class="sk-actions"><span class="sk sk-pill"></span></div>
 						</div>
-						<div class="kds-col-body" id="kds-pending-body">
-							<!-- Skeleton cards until the orders load (renderKitchenView replaces them) -->
-							{[3, 2].map(lines => (
+					</div>
+					<p class="kds-col-empty" id="kds-preparing-empty">Nothing on the fire. Tap <strong>Start preparing</strong> on an order below to move it here.</p>
+				</section>
+
+				<!-- Pending: grouped by delivery day, soonest first -->
+				<section class="kds-lane" aria-labelledby="kds-pending-title">
+					<header class="kds-lane-head">
+						<h2 class="kds-lane-title" id="kds-pending-title">Pending</h2>
+						<span class="kds-col-count" id="kcol-pending-count">0</span>
+					</header>
+					<div id="kds-pending-body">
+						<div class="kds-cards">
+							{[3, 2, 3].map(lines => (
 								<div class="kitchen-card sk-kcard" aria-hidden="true">
-									<div class="hcard-top"><span class="sk" style="width: 4ch"></span><span class="sk sk-sm" style="width: 8ch"></span></div>
+									<div class="hcard-top"><span class="sk" style="width: 8ch"></span><span class="sk sk-sm" style="width: 6ch"></span></div>
 									<span class="sk" style="width: 14ch"></span>
 									<div class="sk-lines">{Array.from({ length: lines }, (_, i) => <span class="sk sk-sm" style={`width: ${[20, 15, 18][i]}ch`}></span>)}</div>
-									<div class="sk-actions"><span class="sk sk-pill"></span><span class="sk sk-pill"></span></div>
+									<div class="sk-actions"><span class="sk sk-pill"></span></div>
 								</div>
 							))}
 						</div>
-						<div class="kds-col-empty" id="kds-pending-empty">
-							<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"/><path d="M12 8v4l3 3"/></svg>
-							<span>No pending orders</span>
-						</div>
 					</div>
-
-					<!-- PREPARING Column -->
-					<div class="kds-column">
-						<div class="kds-col-header kds-col-preparing">
-							<div class="kds-col-header-left">
-								<span class="kds-col-icon">🔥</span>
-								<span class="kds-col-title">PREPARING</span>
-							</div>
-							<span class="kds-col-count" id="kcol-preparing-count">0</span>
-						</div>
-						<div class="kds-col-body" id="kds-preparing-body">
-							<div class="kitchen-card sk-kcard" aria-hidden="true">
-								<div class="hcard-top"><span class="sk" style="width: 4ch"></span><span class="sk sk-sm" style="width: 8ch"></span></div>
-								<span class="sk" style="width: 12ch"></span>
-								<div class="sk-lines"><span class="sk sk-sm" style="width: 18ch"></span><span class="sk sk-sm" style="width: 13ch"></span></div>
-								<div class="sk-actions"><span class="sk sk-pill"></span><span class="sk sk-pill"></span></div>
-							</div>
-						</div>
-						<div class="kds-col-empty" id="kds-preparing-empty">
-							<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"/><path d="M12 8v4l3 3"/></svg>
-							<span>No orders being prepared</span>
-						</div>
-					</div>
-				</div>
-
-				<!-- Overall empty state -->
-				<div class="kds-all-empty" id="kitchen-empty" style="display:none">
-					<div class="kds-all-empty-icon">🍽️</div>
-					<p class="kds-all-empty-title">Kitchen is clear!</p>
-					<p class="kds-all-empty-sub">No active orders right now. New orders will appear here automatically.</p>
-				</div>
+					<p class="kds-col-empty" id="kds-pending-empty">No pending orders. New ones show up here on their own.</p>
+				</section>
 			</div>
 
 			<!-- CALENDAR VIEW -->
@@ -2909,18 +2889,15 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		text-overflow: ellipsis;
 	}
 
-	/* === Live Kitchen: KDS Layout & Header === */
+	/* === Live Kitchen: status strip === */
 	.kds-top-bar {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 16px 20px;
+		padding: 14px 18px;
 		background: var(--bg-card);
 		border: 1px solid var(--border-color);
 		border-radius: var(--radius);
-		backdrop-filter: blur(8px);
-		-webkit-backdrop-filter: blur(8px);
-		margin-bottom: 24px;
 		flex-wrap: wrap;
 		gap: 12px;
 	}
@@ -2929,13 +2906,15 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		display: flex;
 		align-items: center;
 		gap: 10px;
+		min-width: 0;
 	}
 
 	.live-pulse {
 		width: 8px;
 		height: 8px;
+		flex-shrink: 0;
 		background-color: var(--status-completed);
-		border-radius: var(--radius);
+		border-radius: 50%;
 		box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-completed) 70%, transparent);
 		animation: pulse-green 2s infinite;
 	}
@@ -2956,32 +2935,40 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	}
 
 	.live-label {
-		font-size: 0.75rem;
-		font-weight: 800;
-		letter-spacing: 0.08em;
-		color: var(--text-primary);
+		font-size: 0.8rem;
+		color: var(--text-secondary);
 	}
 
 	.kds-counts {
 		display: flex;
-		gap: 10px;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 
 	.kitchen-badge {
-		padding: 6px 14px;
+		padding: 5px 12px;
 		border-radius: var(--radius-pill);
-		font-size: 0.8rem;
+		font-size: 0.78rem;
 		font-weight: 700;
+		font-variant-numeric: tabular-nums;
 	}
 	.kitchen-badge.badge-pending {
-		background: color-mix(in srgb, var(--status-pending) 15%, transparent);
+		background: color-mix(in srgb, var(--status-pending) 13%, transparent);
 		color: var(--status-pending);
-		border: 1px solid color-mix(in srgb, var(--status-pending) 30%, transparent);
 	}
 	.kitchen-badge.badge-preparing {
-		background: rgba(214, 54, 31, 0.15);
+		background: color-mix(in srgb, var(--status-preparing) 13%, transparent);
 		color: var(--status-preparing);
-		border: 1px solid rgba(214, 54, 31, 0.3);
+	}
+	.kitchen-badge.badge-today {
+		background: rgba(var(--hairline-rgb), 0.06);
+		color: var(--text-primary);
+	}
+
+	.btn-refresh.is-busy svg { animation: kds-spin 0.9s linear infinite; }
+	@keyframes kds-spin { to { transform: rotate(360deg); } }
+	@media (prefers-reduced-motion: reduce) {
+		.live-pulse, .btn-refresh.is-busy svg { animation: none; }
 	}
 
 	/* Customer link progress, next to the awaiting badge */
@@ -3110,236 +3097,262 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		border-color: var(--text-secondary);
 	}
 
-	.kds-board {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: 28px;
-		align-items: start;
-	}
-
-	@media (min-width: 768px) {
-		.kds-board {
-			grid-template-columns: 1fr 1fr;
-		}
-	}
-
-	.kds-column {
-		background: var(--bg-card);
-		border: 1px solid var(--border-color);
-		border-radius: var(--radius);
-		padding: 24px;
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-		min-height: 500px;
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
-	}
-
-	.kds-col-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding-bottom: 12px;
-		border-bottom: 1px solid rgba(var(--hairline-rgb), 0.05);
-	}
-
-	.kds-col-header-left {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.kds-col-icon {
-		font-size: 1.1rem;
-	}
-
-	.kds-col-title {
-		font-size: 0.85rem;
-		font-weight: 800;
-		letter-spacing: 0.05em;
-	}
-
-	.kds-col-pending .kds-col-title {
-		color: var(--status-pending);
-	}
-
-	.kds-col-preparing .kds-col-title {
-		color: var(--status-preparing);
-	}
-
-	.kds-col-count {
-		font-size: 0.75rem;
-		font-weight: 700;
-		padding: 2px 8px;
-		border-radius: var(--radius);
-	}
-
-	.kds-col-pending .kds-col-count {
-		background: color-mix(in srgb, var(--status-pending) 15%, transparent);
-		color: var(--status-pending);
-	}
-
-	.kds-col-preparing .kds-col-count {
-		background: rgba(214, 54, 31, 0.15);
-		color: var(--status-preparing);
-	}
-
-	.kds-col-body {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-	}
-
-	.kds-col-empty {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 12px;
-		color: var(--text-muted);
-		font-size: 0.85rem;
-		padding: 60px 20px;
-		flex-grow: 1;
-	}
-
-	.kds-col-empty svg {
-		color: var(--text-muted);
-		opacity: 0.4;
-	}
-
-	.kds-all-empty {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 12px;
-		padding: 80px 20px;
-		text-align: center;
-	}
-
-	.kds-all-empty-icon {
-		font-size: 3rem;
-		filter: drop-shadow(0 0 10px rgba(214, 54, 31, 0.2));
-	}
-
-	.kds-all-empty-title {
-		font-size: 1.25rem;
-		font-weight: 800;
-		color: var(--text-primary);
-	}
-
-	.kds-all-empty-sub {
-		font-size: 0.875rem;
-		color: var(--text-muted);
-		max-width: 360px;
-	}
-
-	/* === Live Kitchen: KDS cards === */
-	.kitchen-card {
-		background: rgba(var(--tint-rgb), 0.03);
-		border: 1px solid rgba(var(--hairline-rgb), 0.08);
-		border-left-width: 4px;
-		border-radius: var(--radius);
-		padding: 20px;
+	/* === Live Kitchen: lanes === */
+	.kds-lane {
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
-		transition: transform 0.2s, box-shadow 0.2s;
+		min-width: 0;
 	}
-	.kitchen-card:hover {
-		transform: translateY(-2px);
-		box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+
+	.kds-lane-head {
+		display: flex;
+		align-items: center;
+		gap: 10px;
 	}
-	.kitchen-card.status-pending { border-left-color: var(--status-pending); }
-	.kitchen-card.status-preparing { border-left-color: #d6361f; }
+
+	.kds-lane-title {
+		margin: 0;
+		font-size: 1.15rem;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+		color: var(--text-primary);
+	}
+
+	.kds-col-count {
+		min-width: 26px;
+		padding: 2px 9px;
+		border-radius: var(--radius-pill);
+		background: rgba(var(--hairline-rgb), 0.07);
+		color: var(--text-secondary);
+		font-size: 0.75rem;
+		font-weight: 700;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Orders being cooked get their own tinted tray, so they never blend into the queue */
+	.kds-lane-preparing {
+		padding: 20px;
+		background: color-mix(in srgb, var(--status-preparing) 5%, var(--bg-card));
+		border: 1px solid color-mix(in srgb, var(--status-preparing) 28%, transparent);
+		border-radius: var(--radius-lg);
+	}
+	.kds-lane-preparing .kds-col-count {
+		background: var(--status-preparing);
+		color: #fff;
+	}
+	/* Nothing cooking: the tray folds down to one line */
+	.kds-lane-preparing.is-empty {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		padding: 14px 20px;
+		background: var(--bg-card);
+		border-color: var(--border-color);
+	}
+	.kds-lane-preparing.is-empty .kds-lane-title { font-size: 1rem; }
+	.kds-lane-preparing.is-empty .kds-col-count {
+		background: rgba(var(--hairline-rgb), 0.07);
+		color: var(--text-secondary);
+	}
+
+	.kds-col-empty {
+		margin: 0;
+		font-size: 0.85rem;
+		line-height: 1.5;
+		color: var(--text-muted);
+	}
+	.kds-col-empty strong { color: var(--text-secondary); }
+	.kds-col-empty[hidden], .kds-cards[hidden] { display: none; }
+	#kds-pending-empty {
+		padding: 28px 20px;
+		text-align: center;
+		background: var(--bg-card);
+		border: 1px dashed rgba(var(--hairline-rgb), 0.18);
+		border-radius: var(--radius);
+	}
+
+	.kds-cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+		gap: 16px;
+		align-items: start;
+	}
+
+	/* One group per delivery day */
+	.kds-day + .kds-day { margin-top: 28px; }
+	.kds-day-head {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 4px 10px;
+		margin: 0 0 12px;
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--border-color);
+	}
+	.kds-day-title { font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
+	.kds-day.is-today .kds-day-title { color: var(--accent-primary); }
+	.kds-day-sub { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
+	.kds-day-count { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+
+	/* === Live Kitchen: order cards ===
+	   Read from across the kitchen: the ready-by time is the largest thing on the card. */
+	.kitchen-card {
+		position: relative;
+		background: var(--bg-card);
+		border: 1px solid var(--border-color);
+		border-left: 4px solid var(--status-pending);
+		border-radius: var(--radius);
+		box-shadow: var(--card-shadow);
+		padding: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		min-width: 0;
+		transition: opacity 0.15s;
+	}
+	.kitchen-card.status-preparing { border-left-color: var(--status-preparing); }
+	.kitchen-card.is-late { border-left-color: var(--status-cancelled); }
+	.kitchen-card.is-saving { opacity: 0.55; pointer-events: none; }
 
 	.kcard-header {
 		display: flex;
 		justify-content: space-between;
 		align-items: flex-start;
+		gap: 12px;
 	}
-	.kcard-id {
-		font-weight: 700;
-		font-size: 1.1rem;
-		color: var(--text-primary);
-		letter-spacing: -0.02em;
-	}
-	.kcard-timer {
-		font-size: 0.72rem;
-		color: var(--text-muted);
-		background: var(--bg-well);
-		padding: 3px 8px;
-		border-radius: var(--radius);
-	}
-	.kcard-customer {
-		font-size: 0.875rem;
-		color: var(--text-secondary);
-		display: flex;
-		align-items: center;
-		gap: 6px;
-	}
-	.kcard-items {
+	.kcard-when {
 		display: flex;
 		flex-direction: column;
-		gap: 5px;
-		padding: 10px 12px;
-		background: var(--bg-well);
-		border-radius: var(--radius);
-		border: 1px solid var(--border-color);
+		gap: 2px;
+		min-width: 0;
 	}
-	.kcard-item {
-		font-size: 0.82rem;
-		color: var(--text-secondary);
-		line-height: 1.4;
-	}
-	.kcard-item strong {
+	.kcard-time {
+		font-size: 1.35rem;
+		font-weight: 800;
+		line-height: 1.15;
+		letter-spacing: -0.02em;
 		color: var(--text-primary);
+		font-variant-numeric: tabular-nums;
+	}
+	.kcard-countdown {
+		font-size: 0.78rem;
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+	.kitchen-card.is-today .kcard-countdown { color: var(--text-secondary); }
+	.kitchen-card.is-soon .kcard-countdown { color: var(--status-pending); }
+	.kitchen-card.is-late .kcard-countdown { color: var(--status-cancelled); }
+
+	.kcard-meta {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex-shrink: 0;
+	}
+	.kcard-id {
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: var(--text-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.kcard-customer {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px 8px;
+	}
+	.kcard-name {
+		font-size: 0.95rem;
+		font-weight: 600;
+		color: var(--text-primary);
+		overflow-wrap: anywhere;
+	}
+	.kcard-mode {
+		padding: 2px 9px;
+		border-radius: var(--radius-pill);
+		background: rgba(var(--hairline-rgb), 0.06);
+		color: var(--text-secondary);
+		font-size: 0.7rem;
 		font-weight: 700;
 	}
+
+	.kcard-items {
+		list-style: none;
+		margin: 0;
+		padding: 12px 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		background: var(--bg-well);
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius);
+	}
+	.kcard-item {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 10px;
+		align-items: baseline;
+	}
+	.kcard-item-none { display: block; font-size: 0.82rem; color: var(--text-muted); }
+	.kcard-qty {
+		font-size: 0.95rem;
+		font-weight: 800;
+		color: var(--accent-primary);
+		font-variant-numeric: tabular-nums;
+	}
+	.kcard-item-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+	.kcard-item-name {
+		font-size: 0.9rem;
+		font-weight: 600;
+		line-height: 1.35;
+		color: var(--text-primary);
+		overflow-wrap: anywhere;
+	}
+	.kcard-inclusions {
+		font-size: 0.78rem;
+		line-height: 1.5;
+		color: var(--text-secondary);
+	}
+
 	.kcard-actions {
 		display: flex;
 		gap: 8px;
-		margin-top: 2px;
 	}
 	.kcard-btn {
-		flex: 1;
-		padding: 9px 8px;
+		min-height: 44px; /* comfortable for wet or gloved fingers */
+		padding: 10px 16px;
 		border-radius: var(--radius-pill);
-		font-size: 0.78rem;
+		border: 1px solid transparent;
+		font-family: inherit;
+		font-size: 0.85rem;
 		font-weight: 700;
 		cursor: pointer;
-		transition: all 0.2s;
-		text-align: center;
+		transition: filter 0.15s, background 0.15s, color 0.15s, border-color 0.15s;
 	}
-	.kcard-btn-prepare {
-		background: rgba(214, 54, 31,0.12);
-		color: var(--status-preparing);
-		border: 1px solid rgba(214, 54, 31,0.5) !important;
-	}
-	.kcard-btn-prepare:hover {
-		background: var(--status-preparing);
-		color: white;
-		border-color: var(--status-preparing) !important;
-	}
+	.kcard-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	.kcard-btn:disabled { cursor: wait; }
+	.kcard-btn-prepare,
 	.kcard-btn-complete {
-		background: color-mix(in srgb, var(--status-completed) 12%, transparent);
-		color: var(--status-completed);
-		border: 1px solid color-mix(in srgb, var(--status-completed) 50%, transparent) !important;
+		flex: 1;
+		color: #fff;
 	}
-	.kcard-btn-complete:hover {
-		background: var(--status-completed);
-		color: white;
-		border-color: var(--status-completed) !important;
-	}
+	.kcard-btn-prepare { background: var(--status-preparing); }
+	.kcard-btn-complete { background: var(--status-completed); }
+	.kcard-btn-prepare:hover,
+	.kcard-btn-complete:hover { filter: brightness(1.08); }
 	.kcard-btn-cancel {
 		background: transparent;
-		color: var(--status-cancelled);
-		border: 1px solid color-mix(in srgb, var(--status-cancelled) 40%, transparent) !important;
+		border-color: var(--border-color);
+		color: var(--text-secondary);
 	}
 	.kcard-btn-cancel:hover {
-		background: color-mix(in srgb, var(--status-cancelled) 12%, transparent);
-		border-color: var(--status-cancelled) !important;
+		color: var(--status-cancelled);
+		border-color: color-mix(in srgb, var(--status-cancelled) 45%, transparent);
+		background: color-mix(in srgb, var(--status-cancelled) 7%, transparent);
 	}
 
 	/* === Calendar: view details button === */
@@ -3776,17 +3789,14 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 	/* Grid/flex children default to min-width:auto, which lets wide content
 	   (tables, charts, long IDs) push the whole page sideways. */
-	.kds-board,
-	.kds-column,
+	.kds-lane,
+	.kds-cards,
 	.cal-layout,
 	.cal-panel,
 	.cal-day-panel {
 		min-width: 0;
 	}
 
-	/* The KDS top bar holds three groups that together exceed a phone's width */
-	.kds-top-bar { flex-wrap: wrap; gap: 12px; }
-	.kds-counts { flex-wrap: wrap; }
 
 	/* The day panel is a sidebar on desktop; on a stacked phone layout it
 	   should grow with its content instead of scrolling inside itself. */
@@ -3805,10 +3815,8 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		.cal-day-header { padding: 14px 16px; }
 		#cal-day-orders { padding: 12px; }
 
-		.kds-column { padding: 16px; min-height: 0; }
 		.kitchen-card { padding: 16px; }
-		.kcard-actions { flex-wrap: wrap; }
-		.kcard-btn { flex: 1 1 auto; }
+		.kds-lane-preparing { padding: 16px; }
 
 		/* Eight columns will never fit a phone: hide the table and show the
 		   card list that renderHistoryView() renders alongside it. */
@@ -8010,8 +8018,8 @@ ${paymentInfo.gcash.num}`;
 		const addBtn = document.getElementById('open-order-modal-btn');
 		if (addBtn) addBtn.style.display = view === 'dashboard' ? '' : 'none';
 
-		// Clear kitchen refresh if leaving that view
-		if (view !== 'live-kitchen' && kitchenRefreshInterval) {
+		// Stop the kitchen refresh (restarted below if the kitchen is the view being opened)
+		if (kitchenRefreshInterval) {
 			clearInterval(kitchenRefreshInterval);
 			kitchenRefreshInterval = null;
 		}
@@ -8022,7 +8030,8 @@ ${paymentInfo.gcash.num}`;
 		if (view === 'analytics') renderAnalyticsView();
 		if (view === 'live-kitchen') {
 			renderKitchenView();
-			kitchenRefreshInterval = setInterval(renderKitchenView, 30000);
+			// Fetch from the server so new orders and status changes show up; skipped while the tab is hidden
+			kitchenRefreshInterval = setInterval(() => { if (!document.hidden) refreshKitchen(); }, 30000);
 		}
 		if (view === 'calendar') renderCalendarView();
 		if (view === 'settings') renderSettingsView();
@@ -8571,127 +8580,177 @@ ${paymentInfo.gcash.num}`;
 	}
 
 	// ===== LIVE KITCHEN VIEW =====
-	function renderKitchenView() {
-		const active = getActiveOrders().sort((a,b) => a.date.localeCompare(b.date));
+	// Built around one question: what has to be ready next, and by when.
+	// Preparing orders sit on top; pending ones below, grouped by delivery day, soonest first.
+	let kitchenLastSync: Date | null = null;
+	let kitchenRefreshing = false;
 
-		const pendingCount = document.getElementById('kitchen-pending-count');
-		const preparingCount = document.getElementById('kitchen-preparing-count');
-		
-		const pendingOrders = active.filter(o => o.status === 'Pending');
-		const preparingOrders = active.filter(o => o.status === 'Preparing');
-
-		if (pendingCount) pendingCount.textContent = `${pendingOrders.length} Pending`;
-		if (preparingCount) preparingCount.textContent = `${preparingOrders.length} Preparing`;
-
-		const kcolPendingCount = document.getElementById('kcol-pending-count');
-		const kcolPreparingCount = document.getElementById('kcol-preparing-count');
-		if (kcolPendingCount) kcolPendingCount.textContent = pendingOrders.length.toString();
-		if (kcolPreparingCount) kcolPreparingCount.textContent = preparingOrders.length.toString();
-
-		const pendingBody = document.getElementById('kds-pending-body');
-		const preparingBody = document.getElementById('kds-preparing-body');
-		const pendingEmpty = document.getElementById('kds-pending-empty');
-		const preparingEmpty = document.getElementById('kds-preparing-empty');
-		const board = document.querySelector('.kds-board') as HTMLElement;
-		const empty = document.getElementById('kitchen-empty');
-
-		if (!pendingBody || !preparingBody || !pendingEmpty || !preparingEmpty || !board || !empty) return;
-
-		if (active.length === 0) {
-			board.style.display = 'none';
-			empty.style.display = 'flex';
-		} else {
-			board.style.display = 'grid';
-			empty.style.display = 'none';
-
-			// Render Pending Column
-			if (pendingOrders.length === 0) {
-				pendingBody.innerHTML = '';
-				pendingEmpty.style.display = 'flex';
-			} else {
-				pendingEmpty.style.display = 'none';
-				const now = new Date();
-				pendingBody.innerHTML = pendingOrders.map(o => renderKitchenCard(o, now)).join('');
-			}
-
-			// Render Preparing Column
-			if (preparingOrders.length === 0) {
-				preparingBody.innerHTML = '';
-				preparingEmpty.style.display = 'flex';
-			} else {
-				preparingEmpty.style.display = 'none';
-				const now = new Date();
-				preparingBody.innerHTML = preparingOrders.map(o => renderKitchenCard(o, now)).join('');
-			}
-
-			// Bind Action Listeners
-			const bindActions = (container: HTMLElement) => {
-				container.querySelectorAll('[data-action]').forEach(btn => {
-					btn.addEventListener('click', e => {
-						const id = (e.currentTarget as HTMLElement).getAttribute('data-id')!;
-						const action = (e.currentTarget as HTMLElement).getAttribute('data-action')!;
-						if (action === 'details') { openDetailsModal(id); return; }
-						if (action === 'prepare') updateOrderStatus(id, 'Preparing');
-						if (action === 'complete') updateOrderStatus(id, 'Completed');
-						if (action === 'cancel') updateOrderStatus(id, 'Cancelled');
-						renderKitchenView();
-						updateDashboard();
-					});
-				});
-			};
-
-			bindActions(pendingBody);
-			bindActions(preparingBody);
-		}
-
-		const refreshBtn = document.getElementById('kitchen-refresh-btn');
-		if (refreshBtn && !refreshBtn.dataset.bound) {
-			refreshBtn.dataset.bound = '1';
-			refreshBtn.addEventListener('click', async () => {
-				await loadOrders();
-				renderKitchenView();
-			});
+	// Fetch fresh orders from the server, then redraw. Runs every 30s while the view is open, and on Refresh.
+	async function refreshKitchen() {
+		if (kitchenRefreshing) return;
+		kitchenRefreshing = true;
+		const btn = document.getElementById('kitchen-refresh-btn');
+		btn?.classList.add('is-busy');
+		btn?.setAttribute('aria-busy', 'true');
+		try {
+			await loadOrders();
+			kitchenLastSync = new Date();
+			updateDashboard();
+			renderKitchenView();
+		} finally {
+			kitchenRefreshing = false;
+			btn?.classList.remove('is-busy');
+			btn?.removeAttribute('aria-busy');
 		}
 	}
 
-	function renderKitchenCard(o: Order, now: Date): string {
-		const orderDate = new Date(o.date.replace(' ', 'T'));
-		const mins = isNaN(orderDate.getTime()) ? 0 : Math.floor((now.getTime() - orderDate.getTime()) / 60000);
-		const elapsed = mins < 60 ? `${mins}m ago` : `${Math.floor(mins/60)}h ${mins%60}m ago`;
-		const itemsHTML = o.items.map(it => {
-			const customInclusionsHtml = (it.customInclusions && it.customInclusions.length > 0) ? `
-				<div class="kcard-item-inclusions" style="font-size: 0.7rem; color: var(--accent-primary); margin-top: 2px; padding-left: 8px; border-left: 1.5px solid var(--accent-primary); font-style: italic; opacity: 0.9;">
-					+ ${it.customInclusions.join(', ')}
-				</div>
-			` : '';
-			return `
-				<div style="margin-bottom: 6px;">
-					<div class="kcard-item" style="margin-bottom: 0;"><strong>${it.quantity}x</strong> ${it.name}</div>
-					${customInclusionsHtml}
-				</div>
-			`;
+	function kitchenTime(d: Date): string {
+		return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+	}
+
+	// "in 45m", "in 3h 20m", "tomorrow", "in 4 days", "1h 10m late"
+	function kitchenCountdown(when: Date, now: Date): string {
+		const mins = Math.round((when.getTime() - now.getTime()) / 60000);
+		const span = (m: number) => m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`;
+		if (mins < 0) return `${span(-mins)} late`;
+		if (mins < 60) return `in ${mins}m`;
+		const dayGap = Math.round((new Date(when.getFullYear(), when.getMonth(), when.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
+		if (dayGap === 0) return `in ${span(mins)}`;
+		if (dayGap === 1) return mins < 24 * 60 ? `in ${span(mins)}` : 'tomorrow';
+		return `in ${dayGap} days`;
+	}
+
+	function renderKitchenView() {
+		const now = new Date();
+		const todayKey = localDayKey(now);
+		const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
+		const tomorrowKey = localDayKey(tomorrow);
+		const byDelivery = (a: Order, b: Order) => (a.deliveryDateTime || '').localeCompare(b.deliveryDateTime || '');
+
+		const active = getActiveOrders().sort(byDelivery);
+		const pendingOrders = active.filter(o => o.status === 'Pending');
+		const preparingOrders = active.filter(o => o.status === 'Preparing');
+		const dueToday = active.filter(o => (o.deliveryDateTime || '').slice(0, 10) === todayKey).length;
+
+		const setText = (id: string, text: string) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+		setText('kitchen-preparing-count', `${preparingOrders.length} preparing`);
+		setText('kitchen-today-count', `${dueToday} due today`);
+		setText('kitchen-pending-count', `${pendingOrders.length} pending`);
+		setText('kcol-preparing-count', String(preparingOrders.length));
+		setText('kcol-pending-count', String(pendingOrders.length));
+		setText('kitchen-updated', kitchenLastSync ? `Updated ${kitchenTime(kitchenLastSync)} · checks every 30 seconds` : 'Checks for new orders every 30 seconds');
+
+		const preparingBody = document.getElementById('kds-preparing-body');
+		const pendingBody = document.getElementById('kds-pending-body');
+		const preparingEmpty = document.getElementById('kds-preparing-empty');
+		const pendingEmpty = document.getElementById('kds-pending-empty');
+		if (!preparingBody || !pendingBody || !preparingEmpty || !pendingEmpty) return;
+
+		preparingBody.innerHTML = preparingOrders.map(o => renderKitchenCard(o, now, true)).join('');
+		preparingBody.hidden = preparingOrders.length === 0;
+		preparingEmpty.hidden = preparingOrders.length > 0;
+		document.querySelector('.kds-lane-preparing')?.classList.toggle('is-empty', preparingOrders.length === 0);
+
+		// Pending, one group per delivery day
+		const groups = new Map<string, Order[]>();
+		pendingOrders.forEach(o => {
+			const key = (o.deliveryDateTime || '').slice(0, 10);
+			const k = key < todayKey ? 'overdue' : key;
+			if (!groups.has(k)) groups.set(k, []);
+			groups.get(k)!.push(o);
+		});
+		const dayTitle = (key: string) => {
+			if (key === 'overdue') return { title: 'Past due', sub: 'Delivery time has passed' };
+			const [y, m, d] = key.split('-').map(Number);
+			const date = new Date(y, m - 1, d);
+			const full = date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+			if (key === todayKey) return { title: 'Today', sub: full };
+			if (key === tomorrowKey) return { title: 'Tomorrow', sub: full };
+			return { title: date.toLocaleDateString('en-US', { weekday: 'long' }), sub: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(y !== now.getFullYear() ? { year: 'numeric' } : {}) }) };
+		};
+		const keys = [...groups.keys()].sort((a, b) => a === 'overdue' ? -1 : b === 'overdue' ? 1 : a.localeCompare(b));
+		pendingBody.innerHTML = keys.map(key => {
+			const list = groups.get(key)!;
+			const t = dayTitle(key);
+			return `<section class="kds-day${key === todayKey || key === 'overdue' ? ' is-today' : ''}">
+				<h3 class="kds-day-head"><span class="kds-day-title">${t.title}</span><span class="kds-day-sub">${t.sub}</span><span class="kds-day-count">${list.length} order${list.length === 1 ? '' : 's'}</span></h3>
+				<div class="kds-cards">${list.map(o => renderKitchenCard(o, now, false)).join('')}</div>
+			</section>`;
 		}).join('');
+		pendingEmpty.hidden = pendingOrders.length > 0;
+
+		setupKitchenActions();
+	}
+
+	// One delegated listener for every card button (cards are redrawn often)
+	function setupKitchenActions() {
+		const view = document.getElementById('view-live-kitchen');
+		if (!view || view.dataset.bound) return;
+		view.dataset.bound = '1';
+		view.addEventListener('click', async e => {
+			const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
+			if (!btn || btn.disabled) return;
+			const id = btn.dataset.id!;
+			const action = btn.dataset.action!;
+			if (action === 'details') { openDetailsModal(id); return; }
+			const order = orders.find(o => o.id === id);
+			if (!order) return;
+			if (action === 'cancel') {
+				const ok = await showConfirm(`It leaves the kitchen board and shows as cancelled in Order History.`, { title: `Cancel order #${id.replace('ORD-', '')} for ${order.customer}?`, confirmLabel: 'Cancel order', cancelLabel: 'Keep order', danger: true });
+				if (!ok) return;
+			}
+			const next = action === 'prepare' ? 'Preparing' : action === 'complete' ? 'Completed' : action === 'cancel' ? 'Cancelled' : null;
+			if (!next) return;
+			const card = btn.closest('.kitchen-card');
+			card?.querySelectorAll('button').forEach(b => (b as HTMLButtonElement).disabled = true);
+			card?.classList.add('is-saving');
+			await updateOrderStatus(id, next);
+			renderKitchenView(); // redraws from the saved status (or restores the card if saving failed)
+		});
+		document.getElementById('kitchen-refresh-btn')?.addEventListener('click', () => refreshKitchen());
+	}
+
+	function renderKitchenCard(o: Order, now: Date, showDay: boolean): string {
+		const when = orderWhen(o);
+		const mins = when ? (when.getTime() - now.getTime()) / 60000 : Infinity;
+		const sameDay = when ? localDayKey(when) === localDayKey(now) : false;
+		const urgency = mins < 0 ? 'is-late' : mins <= 120 ? 'is-soon' : sameDay ? 'is-today' : '';
+		const timeLabel = when
+			? `${showDay && !sameDay ? when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' : ''}${kitchenTime(when)}`
+			: 'No time set';
+		const num = o.id.replace('ORD-', '');
+		const mode = o.fulfillmentType ? `<span class="kcard-mode">${escapeHtml(o.fulfillmentType)}</span>` : '';
+		const itemsHTML = o.items.map(it => `<li class="kcard-item">
+				<span class="kcard-qty">${it.quantity}×</span>
+				<div class="kcard-item-body">
+					<span class="kcard-item-name">${escapeHtml(it.name)}</span>
+					${it.customInclusions?.length ? `<span class="kcard-inclusions">With ${escapeHtml(it.customInclusions.join(', '))}</span>` : ''}
+				</div>
+			</li>`).join('');
 		const isPending = o.status === 'Pending';
-		
-		return `<div class="kitchen-card status-${o.status.toLowerCase()}">
-			<div class="kcard-header">
-				<span class="kcard-id">#${o.id.replace('ORD-','')}</span>
-				<div style="display:flex;align-items:center;gap:8px">
-					<span class="kcard-timer">${elapsed}</span>
-					<button class="kcard-btn-details" data-id="${o.id}" data-action="details" title="View Full Details">
-						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"/><circle cx="12" cy="12" r="3"/></svg>
+		return `<article class="kitchen-card status-${o.status.toLowerCase()} ${urgency}" aria-label="Order ${num}, ready by ${escAttr(timeLabel)}">
+			<header class="kcard-header">
+				<div class="kcard-when">
+					<span class="kcard-time">${escapeHtml(timeLabel)}</span>
+					${when ? `<span class="kcard-countdown">${kitchenCountdown(when, now)}</span>` : ''}
+				</div>
+				<div class="kcard-meta">
+					<span class="kcard-id">#${escapeHtml(num)}</span>
+					<button type="button" class="kcard-btn-details" data-id="${escAttr(o.id)}" data-action="details" title="View order details" aria-label="View details for order ${escAttr(num)}">
+						<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"/><circle cx="12" cy="12" r="3"/></svg>
 					</button>
 				</div>
-			</div>
-			<div class="kcard-customer">👤 ${o.customer === 'Pending Customer Details' ? 'Customer TBD' : o.customer}</div>
-			<div class="kcard-items">${itemsHTML}</div>
-			${o.customerNote ? `<div class="cust-note-box" style="margin-top: 8px;"><span class="cust-note-label">📝 Customer's note</span><div class="cust-note-text">${escAttr(o.customerNote)}</div></div>` : ''}
+			</header>
+			<div class="kcard-customer"><span class="kcard-name">${escapeHtml(o.customer)}</span>${mode}</div>
+			<ul class="kcard-items">${itemsHTML || '<li class="kcard-item kcard-item-none">No items yet</li>'}</ul>
+			${o.customerNote ? `<div class="cust-note-box"><span class="cust-note-label">Customer's note</span><div class="cust-note-text">${escapeHtml(o.customerNote)}</div></div>` : ''}
 			<div class="kcard-actions">
-				${isPending ? `<button class="kcard-btn kcard-btn-prepare" data-id="${o.id}" data-action="prepare">▶ Prepare</button>` : ''}
-				${!isPending ? `<button class="kcard-btn kcard-btn-complete" data-id="${o.id}" data-action="complete">✓ Complete</button>` : ''}
-				<button class="kcard-btn kcard-btn-cancel" data-id="${o.id}" data-action="cancel">✕ Cancel</button>
+				${isPending
+					? `<button type="button" class="kcard-btn kcard-btn-prepare" data-id="${escAttr(o.id)}" data-action="prepare">Start preparing</button>`
+					: `<button type="button" class="kcard-btn kcard-btn-complete" data-id="${escAttr(o.id)}" data-action="complete">Mark completed</button>`}
+				<button type="button" class="kcard-btn kcard-btn-cancel" data-id="${escAttr(o.id)}" data-action="cancel" aria-label="Cancel order ${escAttr(num)}">Cancel</button>
 			</div>
-		</div>`;
+		</article>`;
 	}
 
 	// ===== SETTINGS VIEW =====
