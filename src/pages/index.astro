@@ -36,6 +36,11 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 					<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 17h6"/><path d="M9 12h6"/><path d="M9 7h4"/></svg>
 					<span>Order History</span>
 				</a>
+				<a href="#" class="nav-item" data-view="payments">
+					<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="m9 15 2 2 4-4"/></svg>
+					<span>Payments</span>
+					<span class="nav-count" id="nav-payments-count" hidden>0</span>
+				</a>
 				<a href="#" class="nav-item" data-view="analytics">
 					<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
 					<span>Analytics</span>
@@ -250,6 +255,24 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 			</div>
 
 			<!-- ANALYTICS VIEW -->
+			<!-- Payments: customers' payment screenshots to verify (src/lib/payment-proof.ts) -->
+			<div id="view-payments" class="view-container" style="display:none">
+				<section class="glass-panel pay-view-section">
+					<header class="pay-view-head">
+						<h2 class="pay-view-title">To check <span class="pay-view-count" id="pay-check-count">0</span></h2>
+						<p class="pay-view-sub">Customers sent these payment screenshots. Check your GCash / Maribank, tick both boxes, then confirm. Confirming sets the order's downpayment.</p>
+					</header>
+					<div class="pay-check-list" id="pay-check-list"></div>
+				</section>
+				<section class="glass-panel pay-view-section">
+					<header class="pay-view-head">
+						<h2 class="pay-view-title">Waiting for payment <span class="pay-view-count is-muted" id="pay-wait-count">0</span></h2>
+						<p class="pay-view-sub">Submitted their details but no screenshot yet. Telegram only alerts once a screenshot arrives, so copy a reminder for Messenger.</p>
+					</header>
+					<ul class="pay-wait-list" id="pay-wait-list"></ul>
+				</section>
+			</div>
+
 			<div id="view-analytics" class="view-container" style="display:none">
 				<div class="analytics-summary" id="analytics-summary">
 					<!-- Skeleton tiles until the orders load (renderAnalyticsView replaces every placeholder below) -->
@@ -899,6 +922,19 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	</style>
 
 		<!-- Order Details Modal -->
+		<!-- Payment screenshot viewer (openProofViewer) -->
+		<dialog class="proof-viewer" id="proof-viewer" aria-labelledby="proof-viewer-title">
+			<div class="proof-viewer-head">
+				<h3 id="proof-viewer-title">Payment screenshot</h3>
+				<button type="button" class="proof-viewer-close" id="proof-viewer-close" aria-label="Close">&times;</button>
+			</div>
+			<div class="proof-viewer-body">
+				<p class="proof-viewer-status" id="proof-viewer-status" role="status">Loading…</p>
+				<img id="proof-viewer-img" alt="Customer's payment screenshot" hidden />
+			</div>
+			<p class="proof-viewer-meta" id="proof-viewer-meta"></p>
+		</dialog>
+
 		<div class="modal-overlay" id="details-modal-overlay">
 			<div class="modal-container" style="max-width: min(1240px, 94vw); width: 94%;">
 				<div class="modal-header">
@@ -1389,7 +1425,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		background: rgba(var(--tint-rgb), 0.06);
 		color: var(--text-secondary);
 	}
-	:global(.dp-switch) { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; font-size: 0.82rem; color: var(--text-primary); cursor: pointer; }
+	:global(.dp-switch) { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(var(--hairline-rgb), 0.1); font-size: 0.82rem; color: var(--text-primary); cursor: pointer; }
 	:global(.dp-switch input) { width: 16px; height: 16px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accent-primary); cursor: pointer; }
 	:global(.dp-switch small) { display: block; color: var(--text-secondary); font-size: 0.75rem; }
 	:global(.pay-wait-badge) {
@@ -2122,6 +2158,86 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 </style>
 
 <style is:global>
+	/* ===== Payments tab, screenshot viewer, payment status (see renderPaymentsView) ===== */
+	.nav-count {
+		margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: var(--radius-pill);
+		background: var(--accent-primary); color: #fff; font-size: 0.7rem; font-weight: 800; text-align: center; line-height: 1.5;
+	}
+	.nav-count[hidden] { display: none; }
+
+	.pp-box.is-waiting { background: var(--status-pending-light); border-color: color-mix(in srgb, var(--status-pending) 35%, transparent); }
+	.pp-box.is-neutral { background: rgba(var(--tint-rgb), 0.03); border-color: rgba(var(--hairline-rgb), 0.12); }
+
+	.proof-viewer {
+		width: min(92vw, 560px); max-height: 92vh; padding: 0; border: 1px solid var(--border-color);
+		border-radius: var(--radius); background: var(--bg-primary); color: var(--text-primary);
+		box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+	}
+	.proof-viewer[open] { display: flex; flex-direction: column; }
+	.proof-viewer::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(3px); }
+	.proof-viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border-color); }
+	.proof-viewer-head h3 { margin: 0; font-size: 0.95rem; font-weight: 800; }
+	.proof-viewer-close { width: 36px; height: 36px; border: none; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+	.proof-viewer-close:hover { background: rgba(var(--tint-rgb), 0.06); color: var(--text-primary); }
+	.proof-viewer-body { flex: 1; min-height: 180px; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 12px; background: rgba(var(--tint-rgb), 0.03); }
+	.proof-viewer-body img { max-width: 100%; height: auto; border-radius: 8px; }
+	.proof-viewer-status { margin: auto; color: var(--text-secondary); font-size: 0.9rem; }
+	.proof-viewer-meta { margin: 0; padding: 10px 16px; font-size: 0.82rem; color: var(--text-secondary); border-top: 1px solid var(--border-color); }
+	.proof-viewer-meta:empty { display: none; }
+
+	#view-payments { flex-direction: column; gap: 20px; }
+	.pay-view-section { padding: 20px 22px; }
+	.pay-view-head { margin-bottom: 14px; }
+	.pay-view-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; font-weight: 800; color: var(--text-primary); }
+	.pay-view-count { min-width: 22px; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--accent-primary); color: #fff; font-size: 0.75rem; text-align: center; }
+	.pay-view-count.is-muted { background: var(--status-pending); }
+	.pay-view-sub { margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary); max-width: 72ch; }
+	.pay-check-list { display: flex; flex-direction: column; gap: 14px; }
+	.pay-card {
+		display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(230px, 290px); gap: 18px; align-items: start;
+		padding: 14px; border-radius: var(--radius); border: 1px solid var(--border-color); background: rgba(var(--tint-rgb), 0.02);
+	}
+	.pay-thumb {
+		position: relative; width: 112px; height: 150px; padding: 0; overflow: hidden; cursor: zoom-in;
+		border: 1px solid var(--border-color); border-radius: 10px; background: rgba(var(--tint-rgb), 0.05);
+		display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 0.75rem;
+	}
+	.pay-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+	.pay-thumb-hint { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); padding: 2px 9px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 0.7rem; font-weight: 700; }
+	.pay-thumb:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+	.pay-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+	.pay-who { font-weight: 700; color: var(--text-primary); }
+	.pay-fb { margin-left: 4px; font-weight: 500; color: var(--text-secondary); font-size: 0.82rem; }
+	.pay-open { padding: 0; border: none; background: none; font: inherit; font-weight: 800; color: var(--accent-primary); cursor: pointer; }
+	.pay-open:hover { text-decoration: underline; }
+	.pay-meta { font-size: 0.8rem; color: var(--text-muted); }
+	.pay-figs { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 4px; }
+	.pay-figs > div { display: flex; flex-direction: column; }
+	.pay-fig-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+	.pay-fig-value { font-weight: 800; color: var(--text-primary); }
+	.pay-fig-value.is-sent { color: var(--status-completed); font-size: 1.05rem; }
+	.pay-match { align-self: flex-start; margin-top: 2px; padding: 2px 9px; border-radius: var(--radius-pill); font-size: 0.72rem; font-weight: 800; }
+	.pay-match.is-ok { background: color-mix(in srgb, var(--status-completed) 14%, transparent); color: var(--status-completed); }
+	.pay-match.is-off { background: var(--status-pending-light); color: var(--status-pending); }
+	.pay-verify { display: flex; flex-direction: column; gap: 9px; padding-left: 18px; border-left: 1px solid var(--border-color); }
+	.pay-tick { display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; color: var(--text-primary); cursor: pointer; }
+	.pay-tick input { width: 16px; height: 16px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--status-completed); cursor: pointer; }
+	.pay-amount-label { display: flex; flex-direction: column; gap: 4px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+	.pay-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+	.pay-confirm:disabled { opacity: 0.45; cursor: not-allowed; }
+	.pay-empty { margin: 0; padding: 18px; text-align: center; color: var(--text-muted); font-size: 0.85rem; list-style: none; }
+	.pay-wait-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+	.pay-wait-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-color); }
+	.pay-wait-row:first-child { border-top: none; }
+	.pay-wait-who { font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.pay-wait-meta { font-size: 0.8rem; color: var(--text-muted); }
+	@media (max-width: 860px) {
+		.pay-card { grid-template-columns: 96px minmax(0, 1fr); }
+		.pay-thumb { width: 96px; height: 128px; }
+		.pay-verify { grid-column: 1 / -1; padding: 12px 0 0; border-left: none; border-top: 1px solid var(--border-color); }
+		.pay-wait-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+		.pay-wait-meta { grid-column: 2; grid-row: 2; }
+	}
 	/* Blocked Dates (Settings). Global: the list rows are built in JavaScript, which scoped styles cannot reach. */
 	.blocked-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; align-items: end; }
 	.blocked-reason-field { grid-column: span 2; }
@@ -3710,6 +3826,7 @@ function showConfirm(message, opts = {}) {
 		// Set default payment and downpayment details in the order form from settings
 		updateFormPaymentDetails();
 		loadPaymentInfo(); // the shop's accounts from the server (for the order form and copied slips)
+		setupProofViewer();
 
 		// Load orders from Supabase
 		await loadOrders();
@@ -3785,8 +3902,12 @@ function showConfirm(message, opts = {}) {
 		renderPrepList();
 		renderOrdersTable();
 		updateTabCounts();
+		updatePaymentsCount();
 		if (document.getElementById('view-order-history')?.style.display !== 'none') {
 			renderHistoryView();
+		}
+		if (document.getElementById('view-payments')?.style.display !== 'none') {
+			renderPaymentsView();
 		}
 		if (document.getElementById('view-calendar')?.style.display !== 'none') {
 			renderCalendarView();
@@ -5082,33 +5203,238 @@ Order Link: ${link}`;
 		return !!order.paymentProofAt && !order.paymentConfirmedAt && order.status !== 'Cancelled';
 	}
 
-	/** Payment proof block at the top of the Payment Breakdown card: the screenshot, Confirm and Not received. */
+	/**
+	 * Payment status at the top of the order's Payment card: what the customer sent and the screenshot
+	 * (opens in the viewer). Checking and confirming happen in the Payments tab.
+	 */
 	function paymentProofHtml(order: Order): string {
-		if (!order.paymentProofAt || order.paymentProofAmount == null) return '';
-		const sentAt = new Date(order.paymentProofAt).toLocaleString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 		const viewBtn = order.paymentProofFile
 			? `<button type="button" class="btn btn-secondary btn-sm pp-view" data-id="${escAttr(order.id)}">View screenshot</button>`
-			: '<span class="pp-gone">Screenshot deleted after 30 days</span>';
+			: '';
+		if (order.downpaymentRequired === false && !order.paymentProofAt) {
+			return `<div class="pp-box is-neutral"><div class="pp-line"><strong>No downpayment needed</strong> <span class="pp-when">· suki / arranged</span></div></div>`;
+		}
+		if (!order.paymentProofAt || order.paymentProofAmount == null) {
+			if (!waitingForPayment(order)) return '';
+			return `<div class="pp-box is-waiting"><div class="pp-line"><strong>Waiting for payment</strong> <span class="pp-when">· no screenshot yet</span></div></div>`;
+		}
+		const sentAt = new Date(order.paymentProofAt).toLocaleString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 		if (order.paymentConfirmedAt) {
 			const confirmedAt = new Date(order.paymentConfirmedAt).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' });
 			return `
 				<div class="pp-box is-confirmed">
-					<div class="pp-line"><strong>✓ Payment confirmed</strong> on ${escapeHtml(confirmedAt)}. Customer sent ${pesoAmt(order.paymentProofAmount)}.</div>
-					<div class="pp-actions">${viewBtn}</div>
+					<div class="pp-line"><strong>✓ Payment confirmed</strong> <span class="pp-when">· ${escapeHtml(confirmedAt)} · customer sent ${pesoAmt(order.paymentProofAmount)}</span></div>
+					${viewBtn ? `<div class="pp-actions">${viewBtn}</div>` : '<div class="pp-when">Screenshot deleted after 30 days</div>'}
 				</div>`;
 		}
 		return `
 			<div class="pp-box">
-				<div class="pp-line"><strong>💸 Customer says they sent ${pesoAmt(order.paymentProofAmount)}</strong> <span class="pp-when">· ${escapeHtml(sentAt)}</span></div>
-				<div class="pp-hint">Check your GCash / Maribank first. Confirming sets the downpayment to the amount below.</div>
+				<div class="pp-line"><strong>💸 Customer sent ${pesoAmt(order.paymentProofAmount)}</strong> <span class="pp-when">· ${escapeHtml(sentAt)} · not checked yet</span></div>
 				<div class="pp-actions">
 					${viewBtn}
-					<label class="sr-only" for="pp-amount">Amount received</label>
-					<input type="number" step="0.01" min="0" id="pp-amount" class="ds-input pp-amount" value="${order.paymentProofAmount}" />
-					<button type="button" class="btn btn-primary btn-sm pp-confirm" data-id="${escAttr(order.id)}">Confirm payment</button>
-					<button type="button" class="btn btn-secondary btn-sm pp-reject" data-id="${escAttr(order.id)}">Not received</button>
+					<button type="button" class="btn btn-primary btn-sm pp-go-verify">Verify in Payments</button>
 				</div>
 			</div>`;
+	}
+
+	// ---------- Payment screenshot viewer (a <dialog>, not a new tab) ----------
+	const proofUrlCache: Record<string, { url: string; at: number }> = {};
+	/** Short-lived signed URL for an order's screenshot (the server's lasts 5 min; reuse it for 4). */
+	async function proofUrl(id: string): Promise<string> {
+		const hit = proofUrlCache[id];
+		if (hit && Date.now() - hit.at < 4 * 60 * 1000) return hit.url;
+		const res = await fetch(`/api/payment-proof?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok || !body.url) throw new Error(body.error || 'Could not open the screenshot.');
+		proofUrlCache[id] = { url: body.url, at: Date.now() };
+		return body.url;
+	}
+	async function openProofViewer(id: string) {
+		const dlg = document.getElementById('proof-viewer') as HTMLDialogElement | null;
+		const img = document.getElementById('proof-viewer-img') as HTMLImageElement | null;
+		const status = document.getElementById('proof-viewer-status');
+		const title = document.getElementById('proof-viewer-title');
+		const meta = document.getElementById('proof-viewer-meta');
+		const order = orders.find(o => o.id === id);
+		if (!dlg || !img || !status) return;
+		if (title) title.textContent = `Order #${id.replace('ORD-', '')} · payment screenshot`;
+		if (meta) meta.textContent = order && order.paymentProofAmount != null
+			? `${order.customer} says they sent ${pesoAmt(order.paymentProofAmount)}. Downpayment asked: ${pesoAmt(order.downpayment)}.`
+			: '';
+		img.hidden = true;
+		img.removeAttribute('src');
+		status.hidden = false;
+		status.textContent = 'Loading…';
+		if (!dlg.open) dlg.showModal();
+		img.onload = () => { status.hidden = true; img.hidden = false; };
+		img.onerror = () => { status.textContent = 'Could not load the screenshot.'; };
+		try {
+			img.src = await proofUrl(id);
+		} catch (err) {
+			status.textContent = err instanceof Error ? err.message : 'Could not open the screenshot.';
+		}
+	}
+	function setupProofViewer() {
+		const dlg = document.getElementById('proof-viewer') as HTMLDialogElement | null;
+		document.getElementById('proof-viewer-close')?.addEventListener('click', () => dlg?.close());
+		dlg?.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // click on the dark backdrop
+	}
+
+	/** Re-draw the order details if that order is open, after a change made elsewhere. */
+	function refreshOpenDetails(id: string) {
+		if (currentEditingOrderId === id && document.getElementById('details-modal-overlay')?.classList.contains('active')) {
+			renderDetailsModalContent();
+		}
+	}
+
+	// ---------- Confirm / Not received ----------
+	async function confirmPayment(id: string, amount: number): Promise<boolean> {
+		const order = orders.find(o => o.id === id);
+		if (!order) return false;
+		if (!(amount > 0)) { showToast('Enter the amount you received.'); return false; }
+		const ok = await showConfirm(`Downpayment becomes ${pesoAmt(amount)} and the balance ${pesoAmt(Math.max(0, order.total - amount))}.`, { title: `Confirm payment for order #${id.replace('ORD-', '')}?`, confirmLabel: 'Confirm payment' });
+		if (!ok) return false;
+		try {
+			const res = await fetch('/api/payment-proof', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, amount }) });
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) { showToast(body.error || 'Could not confirm the payment.'); return false; }
+			order.downpayment = body.downpayment;
+			order.balance = body.balance;
+			order.paymentConfirmedAt = body.confirmedAt;
+			updateDashboard();
+			refreshOpenDetails(id);
+			showToast(`Payment for #${id.replace('ORD-', '')} confirmed!`);
+			return true;
+		} catch {
+			showToast('Could not confirm the payment.');
+			return false;
+		}
+	}
+	async function rejectPayment(id: string): Promise<boolean> {
+		const order = orders.find(o => o.id === id);
+		if (!order) return false;
+		const ok = await showConfirm('The screenshot is deleted and the customer can send a new one from their order link. Message them to let them know.', { title: `Payment not received for order #${id.replace('ORD-', '')}?`, confirmLabel: 'Not received', danger: true });
+		if (!ok) return false;
+		try {
+			const res = await fetch('/api/payment-proof', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) { showToast(body.error || 'Could not clear the payment.'); return false; }
+			order.paymentProofAmount = null;
+			order.paymentProofAt = '';
+			order.paymentProofFile = false;
+			delete proofUrlCache[id];
+			updateDashboard();
+			refreshOpenDetails(id);
+			showToast('Payment cleared. The customer can send a new screenshot.');
+			return true;
+		} catch {
+			showToast('Could not clear the payment.');
+			return false;
+		}
+	}
+
+	// ---------- Payments tab ----------
+	function updatePaymentsCount() {
+		const n = orders.filter(paymentToCheck).length;
+		const badge = document.getElementById('nav-payments-count');
+		if (badge) { badge.textContent = String(n); badge.hidden = n === 0; }
+	}
+
+	function renderPaymentsView() {
+		const toCheck = orders.filter(paymentToCheck)
+			.sort((a, b) => (a.paymentProofAt || '').localeCompare(b.paymentProofAt || ''));
+		const waiting = orders.filter(waitingForPayment)
+			.sort((a, b) => (a.deliveryDateTime || '').localeCompare(b.deliveryDateTime || ''));
+		const setText = (id: string, v: string) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+		setText('pay-check-count', String(toCheck.length));
+		setText('pay-wait-count', String(waiting.length));
+
+		const list = document.getElementById('pay-check-list');
+		if (list) {
+			list.innerHTML = toCheck.length ? toCheck.map(o => {
+				const sent = Number(o.paymentProofAmount) || 0;
+				const diff = Math.round((sent - o.downpayment) * 100) / 100;
+				const match = Math.abs(diff) < 0.01
+					? '<span class="pay-match is-ok">✓ Same as the downpayment asked</span>'
+					: `<span class="pay-match is-off">${diff < 0 ? `${pesoAmt(-diff)} less` : `${pesoAmt(diff)} more`} than asked</span>`;
+				const fb = o.facebookName ? ` <span class="pay-fb">FB: ${escapeHtml(o.facebookName)}</span>` : '';
+				const num = escapeHtml(o.id.replace('ORD-', ''));
+				return `
+					<article class="pay-card" data-id="${escAttr(o.id)}">
+						<button type="button" class="pay-thumb" aria-label="View payment screenshot for order #${num}">
+							${o.paymentProofFile ? `<img alt="" data-proof-thumb="${escAttr(o.id)}" />` : '<span>No file</span>'}
+							<span class="pay-thumb-hint">View</span>
+						</button>
+						<div class="pay-info">
+							<div class="pay-who"><button type="button" class="pay-open">#${num}</button> ${escapeHtml(o.customer)}${fb}</div>
+							<div class="pay-meta">${o.deliveryDateTime ? escapeHtml(formatDateTime12h(o.deliveryDateTime)) : ''}${o.paymentProofAt ? ` · sent ${escapeHtml(timeAgo(o.paymentProofAt))}` : ''}</div>
+							<div class="pay-figs">
+								<div><span class="pay-fig-label">Customer sent</span><span class="pay-fig-value is-sent">${pesoAmt(sent)}</span></div>
+								<div><span class="pay-fig-label">Downpayment asked</span><span class="pay-fig-value">${pesoAmt(o.downpayment)}</span></div>
+								<div><span class="pay-fig-label">Order total</span><span class="pay-fig-value">${pesoAmt(o.total)}</span></div>
+							</div>
+							${match}
+						</div>
+						<div class="pay-verify">
+							<label class="pay-tick"><input type="checkbox" class="pay-check-a" /> I see this payment in our GCash / Maribank</label>
+							<label class="pay-tick"><input type="checkbox" class="pay-check-b" /> The amount and sender match the screenshot</label>
+							<label class="pay-amount-label">Amount received
+								<input type="number" step="0.01" min="0" class="ds-input pay-amount" value="${sent}" />
+							</label>
+							<div class="pay-buttons">
+								<button type="button" class="btn btn-primary btn-sm pay-confirm" disabled>Confirm payment</button>
+								<button type="button" class="btn btn-secondary btn-sm pay-reject">Not received</button>
+							</div>
+						</div>
+					</article>`;
+			}).join('') : '<p class="pay-empty">Nothing to check. New payment screenshots show up here.</p>';
+
+			// Thumbnails need signed URLs, so they load after the list is drawn
+			list.querySelectorAll<HTMLImageElement>('img[data-proof-thumb]').forEach(img => {
+				proofUrl(img.dataset.proofThumb || '')
+					.then(url => { img.src = url; })
+					.catch(() => { img.replaceWith(Object.assign(document.createElement('span'), { textContent: 'Unavailable' })); });
+			});
+			list.querySelectorAll<HTMLElement>('.pay-card').forEach(card => {
+				const id = card.dataset.id || '';
+				const a = card.querySelector<HTMLInputElement>('.pay-check-a')!;
+				const b = card.querySelector<HTMLInputElement>('.pay-check-b')!;
+				const btn = card.querySelector<HTMLButtonElement>('.pay-confirm')!;
+				const sync = () => { btn.disabled = !(a.checked && b.checked); };
+				a.addEventListener('change', sync);
+				b.addEventListener('change', sync);
+				btn.addEventListener('click', async () => {
+					btn.disabled = true;
+					const amount = parseFloat(card.querySelector<HTMLInputElement>('.pay-amount')?.value || '');
+					if (!(await confirmPayment(id, amount))) sync();
+				});
+				card.querySelector('.pay-reject')?.addEventListener('click', () => rejectPayment(id));
+				card.querySelector('.pay-thumb')?.addEventListener('click', () => openProofViewer(id));
+				card.querySelector('.pay-open')?.addEventListener('click', () => openDetailsModal(id));
+			});
+		}
+
+		const waitList = document.getElementById('pay-wait-list');
+		if (waitList) {
+			waitList.innerHTML = waiting.length ? waiting.map(o => `
+				<li class="pay-wait-row" data-id="${escAttr(o.id)}">
+					<button type="button" class="pay-open">#${escapeHtml(o.id.replace('ORD-', ''))}</button>
+					<span class="pay-wait-who">${escapeHtml(o.customer)}</span>
+					<span class="pay-wait-meta">${o.deliveryDateTime ? escapeHtml(formatDateTimeShort(o.deliveryDateTime)) : ''} · DP ${pesoAmt(o.downpayment)}</span>
+					<button type="button" class="btn btn-secondary btn-sm pay-remind">Copy reminder</button>
+				</li>`).join('') : '<li class="pay-empty">Everyone who submitted has sent a screenshot.</li>';
+			waitList.querySelectorAll<HTMLElement>('.pay-wait-row').forEach(row => {
+				const id = row.dataset.id || '';
+				row.querySelector('.pay-open')?.addEventListener('click', () => openDetailsModal(id));
+				row.querySelector('.pay-remind')?.addEventListener('click', async () => {
+					const o = orders.find(x => x.id === id);
+					if (!o) return;
+					const msg = `Hi ${o.customer}! This is Montejo's Lechon. We haven't received your payment screenshot for order #${o.id.replace('ORD-', '')} yet. Please send your downpayment of ${pesoAmt(o.downpayment)} and attach the screenshot on your order page so we can confirm your order. We cannot book orders without a downpayment.\n\nOrder Link: ${customerLinkFor(o.id)}`;
+					try { await navigator.clipboard.writeText(msg); showToast('Reminder copied. Paste it in Messenger.'); }
+					catch { showToast('Could not copy the reminder.'); }
+				});
+			});
+		}
 	}
 
 	/** "Downpayment required" switch in the order details. Off = suki / arranged (no receipt needed). */
@@ -5146,66 +5472,13 @@ Order Link: ${link}`;
 			}
 		});
 
-		modal.querySelector<HTMLButtonElement>('.pp-view')?.addEventListener('click', async (e) => {
+		modal.querySelector<HTMLButtonElement>('.pp-view')?.addEventListener('click', (e) => {
 			const id = (e.currentTarget as HTMLButtonElement).dataset.id;
-			if (!id) return;
-			const tab = window.open('', '_blank'); // opened now, so the popup blocker allows it
-			try {
-				const res = await fetch(`/api/payment-proof?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
-				const body = await res.json().catch(() => ({}));
-				if (!res.ok || !body.url) { tab?.close(); showToast(body.error || 'Could not open the screenshot.'); return; }
-				if (tab) { tab.opener = null; tab.location.href = body.url; } else window.location.href = body.url;
-			} catch {
-				tab?.close();
-				showToast('Could not open the screenshot.');
-			}
+			if (id) openProofViewer(id);
 		});
-
-		modal.querySelector<HTMLButtonElement>('.pp-confirm')?.addEventListener('click', async (e) => {
-			const btn = e.currentTarget as HTMLButtonElement;
-			const id = btn.dataset.id;
-			const order = orders.find(o => o.id === id);
-			const amount = parseFloat((document.getElementById('pp-amount') as HTMLInputElement | null)?.value || '');
-			if (!id || !order) return;
-			if (!(amount > 0)) { showToast('Enter the amount you received.'); return; }
-			const ok = await showConfirm(`Downpayment becomes ${pesoAmt(amount)} and the balance ${pesoAmt(Math.max(0, order.total - amount))}.`, { title: `Confirm payment for order #${id.replace('ORD-', '')}?`, confirmLabel: 'Confirm payment' });
-			if (!ok) return;
-			btn.disabled = true;
-			try {
-				const res = await fetch('/api/payment-proof', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, amount }) });
-				const body = await res.json().catch(() => ({}));
-				if (!res.ok) { showToast(body.error || 'Could not confirm the payment.'); btn.disabled = false; return; }
-				order.downpayment = body.downpayment;
-				order.balance = body.balance;
-				order.paymentConfirmedAt = body.confirmedAt;
-				updateDashboard();
-				renderDetailsModalContent();
-				showToast('Payment confirmed!');
-			} catch {
-				showToast('Could not confirm the payment.');
-				btn.disabled = false;
-			}
-		});
-
-		modal.querySelector<HTMLButtonElement>('.pp-reject')?.addEventListener('click', async (e) => {
-			const id = (e.currentTarget as HTMLButtonElement).dataset.id;
-			const order = orders.find(o => o.id === id);
-			if (!id || !order) return;
-			const ok = await showConfirm('The screenshot is deleted and the customer can send a new one from their order link. Message them to let them know.', { title: `Payment not received for order #${id.replace('ORD-', '')}?`, confirmLabel: 'Not received', danger: true });
-			if (!ok) return;
-			try {
-				const res = await fetch('/api/payment-proof', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
-				const body = await res.json().catch(() => ({}));
-				if (!res.ok) { showToast(body.error || 'Could not clear the payment.'); return; }
-				order.paymentProofAmount = null;
-				order.paymentProofAt = '';
-				order.paymentProofFile = false;
-				updateDashboard();
-				renderDetailsModalContent();
-				showToast('Payment cleared. The customer can send a new screenshot.');
-			} catch {
-				showToast('Could not clear the payment.');
-			}
+		modal.querySelector<HTMLButtonElement>('.pp-go-verify')?.addEventListener('click', () => {
+			document.getElementById('close-details-modal-btn')?.click();
+			navigateTo('payments');
 		});
 	}
 
@@ -5435,9 +5708,8 @@ Order Link: ${link}`;
 		if (modalBody) {
 			modalBody.innerHTML = `
 				<div class="detail-grid" style="gap: 24px; text-align: left; align-items: start;">
-					<!-- Left Column: Items Breakdown & Payments -->
+					<!-- Left column: what was ordered and where it goes -->
 					<div class="detail-left-column" style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
-						<!-- Items breakdown card -->
 						<div class="detail-section glass-panel" style="padding: 16px; border-radius: var(--radius); background: rgba(var(--tint-rgb), 0.02); border: 1px solid rgba(var(--hairline-rgb), 0.05);">
 							<div class="detail-header-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
 								<div class="detail-section-title" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent-primary); letter-spacing: 0.05em;">Items Breakdown</div>
@@ -5445,23 +5717,7 @@ Order Link: ${link}`;
 							</div>
 							${itemsHTML}
 						</div>
-						
-						<!-- Payment breakdown card -->
-						<div class="detail-section glass-panel" style="padding: 16px; border-radius: var(--radius); background: rgba(var(--tint-rgb), 0.02); border: 1px solid rgba(var(--hairline-rgb), 0.05);">
-							<div class="detail-header-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-								<div class="detail-section-title" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent-primary); letter-spacing: 0.05em;">Payment Breakdown</div>
-								${editPaymentBtnHTML}
-							</div>
-							${deliveryFeePending(order) ? `<div class="fee-pending-note">Delivery fee not set: <strong>${escapeHtml(offListArea(order.address) || 'this area')}</strong> is not on the delivery fee list, so the customer's receipt shows the balance as "To be determined". Set the fee here with Edit, and add the area in Settings → Pickup &amp; Delivery Fees so future orders get it automatically.</div>` : ''}
-							${activeEditSection === 'payment' ? '' : dpSwitchHtml(order)}
-							${activeEditSection === 'payment' ? '' : paymentProofHtml(order)}
-							${paymentHTML}
-						</div>
-					</div>
-					
-					<!-- Right Column: Delivery Info, Status & Manage buttons -->
-					<div class="detail-right-column" style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
-						<!-- Customer & Delivery details card -->
+
 						<div class="detail-section glass-panel" style="padding: 16px; border-radius: var(--radius); background: rgba(var(--tint-rgb), 0.02); border: 1px solid rgba(var(--hairline-rgb), 0.05);">
 							<div class="detail-header-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
 								<div class="detail-section-title" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent-primary); letter-spacing: 0.05em;">Delivery & Contact Details</div>
@@ -5469,8 +5725,21 @@ Order Link: ${link}`;
 							</div>
 							${customerHTML}
 						</div>
+					</div>
 
-						<!-- Manage Order card (Moved from bottom to right column) -->
+					<!-- Right column: money (payment status, breakdown, downpayment rule) and actions -->
+					<div class="detail-right-column" style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+						<div class="detail-section glass-panel" style="padding: 16px; border-radius: var(--radius); background: rgba(var(--tint-rgb), 0.02); border: 1px solid rgba(var(--hairline-rgb), 0.05);">
+							<div class="detail-header-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+								<div class="detail-section-title" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent-primary); letter-spacing: 0.05em;">Payment</div>
+								${editPaymentBtnHTML}
+							</div>
+							${activeEditSection === 'payment' ? '' : paymentProofHtml(order)}
+							${deliveryFeePending(order) ? `<div class="fee-pending-note">Delivery fee not set: <strong>${escapeHtml(offListArea(order.address) || 'this area')}</strong> is not on the delivery fee list, so the customer's receipt shows the balance as "To be determined". Set the fee here with Edit, and add the area in Settings → Pickup &amp; Delivery Fees so future orders get it automatically.</div>` : ''}
+							${paymentHTML}
+							${activeEditSection === 'payment' ? '' : dpSwitchHtml(order)}
+						</div>
+
 						<div class="detail-section glass-panel" style="padding: 16px; border-radius: var(--radius); background: rgba(var(--tint-rgb), 0.02); border: 1px solid rgba(var(--hairline-rgb), 0.05);">
 							<div class="detail-section-title" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--accent-primary); margin-bottom: 12px; letter-spacing: 0.05em;">Manage Order</div>
 							<div class="detail-actions-buttons" style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
@@ -5480,7 +5749,7 @@ Order Link: ${link}`;
 					</div>
 				</div>
 			`;
-			
+
 			// Rebind listeners
 			bindModalActionButtons();
 			bindEditSectionListeners();
@@ -7369,6 +7638,7 @@ ${paymentInfo.gcash.num}`;
 	const VIEW_TITLES: Record<string, string> = {
 		'dashboard': 'Order Dashboard',
 		'order-history': 'Order History',
+		'payments': 'Payments to Check',
 		'analytics': 'Analytics',
 		'live-kitchen': 'Live Kitchen',
 		'calendar': 'Order Calendar',
@@ -7408,6 +7678,7 @@ ${paymentInfo.gcash.num}`;
 
 		// Render view-specific content
 		if (view === 'order-history') renderHistoryView();
+		if (view === 'payments') renderPaymentsView();
 		if (view === 'analytics') renderAnalyticsView();
 		if (view === 'live-kitchen') {
 			renderKitchenView();
@@ -7429,7 +7700,7 @@ ${paymentInfo.gcash.num}`;
 		// Listen for browser back/forward buttons (hash changes)
 		window.addEventListener('hashchange', () => {
 			const view = window.location.hash.slice(1) || 'dashboard';
-			const validViews = ['dashboard', 'order-history', 'analytics', 'live-kitchen', 'calendar', 'settings'];
+			const validViews = ['dashboard', 'order-history', 'payments', 'analytics', 'live-kitchen', 'calendar', 'settings'];
 			if (validViews.includes(view)) {
 				navigateTo(view);
 			} else {

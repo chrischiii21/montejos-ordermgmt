@@ -2,6 +2,7 @@
 // daily cleanup deletes. No network: Supabase is faked. Run: node scripts/test-payment-proof.mjs
 import assert from 'node:assert/strict';
 import { detectImageType, cleanAmount, cleanupOldProofs, RETENTION_DAYS } from '../src/lib/payment-proof.ts';
+import { slipCaption } from '../src/lib/order-slip.ts';
 
 // Image type comes from the bytes, not the file name.
 assert.equal(detectImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))?.mime, 'image/jpeg');
@@ -51,5 +52,16 @@ const result = await cleanupOldProofs(fakeDb, NOW);
 assert.deepEqual(result, { checked: 5, removed: 2 });
 assert.deepEqual(removed.sort(), ['CO/d.jpg', 'OLD/a.jpg']);
 assert.deepEqual(cleared.sort(), ['CANCELLED-OLD', 'OLD']);
+
+// Slip as the screenshot's caption: within Telegram's 1024 visible characters, shortened only when needed.
+const visible = h => h.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt);/g, '_').length;
+const base = { id: 'ORD-1', customer: 'Ana', contact: '09171234567', fulfillment_type: 'Pickup', address: '', delivery_date_time: '2026-12-20 10:00', total: 3100, delivery_fee: 0, downpayment: 1550, customer_note: '' };
+const small = slipCaption({ ...base, order_items: [{ quantity: 1, name: 'P1 Package (Bilao) [Dessert: Fruit Macaroni Salad]', custom_inclusions: [] }] }, 1550);
+assert.ok(small && visible(small) <= 1024 && small.includes('Inclusions'), 'small order: full slip with inclusions');
+const big = slipCaption({ ...base, order_items: ['Set A Lechon Package', 'Set B Lechon Package', 'Lechon Belly'].map(name => ({ quantity: 1, name, custom_inclusions: [] })) }, 1550);
+assert.ok(big && visible(big) <= 1024 && !big.includes('Inclusions'), 'big packages: inclusions dropped to fit');
+const many = slipCaption({ ...base, customer_note: 'x'.repeat(300), order_items: Array.from({ length: 30 }, (_, i) => ({ quantity: 1, name: `Tray ${i}`, custom_inclusions: [] })) }, 1550);
+assert.ok(many && visible(many) <= 1024 && /and \d+ more items/.test(many), 'many items: list shortened');
+assert.ok(many.includes('SENT BY CUSTOMER'), 'amounts always kept');
 
 console.log('payment proof checks passed');

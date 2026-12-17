@@ -29,16 +29,20 @@ export function customerNoteBlock(note: string | null | undefined): string {
 /**
  * The slip for `order` (a row with `order_items`), headed by the amount the customer says they sent,
  * or, with `amountSent` null, as an order that needs no downpayment.
+ * `opts` shortens it to fit a photo caption (see slipCaption): no package inclusions, fewer items.
  */
-export function confirmationSlip(order: any, amountSent: number | null): string {
-	const itemsText = (order.order_items || []).map((it: any) => {
+export function confirmationSlip(order: any, amountSent: number | null, opts: { inclusions?: boolean; maxItems?: number } = {}): string {
+	const all = order.order_items || [];
+	const shown = opts.maxItems !== undefined ? all.slice(0, opts.maxItems) : all;
+	const hidden = all.length - shown.length;
+	const itemsText = shown.map((it: any) => {
 		let text = `<b>${it.quantity}x ${escapeHtml(it.name)}</b>`;
-		const inclusions = getInclusionsForTelegram(it.name, it.custom_inclusions ?? it.customInclusions);
+		const inclusions = opts.inclusions === false ? [] : getInclusionsForTelegram(it.name, it.custom_inclusions ?? it.customInclusions);
 		if (inclusions.length > 0) {
 			text += `\n  (Inclusions:\n` + inclusions.map((inc: any) => `   - ${escapeHtml(inc)}`).join('\n') + `)`;
 		}
 		return text;
-	}).join('\n');
+	}).join('\n') + (hidden > 0 ? `\n…and ${hidden} more item${hidden === 1 ? '' : 's'} (see the dashboard)` : '');
 
 	const deliveryFee = num(order.delivery_fee);
 	const total = num(order.total);
@@ -71,4 +75,26 @@ export function confirmationSlip(order: any, amountSent: number | null): string 
 		`🛵 Delivery/Meetup Fee: <b>${feeToConfirm ? `TO BE CONFIRMED (${feeReason})` : `₱${money(deliveryFee)}`}</b>\n` +
 		`💵 TOTAL: <b>₱${money(total)}</b>${feeToConfirm ? ' + delivery fee' : ''}\n` +
 		payLines;
+}
+
+/** Telegram's limit for text under a photo, counted on the text without the HTML tags. */
+const CAPTION_MAX = 1024;
+function visibleLength(html: string): number {
+	return html.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt);/g, '_').length;
+}
+
+/**
+ * The slip as a caption for the customer's payment screenshot, so the shop gets one message.
+ * Full slip when it fits; otherwise without package inclusions; then with fewer items listed.
+ * null when even that is too long (very long address or note): send the slip as text instead.
+ */
+export function slipCaption(order: any, amountSent: number | null): string | null {
+	const full = confirmationSlip(order, amountSent);
+	if (visibleLength(full) <= CAPTION_MAX) return full;
+	const count = (order.order_items || []).length;
+	for (let n = count; n >= 1; n--) {
+		const short = confirmationSlip(order, amountSent, { inclusions: false, maxItems: n });
+		if (visibleLength(short) <= CAPTION_MAX) return short;
+	}
+	return null;
 }

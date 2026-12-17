@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { isDashboardSession, serviceClient } from '../../lib/family-link';
 import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer } from '../../lib/order-access';
 import { sendTelegramMessage, sendTelegramPhoto } from '../../lib/telegram';
-import { confirmationSlip } from '../../lib/order-slip';
+import { confirmationSlip, slipCaption } from '../../lib/order-slip';
+import { markOrdersChanged } from '../../lib/reminders.js';
 import { syncOrderToGoogle } from '../../lib/google-calendar';
 import {
 	PROOF_BUCKET, MAX_PROOF_BYTES, REUPLOAD_COOLDOWN_S,
@@ -89,15 +90,21 @@ export const POST: APIRoute = async ({ request }) => {
 	const replaced = !!order.payment_proof_path;
 	await removeProofFile(db, order.payment_proof_path); // one screenshot per order
 
-	// One alert per order: the screenshot, then the full slip right under it. A replacement
-	// screenshot only sends the picture, since the slip is already in the chat; so does a screenshot
-	// for an order with the downpayment turned off, whose slip went out at submit (update-order.ts).
+	// One Telegram message per order: the screenshot with the confirmation slip as its caption
+	// (shortened to fit if needed, see slipCaption). A replacement screenshot, or one for an order with
+	// the downpayment turned off (its slip went out at submit, update-order.ts), gets a short caption.
 	const fb = order.facebook_name ? ` (FB: ${esc(order.facebook_name)})` : '';
-	const caption = replaced
+	const withSlip = !replaced && order.downpayment_required !== false;
+	const slip = withSlip ? slipCaption(order, amount) : null;
+	const caption = slip ?? (replaced
 		? `🔁 <b>NEW PAYMENT SCREENSHOT · Order #${esc(shortId(id))}</b>\n👤 ${esc(order.customer)}${fb}\n💳 Customer says they sent: <b>${peso(amount)}</b>\n\nThis replaces their earlier screenshot.`
-		: `💸 <b>Payment screenshot · Order #${esc(shortId(id))}</b>\n👤 ${esc(order.customer)}${fb}\n💳 Customer says they sent: <b>${peso(amount)}</b>`;
-	await sendTelegramPhoto(bytes, type.mime, caption);
-	if (!replaced && order.downpayment_required !== false) await sendTelegramMessage(confirmationSlip(order, amount));
+		: `💸 <b>Payment screenshot · Order #${esc(shortId(id))}</b>\n👤 ${esc(order.customer)}${fb}\n💳 Customer says they sent: <b>${peso(amount)}</b>`);
+	const photoSent = await sendTelegramPhoto(bytes, type.mime, caption);
+	if (withSlip) {
+		if (slip && photoSent) await markOrdersChanged(db); // what sendTelegramMessage does for the daily reminder
+		// Slip too long for a caption, or the photo failed: send the full slip as text so the order isn't missed.
+		else await sendTelegramMessage(confirmationSlip(order, amount));
+	}
 
 	return json({ ok: true, payment: { amount, at: uploadedAt, confirmedAt: null } });
 };

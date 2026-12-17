@@ -43,27 +43,31 @@ export async function sendTelegramMessage(message: string): Promise<void> {
 
 // A photo with an HTML caption (max 1024 characters), e.g. a customer's payment screenshot.
 // Not counted as an order change for the daily reminder. Never throws.
-export async function sendTelegramPhoto(photo: Uint8Array, mime: string, caption: string): Promise<void> {
+// Returns true when at least one chat got it.
+export async function sendTelegramPhoto(photo: Uint8Array, mime: string, caption: string): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN || import.meta.env.TELEGRAM_BOT_TOKEN;
   const chatIdsRaw = process.env.TELEGRAM_CHAT_ID || import.meta.env.TELEGRAM_CHAT_ID;
   if (!token || !chatIdsRaw) {
     console.log('Telegram Bot Token or Chat ID not configured. Photo skipped.');
-    return;
+    return false;
   }
+  let delivered = false;
   const chatIds = chatIdsRaw.split(',').map((id: string) => id.trim()).filter(Boolean);
   for (const chatId of chatIds) {
     try {
       const form = new FormData();
       form.append('chat_id', chatId);
-      form.append('caption', caption.slice(0, 1024));
+      form.append('caption', caption); // callers keep the visible text within 1024 (slicing HTML could cut a tag)
       form.append('parse_mode', 'HTML');
       form.append('photo', new Blob([photo], { type: mime }), `payment.${mime.split('/')[1] || 'jpg'}`);
       const resp = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: form });
       if (!resp.ok) console.error(`Telegram sendPhoto error for chat ID ${chatId}:`, await resp.text());
+      else delivered = true;
     } catch (err) {
       console.error(`Failed to send Telegram photo to chat ID ${chatId}:`, err);
     }
   }
+  return delivered;
 }
 
 // Package inclusions live in reminders.js, shared with the reminder routes.
