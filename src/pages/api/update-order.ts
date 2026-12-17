@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 import { sendTelegramMessage, getInclusionsForTelegram } from '../../lib/telegram';
+import { markOrdersChanged } from '../../lib/reminders.js';
+import { customerNoteBlock } from '../../lib/order-slip';
 import { DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../../lib/menu';
 import { isDashboardSession } from '../../lib/family-link';
 import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer, scheduledStatusAllows } from '../../lib/order-access';
@@ -20,12 +22,6 @@ const deny = (error: string, status = 403) => new Response(JSON.stringify({ erro
 const CUSTOMER_FIELDS = ['customer', 'contact', 'facebook_name', 'email', 'address', 'delivery_date_time', 'downpayment'] as const;
 // The customer's optional note to the shop (special requests). Same limit as the textarea on the order link.
 const CUSTOMER_NOTE_MAX = 500;
-
-/** Telegram block for the customer's note, or '' when there is none. Shown big so it isn't missed. */
-function customerNoteBlock(note: string | null | undefined): string {
-  const text = (note ?? '').trim();
-  return text ? `\n📝 <b>CUSTOMER NOTE / SPECIAL REQUEST:</b>\n<i>${escapeHtml(text)}</i>\n\n` : '';
-}
 
 /** Optional email: blank → null, otherwise normalized. `false` when it isn't a valid address. */
 function cleanEmail(value: unknown): string | null | false {
@@ -289,7 +285,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     // 3. Trigger notification
     if (isCustomerVerification) {
-      // Flow 3a: Customer verification confirmation slip
+      // Flow 3a: customer submitted their details
       const { data: orderData, error: fetchErr } = await supabase
         .from('orders')
         .select('*, order_items(*)')
@@ -297,64 +293,10 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         .single();
 
       if (!fetchErr && orderData) {
-        const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || import.meta.env.TELEGRAM_BOT_TOKEN;
-        const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || import.meta.env.TELEGRAM_CHAT_ID;
-
-        if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
-          try {
-            const itemsText = (orderData.order_items || []).map((it: any) => {
-              let text = `<b>${it.quantity}x ${escapeHtml(it.name)}</b>`;
-              const inclusions = getInclusionsForTelegram(it.name, it.custom_inclusions ?? it.customInclusions);
-              if (inclusions.length > 0) {
-                text += `\n  (Inclusions:\n` + inclusions.map((inc: any) => `   - ${escapeHtml(inc)}`).join('\n') + `)`;
-              }
-              return text;
-            }).join('\n');
-
-            const idNumber = orderData.id.replace('ORD-', '');
-            const formattedDateTime = formatDateTime12h(orderData.delivery_date_time);
-            const deliveryFee = parseFloat(orderData.delivery_fee ?? 0);
-            const total = parseFloat(orderData.total ?? 0);
-            const downpayment = parseFloat(orderData.downpayment ?? 0);
-            const balance = parseFloat(orderData.balance ?? 0);
-            const subtotal = total - deliveryFee;
-
-            const formattedSubtotal = subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const formattedDeliveryFee = deliveryFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const formattedTotal = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const formattedDownpayment = downpayment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const formattedBalance = balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-            const fbName = orderData.facebook_name ?? orderData.facebookName;
-            const fbSuffix = fbName ? ` (FB: <b>${escapeHtml(fbName)}</b>)` : '';
-            // Meetup, or Delivery to a barangay not on the list: the shop still has to agree the fee by message.
-            const method = orderData.fulfillment_type || 'Delivery';
-            const feeToConfirm = method !== 'Pickup' && deliveryFee === 0;
-            const feeReason = method === 'Meetup' ? 'meetup fee, to agree by message' : 'service area not on the list';
-
-            const message = `🎉 <b>Order ID - ${idNumber} link is successfully fulfilled.</b>\n\n` +
-              `📋 <b>C O N F I R M A T I O N   S L I P</b>\n\n` +
-              `👤 Name: <b>${escapeHtml(orderData.customer || '')}</b>${fbSuffix}\n` +
-              `📦 Fulfillment: <b>${escapeHtml(orderData.fulfillment_type || 'Delivery')}</b>\n` +
-              `📍 Exact Address: ${escapeHtml(orderData.address || '')}\n` +
-              `📞 Contact Number of the Receiver/s: ${escapeHtml(orderData.contact || '')}\n` +
-              `⏰ Time & Date: <b>${escapeHtml(formattedDateTime)}</b>\n` +
-              customerNoteBlock(orderData.customer_note) +
-              `🛒 List of Order/s:\n` +
-              `${itemsText || 'No items'}\n` +
-              (added.items.length ? `🆕 <b>Added by the customer:</b> ${added.items.map(it => `${it.quantity}x ${escapeHtml(it.name)}`).join(', ')}\n` : '') +
-              `\n` +
-              `💰 Subtotal: <b>₱${formattedSubtotal}</b>\n` +
-              `🛵 Delivery/Meetup Fee: <b>${feeToConfirm ? `TO BE CONFIRMED (${feeReason})` : `₱${formattedDeliveryFee}`}</b>\n` +
-              `💵 TOTAL: <b>₱${formattedTotal}</b>${feeToConfirm ? ' + delivery fee' : ''}\n` +
-              `💳 DOWNPAYMENT: <b>₱${formattedDownpayment}</b>\n` +
-              `⚖️ BALANCE: <b>₱${formattedBalance}${orderData.status === 'Completed' ? ' (Settled)' : ''}</b>`;
-
-            await sendTelegramMessage(message);
-          } catch (teleErr) {
-            console.error('Failed to send Telegram confirmation slip:', teleErr);
-          }
-        }
+        // No Telegram here: the confirmation slip goes out with the customer's payment screenshot
+        // (src/pages/api/payment-proof.ts), so the shop gets one alert per order. The submit still
+        // counts as a change for the 2 AM daily reminder.
+        await markOrdersChanged(supabase).catch((e: unknown) => console.error('markOrdersChanged failed:', e));
 
         // Customer's email (if they gave one): confirmation + receipt link. Never blocks the submit.
         if (orderData.email) {

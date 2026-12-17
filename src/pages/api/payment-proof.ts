@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { isDashboardSession, serviceClient } from '../../lib/family-link';
 import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer } from '../../lib/order-access';
 import { sendTelegramMessage, sendTelegramPhoto } from '../../lib/telegram';
+import { confirmationSlip } from '../../lib/order-slip';
 import { syncOrderToGoogle } from '../../lib/google-calendar';
 import {
 	PROOF_BUCKET, MAX_PROOF_BYTES, REUPLOAD_COOLDOWN_S,
@@ -10,9 +11,11 @@ import {
 } from '../../lib/payment-proof';
 
 // Payment proof (see src/lib/payment-proof.ts):
-//   POST   multipart { id, t, amount, file }  customer's order link: upload / replace the screenshot
+//   POST   multipart { id, t, amount, file }  customer's order link: upload / replace the screenshot.
+//                                              Telegram: the screenshot, then the confirmation slip (first
+//                                              upload only; the details submit itself sends no alert)
 //   GET    ?id=…                               dashboard: short-lived URL to view the screenshot
-//   PUT    { id, amount }                      dashboard: confirm, sets downpayment and balance
+//   PUT    { id, amount }                      dashboard: confirm, sets downpayment and balance (no Telegram)
 //   DELETE { id }                              dashboard: "not received", clears it so the customer can upload again
 
 const json = (body: unknown, status = 200) =>
@@ -40,7 +43,7 @@ export const POST: APIRoute = async ({ request }) => {
 
 	const db = serviceClient();
 	if (!db) return json({ error: 'Missing Supabase service env vars' }, 500);
-	const { data: order, error: loadErr } = await db.from('orders').select(ORDER_FIELDS).eq('id', id).maybeSingle();
+	const { data: order, error: loadErr } = await db.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle();
 	if (loadErr) return json({ error: 'Could not load your order. Please try again.' }, 500);
 	if (!order) return json({ error: 'Order not found.' }, 404);
 	if (!canUseOrderLink(id, t, order)) return json({ error: 'This link has expired. Please ask us for a new link.' }, 401);
@@ -86,14 +89,14 @@ export const POST: APIRoute = async ({ request }) => {
 	const replaced = !!order.payment_proof_path;
 	await removeProofFile(db, order.payment_proof_path); // one screenshot per order
 
+	// One alert per order: the screenshot, then the full slip right under it. A replacement
+	// screenshot only sends the picture, since the slip is already in the chat.
 	const fb = order.facebook_name ? ` (FB: ${esc(order.facebook_name)})` : '';
-	const caption =
-		`💸 <b>PAYMENT SENT · Order #${esc(shortId(id))}</b>${replaced ? ' (new screenshot)' : ''}\n\n` +
-		`👤 ${esc(order.customer)}${fb}\n` +
-		`💳 Customer says they sent: <b>${peso(amount)}</b>\n` +
-		`💵 Total: ${peso(total)}\n\n` +
-		`Check your GCash / Maribank, then confirm it in the dashboard.`;
+	const caption = replaced
+		? `🔁 <b>NEW PAYMENT SCREENSHOT · Order #${esc(shortId(id))}</b>\n👤 ${esc(order.customer)}${fb}\n💳 Customer says they sent: <b>${peso(amount)}</b>\n\nThis replaces their earlier screenshot.`
+		: `💸 <b>Payment screenshot · Order #${esc(shortId(id))}</b>\n👤 ${esc(order.customer)}${fb}\n💳 Customer says they sent: <b>${peso(amount)}</b>`;
 	await sendTelegramPhoto(bytes, type.mime, caption);
+	if (!replaced) await sendTelegramMessage(confirmationSlip(order, amount));
 
 	return json({ ok: true, payment: { amount, at: uploadedAt, confirmedAt: null } });
 };
@@ -139,12 +142,6 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
 	if (updErr) return json({ error: updErr.message }, 500);
 
 	await syncOrderToGoogle(db, id); // never throws
-	await sendTelegramMessage(
-		`✅ <b>PAYMENT CONFIRMED · Order #${esc(shortId(id))}</b>\n\n` +
-		`👤 ${esc(order.customer)}\n` +
-		`💳 Downpayment: <b>${peso(amount)}</b>\n` +
-		`⚖️ Balance: <b>${peso(balance)}</b>`
-	);
 	return json({ ok: true, downpayment: amount, balance, confirmedAt });
 };
 

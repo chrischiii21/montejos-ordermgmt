@@ -1361,6 +1361,16 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		color: var(--status-completed);
 		border: 1px solid rgba(16, 185, 129, 0.35);
 	}
+	:global(.pay-wait-badge) {
+		display: inline-block;
+		margin-top: 4px;
+		font-size: 0.68rem;
+		font-weight: 800;
+		padding: 2px 8px;
+		border-radius: var(--radius-pill);
+		background: var(--status-pending-light);
+		color: var(--status-pending);
+	}
 	/* Payment proof block in the order details (paymentProofHtml) */
 	:global(.pp-box) {
 		display: flex; flex-direction: column; gap: 8px;
@@ -4133,7 +4143,7 @@ Order Link: ${link}`;
 					<td class="amount-cell">
 						<div class="amt-total">${pesoAmt(order.total)}</div>
 						<div class="amt-sub"><span class="amt-dp">DP ${pesoAmt(order.downpayment)} · </span>${order.balance > 0 ? `<span class="is-due">Bal ${pesoAmt(order.balance)}</span>` : '<span class="is-paid">Paid</span>'}</div>
-						${paymentToCheck(order) ? '<span class="pay-check-badge">💸 Payment to check</span>' : (!(order.downpayment > 0) && order.total > 0 && order.status !== 'Completed' && order.status !== 'Cancelled') ? '<span class="unpaid-dp-badge">No DP yet</span>' : ''}
+						${paymentToCheck(order) ? '<span class="pay-check-badge">💸 Payment to check</span>' : waitingForPayment(order) ? '<span class="pay-wait-badge">Waiting for payment</span>' : (!(order.downpayment > 0) && order.total > 0 && order.status !== 'Completed' && order.status !== 'Cancelled') ? '<span class="unpaid-dp-badge">No DP yet</span>' : ''}
 						${feePendingBadge(order)}
 					</td>
 					<td><span class="status-badge ${statusClass}">${order.status}</span></td>
@@ -4986,6 +4996,22 @@ Order Link: ${link}`;
 				});
 			});
 		});
+	}
+
+	// Orders made before payment screenshots were added were paid over Messenger, so they never get the
+	// "Waiting for payment" badge.
+	const PAYMENT_PROOF_SINCE = Date.parse('2026-12-17T00:00:00+08:00');
+
+	/**
+	 * Customer submitted their details but hasn't sent a payment screenshot. Telegram only alerts once
+	 * the screenshot arrives (src/pages/api/payment-proof.ts), so this badge is how these get noticed.
+	 */
+	function waitingForPayment(order: Order): boolean {
+		const submitted = !!order.deliveryDateTime && !!(order.customer || '').trim() && order.customer !== 'Pending Customer Details';
+		const created = Date.parse(order.createdAt || '');
+		return submitted && !order.paymentProofAt && !order.paymentConfirmedAt
+			&& (order.status === 'Pending' || order.status === 'Preparing')
+			&& Number.isFinite(created) && created >= PAYMENT_PROOF_SINCE;
 	}
 
 	/** Customer sent a payment screenshot that the shop hasn't confirmed yet. */
