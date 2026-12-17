@@ -20,11 +20,15 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 	<div class="dashboard-layout">
 		<!-- Sidebar Navigation -->
-		<aside class="sidebar">
-			<div class="sidebar-logo" style="display: flex; align-items: center; gap: 12px; margin-bottom: 40px; position: relative;">
+		<aside class="sidebar" id="sidebar">
+			<div class="sidebar-logo">
 				<div class="logo-glow"></div>
-				<img src="/logo.jpg" alt="Montejo's Logo" class="logo-img" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 12px rgba(214, 54, 31, 0.4); border: 1.5px solid rgba(255, 255, 255, 0.15);" />
-				<h2 style="font-family: var(--font-display); font-size: 1.05rem; line-height: 1.25; font-weight: 600; letter-spacing: 0.02em; color: var(--text-primary);">Montejo's Lechon & Food Trays - Argao</h2>
+				<img src="/logo.jpg" alt="Montejo's Logo" class="logo-img" width="38" height="38" />
+				<h2 class="sidebar-brand">Montejo's Lechon & Food Trays - Argao</h2>
+				<!-- Shrinks the panel to an icon rail (desktop) or opens it over the page (tablet). Wired up in the script below. -->
+				<button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse menu">
+					<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="4"/><path d="M9 3v18"/><path class="sidebar-toggle-chevron" d="m16 15-3-3 3-3"/></svg>
+				</button>
 			</div>
 
 			<nav class="sidebar-nav">
@@ -69,15 +73,64 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 			</div>
 		</aside>
 		<div class="sidebar-overlay" id="sidebar-overlay"></div>
+		<!-- Phones: the menu button stays in the corner while the page scrolls -->
+		<button type="button" class="menu-fab" id="menu-fab" aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">
+			<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="7" y2="7"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="14" y1="17" y2="17"/></svg>
+		</button>
+		<!-- Sidebar layout. Runs before first paint so the saved collapsed state never flashes.
+		     Desktop (>=1024px): full panel or icon rail, remembered in localStorage.
+		     Tablet (640-1023px): always the icon rail; the toggle opens the full panel over the page.
+		     Phone (<640px): hidden; the corner button opens the full panel over the page. -->
+		<script is:inline>
+			(function () {
+				var root = document.documentElement;
+				var sidebar = document.getElementById('sidebar');
+				var overlay = document.getElementById('sidebar-overlay');
+				var toggle = document.getElementById('sidebar-toggle');
+				var fab = document.getElementById('menu-fab');
+				var desktop = window.matchMedia('(min-width: 1024px)');
+				var tablet = window.matchMedia('(min-width: 640px) and (max-width: 1023px)');
+				var KEY = 'sidebar-collapsed';
+				function prefersCollapsed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+				function isOpen() { return sidebar.classList.contains('active'); }
+				function sync() {
+					var rail = tablet.matches || (desktop.matches && prefersCollapsed());
+					root.classList.toggle('sidebar-rail', rail);
+					var expanded = isOpen() || (desktop.matches && !rail);
+					toggle.setAttribute('aria-expanded', String(expanded));
+					toggle.setAttribute('aria-label', expanded ? 'Collapse menu' : 'Expand menu');
+					fab.setAttribute('aria-expanded', String(isOpen()));
+				}
+				function setOpen(open) {
+					sidebar.classList.toggle('active', open);
+					overlay.classList.toggle('active', open);
+					sync();
+				}
+				toggle.addEventListener('click', function () {
+					if (desktop.matches) {
+						try { localStorage.setItem(KEY, prefersCollapsed() ? '0' : '1'); } catch (e) {}
+						sync();
+					} else {
+						setOpen(!isOpen());
+					}
+				});
+				fab.addEventListener('click', function () { setOpen(true); });
+				overlay.addEventListener('click', function () { setOpen(false); });
+				document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen()) { setOpen(false); fab.offsetParent ? fab.focus() : toggle.focus(); } });
+				sidebar.querySelectorAll('.nav-item').forEach(function (link) { link.addEventListener('click', function () { if (isOpen()) setOpen(false); }); });
+				// Leaving tablet/phone width with the panel open: close it so the overlay never lingers
+				function onResize() { if (desktop.matches && isOpen()) setOpen(false); else sync(); }
+				desktop.addEventListener('change', onResize);
+				tablet.addEventListener('change', onResize);
+				sync();
+			})();
+		</script>
 
 		<!-- Main Dashboard Content -->
 		<main class="main-content">
 			<!-- Shared Dynamic Header -->
 			<header class="dashboard-header animate-fade-in">
 				<div class="header-left" style="display: flex; align-items: center; gap: 14px;">
-					<button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open Menu" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary); padding: 10px; border-radius: var(--radius); cursor: pointer; transition: var(--transition-smooth); box-shadow: var(--card-shadow); flex-shrink: 0;">
-						<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-					</button>
 					<div>
 						<span class="date-display" id="current-date">Sunday, June 7, 2026</span>
 						<h1 id="page-title">Order Dashboard</h1>
@@ -280,30 +333,55 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 						<div class="analytic-card" aria-hidden="true"><span class="sk sk-sm" style="width: 11ch"></span><span class="sk sk-lg" style={`width: ${w}ch`}></span><span class="sk sk-sm" style="width: 14ch"></span></div>
 					))}
 				</div>
-				<div class="analytics-charts-row">
-					<div class="glass-panel chart-card">
-						<div class="chart-label">Monthly Revenue Trend</div>
-						<div id="revenue-bar-chart" class="bar-chart-container">
-							{[45, 70, 55, 85, 60, 95].map(h => (
-								<span class="sk sk-bar" aria-hidden="true" style={`height: ${h}%`}></span>
+				<!-- Every row shares the same right-hand column, so the cards line up edge to edge (renderAnalyticsView fills them) -->
+				<div class="an-grid">
+					<section class="glass-panel an-card an-revenue" aria-labelledby="an-rev-title">
+						<header class="an-head">
+							<h2 class="an-title" id="an-rev-title">Monthly revenue</h2>
+							<p class="an-sub" id="an-rev-sub">Completed orders, by delivery month</p>
+						</header>
+						<div id="revenue-bar-chart" class="rev-chart">
+							<div class="rev-skeleton" aria-hidden="true">
+								{[45, 70, 55, 85, 60, 95, 50, 75].map(h => (
+									<span class="sk sk-bar" style={`height: ${h}%`}></span>
+								))}
+							</div>
+						</div>
+					</section>
+					<section class="glass-panel an-card an-status" aria-labelledby="an-status-title">
+						<header class="an-head">
+							<h2 class="an-title" id="an-status-title">Orders by status</h2>
+							<p class="an-sub" id="an-status-sub">All orders</p>
+						</header>
+						<div class="an-status-body">
+							<div id="status-donut" class="donut-container"><span class="sk sk-donut" aria-hidden="true"></span></div>
+							<div id="donut-legend" class="donut-legend">
+								{[13, 11, 14, 12].map(w => <span class="sk sk-sm" aria-hidden="true" style={`width: ${w}ch`}></span>)}
+							</div>
+						</div>
+					</section>
+					<section class="glass-panel an-card an-top" aria-labelledby="an-top-title">
+						<header class="an-head">
+							<h2 class="an-title" id="an-top-title">Top sellers</h2>
+							<p class="an-sub">Packages, trays and lechon by quantity sold, cancelled orders left out</p>
+						</header>
+						<div id="analytics-top-items">
+							{[24, 19, 22, 16, 20, 18, 21].map(w => (
+								<div class="sk-top-row" aria-hidden="true"><span class="sk" style={`width: ${w}ch`}></span><span class="sk" style="width: 9ch"></span></div>
 							))}
 						</div>
-					</div>
-					<div class="glass-panel chart-card chart-card-sm">
-						<div class="chart-label">Orders by Status</div>
-						<div id="status-donut" class="donut-container"><span class="sk sk-donut" aria-hidden="true"></span></div>
-						<div id="donut-legend" class="donut-legend">
-							{[13, 11, 14, 12].map(w => <span class="sk sk-sm" aria-hidden="true" style={`width: ${w}ch`}></span>)}
+					</section>
+					<section class="glass-panel an-card an-days" aria-labelledby="an-days-title">
+						<header class="an-head">
+							<h2 class="an-title" id="an-days-title">Busiest days</h2>
+							<p class="an-sub" id="an-days-sub">Orders by delivery day</p>
+						</header>
+						<div id="analytics-weekdays">
+							{[1, 2, 3, 4, 5, 6, 7].map(() => (
+								<div class="sk-top-row" aria-hidden="true"><span class="sk" style="width: 4ch"></span><span class="sk" style="width: 60%"></span></div>
+							))}
 						</div>
-					</div>
-				</div>
-				<div class="glass-panel chart-card" style="margin-top:20px;">
-					<div class="chart-label">Top Selling Items</div>
-					<div id="analytics-top-items">
-						{[24, 19, 22, 16, 20].map(w => (
-							<div class="sk-top-row" aria-hidden="true"><span class="sk" style={`width: ${w}ch`}></span><span class="sk" style="width: 9ch"></span></div>
-						))}
-					</div>
+					</section>
 				</div>
 			</div>
 
@@ -982,7 +1060,10 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		width: 100%;
 	}
 
-	/* Sidebar Styles */
+	/* Sidebar Styles
+	   Full panel (260px) or icon rail (76px). The rail is on when <html> has .sidebar-rail, set by the
+	   inline script beside the sidebar: always on tablets, on desktop when the owner collapses it.
+	   .sidebar.active is the full panel opened over the page (tablet and phone). */
 	.sidebar {
 		/* The panel is always dark green, so its contents read with light tokens */
 		--text-primary: #ffffff;
@@ -1003,7 +1084,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		overflow-y: auto;
 		z-index: 10;
 		flex-shrink: 0;
-		transition: var(--transition-smooth);
+		transition: width 0.25s ease, padding 0.25s ease;
 	}
 
 	.sidebar.active {
@@ -1012,20 +1093,9 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		box-shadow: 0 0 40px -6px var(--shadow-strong);
 	}
 
-	@media (min-width: 1024px) {
+	@media (min-width: 640px) {
 		.sidebar {
 			display: flex;
-		}
-	}
-
-	/* Mobile Navigation Buttons & Overlays */
-	.mobile-menu-btn {
-		display: none;
-	}
-
-	@media (max-width: 1023px) {
-		.mobile-menu-btn {
-			display: flex !important;
 		}
 	}
 
@@ -1040,11 +1110,40 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		-webkit-backdrop-filter: blur(4px);
 		z-index: 999;
 		display: none;
-		transition: var(--transition-smooth);
 	}
 
 	.sidebar-overlay.active {
 		display: block !important;
+	}
+
+	/* Phones: round menu button pinned to the bottom-left corner, in thumb reach */
+	.menu-fab {
+		display: none;
+		position: fixed;
+		left: 16px;
+		bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+		z-index: 900;
+		width: 52px;
+		height: 52px;
+		border-radius: 50%;
+		border: 1.5px solid rgba(255, 255, 255, 0.14);
+		background: var(--bg-sidebar);
+		color: var(--accent-gold);
+		box-shadow: 0 12px 28px -8px var(--shadow-strong);
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+	}
+
+	.menu-fab:focus-visible {
+		outline: 2px solid var(--accent-gold);
+		outline-offset: 3px;
+	}
+
+	@media (max-width: 639px) {
+		.menu-fab {
+			display: flex;
+		}
 	}
 
 	.sidebar-logo {
@@ -1055,18 +1154,61 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		position: relative;
 	}
 
-	.logo-icon {
-		color: var(--accent-primary);
-		filter: drop-shadow(0 0 8px rgba(214, 54, 31, 0.5));
+	.logo-img {
+		width: 38px;
+		height: 38px;
+		flex-shrink: 0;
+		border-radius: 50%;
+		object-fit: cover;
+		box-shadow: 0 0 12px rgba(214, 54, 31, 0.4);
+		border: 1.5px solid rgba(255, 255, 255, 0.15);
 	}
 
-	.sidebar-logo h2 {
+	.sidebar-brand {
+		flex: 1;
+		min-width: 0;
+		padding-right: 16px;
 		font-family: var(--font-display);
-		font-size: 1.3rem;
+		font-size: 0.95rem;
 		font-weight: 600;
-		letter-spacing: 0.02em;
+		letter-spacing: 0.01em;
 		line-height: 1.25;
 		color: var(--text-primary);
+	}
+
+	/* Sits in the panel's top-right corner so the shop name keeps its width */
+	.sidebar-toggle {
+		position: absolute;
+		top: -14px;
+		right: -14px;
+		flex-shrink: 0;
+		width: 34px;
+		height: 34px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 10px;
+		border: none;
+		background: transparent;
+		color: var(--text-secondary);
+		cursor: pointer;
+		transition: background 0.15s, color 0.15s;
+	}
+
+	.sidebar-toggle:hover {
+		background: rgba(255, 255, 255, 0.08);
+		color: var(--text-primary);
+	}
+
+	.sidebar-toggle:focus-visible,
+	.nav-item:focus-visible {
+		outline: 2px solid var(--accent-gold);
+		outline-offset: 2px;
+	}
+
+	.sidebar-toggle-chevron {
+		transform-origin: 14.5px 12px;
+		transition: transform 0.25s ease;
 	}
 
 	.logo-glow {
@@ -1089,6 +1231,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	}
 
 	.nav-item {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 14px;
@@ -1101,12 +1244,12 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		font-size: 0.78rem;
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
-		transition: var(--transition-smooth);
+		transition: background 0.15s, color 0.15s;
 	}
 
 	.nav-item svg {
+		flex-shrink: 0;
 		color: var(--accent-gold);
-		transition: var(--transition-smooth);
 	}
 
 	.nav-item:hover {
@@ -1125,7 +1268,6 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	}
 
 	.nav-item.active {
-		position: relative;
 		color: #4a0d0a;
 		margin-right: -24px;
 		border-radius: var(--radius-pill) 0 0 var(--radius-pill);
@@ -1180,6 +1322,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.user-avatar {
 		width: 38px;
 		height: 38px;
+		flex-shrink: 0;
 		border-radius: var(--radius);
 		background: var(--accent-gold);
 		display: flex;
@@ -1207,6 +1350,103 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		color: var(--text-muted);
 	}
 
+	/* ----- Icon rail ----- */
+	:global(html.sidebar-rail) .sidebar:not(.active) {
+		width: 76px;
+		padding: 20px 14px;
+		overflow: visible; /* lets the hover labels hang outside the rail */
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .sidebar-logo {
+		flex-direction: column;
+		gap: 14px;
+		margin-bottom: 20px;
+		padding-bottom: 18px;
+		border-bottom: 1px solid var(--border-color);
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .sidebar-brand,
+	:global(html.sidebar-rail) .sidebar:not(.active) .logo-glow,
+	:global(html.sidebar-rail) .sidebar:not(.active) .user-info {
+		display: none;
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .sidebar-toggle {
+		position: static;
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .sidebar-toggle-chevron {
+		transform: rotate(180deg);
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .nav-item {
+		width: 48px;
+		height: 48px;
+		padding: 0;
+		gap: 0;
+		margin: 0 auto;
+		justify-content: center;
+		border-radius: 50%;
+	}
+
+	/* The active item becomes a round chip of page colour instead of a cut-out tab */
+	:global(html.sidebar-rail) .sidebar:not(.active) .nav-item.active::before,
+	:global(html.sidebar-rail) .sidebar:not(.active) .nav-item.active::after {
+		display: none;
+	}
+
+	/* Labels become tooltips beside the rail on hover or keyboard focus */
+	:global(html.sidebar-rail) .sidebar:not(.active) .nav-item > span:not(.nav-count) {
+		position: absolute;
+		left: calc(100% + 16px);
+		top: 50%;
+		transform: translateY(-50%);
+		padding: 7px 12px;
+		border-radius: 10px;
+		background: #4a0d0a;
+		color: #fff;
+		font-size: 0.7rem;
+		white-space: nowrap;
+		box-shadow: 0 8px 20px -6px var(--shadow-strong);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition: opacity 0.15s;
+		z-index: 20;
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .nav-item:hover > span:not(.nav-count),
+	:global(html.sidebar-rail) .sidebar:not(.active) .nav-item:focus-visible > span:not(.nav-count) {
+		opacity: 1;
+		visibility: visible;
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .nav-count {
+		position: absolute;
+		top: -2px;
+		right: -4px;
+		min-width: 18px;
+		padding: 0 5px;
+		font-size: 0.6rem;
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .nav-divider {
+		margin: 12px 6px;
+	}
+
+	:global(html.sidebar-rail) .sidebar:not(.active) .sidebar-user {
+		justify-content: center;
+		padding-top: 16px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.sidebar,
+		.main-content,
+		.sidebar-toggle-chevron {
+			transition: none;
+		}
+	}
+
 	/* Main Content Styles */
 	.main-content {
 		flex-grow: 1;
@@ -1224,9 +1464,20 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		}
 	}
 
+	/* Leave room for the fixed sidebar: 16px inset + its width */
+	@media (min-width: 640px) {
+		.main-content {
+			margin-left: 92px;
+			transition: margin-left 0.25s ease;
+		}
+	}
+
 	@media (min-width: 1024px) {
 		.main-content {
 			margin-left: 276px;
+		}
+		:global(html.sidebar-rail) .main-content {
+			margin-left: 92px;
 		}
 	}
 
@@ -1728,44 +1979,6 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 	/* Order history table styles moved to <style is:global> to support dynamic rows. */
 
-	/* ===== ANALYTICS ===== */
-	.analytics-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 24px; }
-	.analytic-card { background: rgba(var(--tint-rgb), 0.03); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 6px; container-type: inline-size; }
-	.analytic-card .a-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
-	/* Peso amounts must never wrap mid-number — scale the type down instead */
-	.analytic-card .a-value {
-		font-size: 1.5rem;
-		font-weight: 800;
-		color: var(--text-primary);
-		letter-spacing: -0.02em;
-		font-variant-numeric: tabular-nums;
-		overflow-wrap: normal;
-		white-space: nowrap;
-	}
-	@container (max-width: 210px) { .analytic-card .a-value { font-size: 1.3rem; } }
-	@container (max-width: 175px) { .analytic-card .a-value { font-size: 1.1rem; } }
-	.analytic-card .a-sub { font-size: 0.75rem; color: var(--text-muted); }
-	.analytics-charts-row { display: grid; grid-template-columns: 1fr 300px; gap: 28px; }
-	@media (max-width: 900px) { .analytics-charts-row { grid-template-columns: 1fr; } }
-	.chart-card { padding: 24px; min-width: 0; }
-	.chart-card-sm { padding: 20px; }
-	.chart-label { font-size: 0.7rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; color: var(--accent-primary); margin-bottom: 16px; }
-	.bar-chart-container { display: flex; align-items: flex-end; gap: 12px; height: 160px; padding-top: 8px; overflow-x: auto; }
-	.bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; }
-	.bar-fill { width: 36px; border-radius: var(--radius); transition: height 0.4s ease; cursor: pointer; }
-	.bar-fill:hover { filter: brightness(1.2); }
-	.bar-id { font-size: 0.6rem; color: var(--text-muted); }
-	.donut-container { display: flex; justify-content: center; align-items: center; margin: 8px 0; }
-	.donut-legend { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-	.legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--text-secondary); }
-	.legend-dot { width: 10px; height: 10px; border-radius: var(--radius); flex-shrink: 0; }
-	.analytics-top-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(var(--hairline-rgb), 0.04); font-size: 0.85rem; }
-	.analytics-top-item:last-child { border-bottom: none; }
-	.ati-rank { font-weight: 700; color: var(--accent-primary); min-width: 28px; }
-	.ati-name { flex: 1; color: var(--text-primary); }
-	.ati-qty { color: var(--text-muted); font-size: 0.78rem; }
-	.ati-rev { font-weight: 700; color: var(--text-primary); }
-
 	/* ===== LIVE KITCHEN ===== */
 	/* Scoped styles removed. Live Kitchen layouts and styles are fully defined globally under <style is:global> to ensure compatibility with dynamically rendered content. */
 
@@ -2119,7 +2332,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.dashboard-grid,
 	.grid-table-area,
 	.grid-analytics-area,
-	.analytics-charts-row,
+	.an-grid,
 	.analytic-card,
 	.settings-grid,
 	.settings-section,
@@ -2129,16 +2342,14 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	}
 
 	@media (max-width: 640px) {
-		.main-content { padding: 20px 16px; gap: 20px; }
+		.main-content { padding: 20px 16px 88px; gap: 20px; } /* bottom room for the menu button */
 		.view-container { gap: 20px; }
-		.analytics-summary,
 		.settings-grid,
 		.glance-grid,
 		.dashboard-grid { gap: 16px; }
 		.glance-card { padding: 16px 18px; }
 		.glance-big { font-size: 1.45rem; }
-		.chart-card { padding: 18px 14px; }
-		.chart-card-sm { padding: 18px 14px; }
+		.an-card { padding: 20px 16px; }
 		.analytic-card { padding: 16px; }
 		.settings-section { padding: 20px 16px; }
 		.dashboard-header h1 { font-size: 1.4rem; }
@@ -2481,6 +2692,13 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	#hcount-cancelled { color: var(--status-cancelled); background: color-mix(in srgb, var(--status-cancelled) 15%, transparent); }
 
 
+	/* ===== ANALYTICS (cards filled by renderAnalyticsView) =====
+	   The layout follows the view's own width, not the window's, so it is right with the sidebar open or collapsed. */
+	#view-analytics { container: analytics / inline-size; gap: 20px; }
+
+	.analytics-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+	@container analytics (max-width: 860px) { .analytics-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+
 	.analytic-card {
 		background: var(--bg-card);
 		border: 1px solid var(--border-color);
@@ -2489,9 +2707,11 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+		min-width: 0;
+		container-type: inline-size;
 		transition: border-color 0.2s;
 	}
-	.analytic-card:hover { border-color: rgba(214, 54, 31,0.35); }
+	.analytic-card:hover { border-color: rgba(214, 54, 31, 0.35); }
 	.analytic-card .a-label {
 		font-size: 0.68rem;
 		font-weight: 700;
@@ -2499,69 +2719,180 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
+	/* Peso amounts never wrap mid-number: the type scales down with the tile instead */
 	.analytic-card .a-value {
 		font-size: 1.55rem;
 		font-weight: 800;
 		color: var(--text-primary);
 		letter-spacing: -0.02em;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
+	@container (max-width: 210px) { .analytic-card .a-value { font-size: 1.3rem; } }
+	@container (max-width: 170px) { .analytic-card .a-value { font-size: 1.05rem; } }
 	.analytic-card .a-sub {
-		font-size: 0.73rem;
+		font-size: 0.75rem;
+		line-height: 1.4;
 		color: var(--text-muted);
 	}
 
-	/* === Analytics: bar chart bars === */
-	.bar-wrap {
+	/* Two columns; every row shares the right-hand one, so cards line up with no gaps */
+	.an-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
+	@container analytics (max-width: 860px) { .an-grid { grid-template-columns: minmax(0, 1fr); } }
+
+	.an-card { padding: 24px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+	.an-head { display: flex; flex-direction: column; gap: 4px; }
+	.an-title { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); }
+	.an-sub { margin: 0; font-size: 0.78rem; line-height: 1.45; color: var(--text-muted); }
+	.an-empty { margin: auto 0; font-size: 0.82rem; color: var(--text-muted); }
+
+	/* --- Monthly revenue: bars share the full card width --- */
+	.rev-chart { flex: 1; display: flex; min-height: 230px; }
+	.rev-skeleton { flex: 1; display: flex; align-items: flex-end; gap: 12px; padding-left: 48px; }
+	.rev-plot { position: relative; flex: 1; display: flex; padding-left: 48px; }
+	/* Gridlines span the bar area: 20px headroom for the peak label above, 26px of month labels below */
+	.rev-grid { position: absolute; left: 0; right: 0; top: 20px; bottom: 26px; pointer-events: none; }
+	.rev-gridline { position: absolute; left: 48px; right: 0; border-top: 1px dashed rgba(var(--hairline-rgb), 0.13); }
+	.rev-gridline:last-child { border-top: 1px solid rgba(var(--hairline-rgb), 0.22); }
+	.rev-gridline span {
+		position: absolute;
+		right: calc(100% + 8px);
+		top: -0.65em;
+		font-size: 0.68rem;
+		color: var(--text-muted);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.rev-cols { flex: 1; display: flex; gap: 6px; min-width: 0; }
+	.rev-col { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border-radius: 8px; outline: none; cursor: default; }
+	.rev-bar-area { position: relative; flex: 1; margin-top: 20px; }
+	.rev-bar {
+		position: absolute;
+		bottom: 0;
+		left: 50%;
+		transform: translateX(-50%);
+		width: min(100%, 44px);
+		height: var(--h);
+		border-radius: 4px 4px 0 0;
+		background: var(--status-completed);
+		transition: filter 0.15s;
+	}
+	/* The month in progress is drawn lighter: its total is still growing */
+	.rev-col.is-now .rev-bar { background: color-mix(in srgb, var(--status-completed) 50%, transparent); }
+	.rev-peak {
+		position: absolute;
+		left: 50%;
+		bottom: calc(var(--h) + 4px);
+		transform: translateX(-50%);
+		font-size: 0.68rem;
+		font-weight: 700;
+		color: var(--text-primary);
+		white-space: nowrap;
+	}
+	.rev-month {
+		height: 26px;
 		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 4px;
-		flex-shrink: 0;
-	}
-	.bar-fill {
-		width: 36px;
-		border-radius: var(--radius);
-		transition: height 0.4s ease, filter 0.15s;
-		cursor: pointer;
-		min-height: 4px;
-	}
-	.bar-fill:hover { filter: brightness(1.25); }
-	.bar-id {
-		font-size: 0.58rem;
+		align-items: flex-end;
+		justify-content: center;
+		font-size: 0.68rem;
 		color: var(--text-muted);
-		font-family: monospace;
+		white-space: nowrap;
+	}
+	.rev-col:hover .rev-bar,
+	.rev-col:focus-visible .rev-bar { filter: brightness(1.12); }
+	.rev-col:focus-visible { box-shadow: 0 0 0 2px var(--accent-primary); }
+	/* Tooltip just above the bar */
+	.rev-col::after {
+		content: attr(data-tip);
+		position: absolute;
+		left: 50%;
+		bottom: calc(26px + (100% - 46px) * var(--f) + 10px);
+		transform: translateX(-50%);
+		padding: 6px 10px;
+		border-radius: 8px;
+		background: #2a0a07;
+		color: #fff;
+		font-size: 0.72rem;
+		font-weight: 600;
+		white-space: nowrap;
+		box-shadow: 0 8px 20px -6px var(--shadow-strong);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition: opacity 0.12s;
+		z-index: 5;
+	}
+	.rev-col.tip-start::after { left: 0; transform: none; }
+	.rev-col.tip-end::after { left: auto; right: 0; transform: none; }
+	.rev-col:hover::after,
+	.rev-col:focus-visible::after { opacity: 1; visibility: visible; }
+	@container analytics (max-width: 520px) {
+		.rev-cols { gap: 3px; }
+		.rev-plot, .rev-skeleton { padding-left: 40px; }
+		.rev-gridline { left: 40px; }
+		.rev-peak { display: none; }
 	}
 
-	/* === Analytics: donut legend === */
+	/* --- Orders by status --- */
+	.an-status-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+	@container analytics (max-width: 860px) and (min-width: 400px) {
+		.an-status-body { flex-direction: row; justify-content: flex-start; gap: 36px; }
+		.an-status-body .donut-legend { max-width: 300px; }
+	}
+	.donut-container { display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
+	.donut-container svg { display: block; overflow: visible; }
+	.donut-total { font-size: 28px; font-weight: 800; fill: var(--text-primary); }
+	.donut-caption { font-size: 11px; fill: var(--text-muted); }
+	.donut-track { stroke: rgba(var(--hairline-rgb), 0.08); }
+	.donut-legend { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 	.legend-item {
-		display: flex;
+		display: grid;
+		grid-template-columns: 10px 1fr auto 4ch;
 		align-items: center;
-		gap: 8px;
-		font-size: 0.8rem;
+		gap: 10px;
+		font-size: 0.82rem;
 		color: var(--text-secondary);
 	}
-	.legend-item strong { color: var(--text-primary); }
-	.legend-dot {
-		width: 10px;
-		height: 10px;
-		border-radius: var(--radius);
-		flex-shrink: 0;
+	.legend-item strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+	.legend-item.is-zero { opacity: 0.5; }
+	.legend-pct { text-align: right; font-size: 0.75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+	.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+	/* --- Top sellers --- */
+	#analytics-top-items, #analytics-weekdays { flex: 1; display: flex; flex-direction: column; }
+	.top-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+	.top-row {
+		display: grid;
+		grid-template-columns: 22px minmax(0, 1fr) auto auto;
+		grid-template-areas: "rank main qty rev";
+		column-gap: 16px;
+		align-items: center;
+		padding: 11px 0;
+		border-bottom: 1px solid var(--border-color);
+	}
+	.top-row:last-child { border-bottom: none; }
+	.top-rank { grid-area: rank; font-size: 0.85rem; font-weight: 800; color: var(--accent-primary); font-variant-numeric: tabular-nums; }
+	.top-main { grid-area: main; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+	.top-name { font-size: 0.875rem; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.top-meter { height: 4px; border-radius: 4px; background: rgba(var(--hairline-rgb), 0.07); overflow: hidden; }
+	.top-meter span { display: block; height: 100%; border-radius: 4px; background: var(--accent-primary); }
+	.top-qty { grid-area: qty; font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+	.top-rev { grid-area: rev; min-width: 11ch; font-size: 0.875rem; font-weight: 700; color: var(--text-primary); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+	@container analytics (max-width: 520px) {
+		.top-row { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "rank main rev" "rank main qty"; row-gap: 2px; column-gap: 12px; }
+		.top-rev { min-width: 0; }
 	}
 
-	/* === Analytics: top items === */
-	.analytics-top-item {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		padding: 10px 0;
-		border-bottom: 1px solid var(--border-color);
-		font-size: 0.875rem;
-	}
-	.analytics-top-item:last-child { border-bottom: none; }
-	.ati-rank { font-weight: 800; color: var(--accent-primary); min-width: 28px; }
-	.ati-name { flex: 1; color: var(--text-primary); font-weight: 500; }
-	.ati-qty { color: var(--text-muted); font-size: 0.78rem; }
-	.ati-rev { font-weight: 700; color: var(--text-primary); }
+	/* --- Busiest days: rows spread to fill the card beside the top sellers --- */
+	.day-list { flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+	.day-row { display: grid; grid-template-columns: 2.6rem 1fr 3ch; align-items: center; gap: 12px; font-size: 0.8rem; }
+	.day-name { font-weight: 600; color: var(--text-secondary); }
+	.day-meter { height: 10px; border-radius: 4px; background: rgba(var(--hairline-rgb), 0.06); overflow: hidden; }
+	.day-meter span { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--accent-primary) 42%, transparent); }
+	.day-count { text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+	.day-row.is-max .day-meter span { background: var(--accent-primary); }
+	.day-row.is-max .day-name,
+	.day-row.is-max .day-count { color: var(--text-primary); font-weight: 800; }
 
 	/* === Order History: injected row content === */
 	.history-items-list {
@@ -3846,30 +4177,6 @@ function showConfirm(message, opts = {}) {
 		setupFormDraft();
 		setupNavigation();
 		setupFamilyLink();
-
-		// Mobile Sidebar Toggle
-		const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-		const sidebar = document.querySelector('.sidebar');
-		const sidebarOverlay = document.getElementById('sidebar-overlay');
-
-		if (mobileMenuBtn && sidebar && sidebarOverlay) {
-			mobileMenuBtn.addEventListener('click', () => {
-				sidebar.classList.add('active');
-				sidebarOverlay.classList.add('active');
-			});
-
-			sidebarOverlay.addEventListener('click', () => {
-				sidebar.classList.remove('active');
-				sidebarOverlay.classList.remove('active');
-			});
-
-			sidebar.querySelectorAll('.nav-item').forEach(link => {
-				link.addEventListener('click', () => {
-					sidebar.classList.remove('active');
-					sidebarOverlay.classList.remove('active');
-				});
-			});
-		}
 
 		// Initial view routing based on URL hash to preserve view state on refresh
 		const initialView = window.location.hash.slice(1) || 'dashboard';
@@ -8046,76 +8353,128 @@ ${paymentInfo.gcash.num}`;
 	}
 
 	// ===== ANALYTICS VIEW =====
+	// Compact peso amount for chart labels: ₱950, ₱12.5k, ₱1.2M
+	function pesoCompact(n: number): string {
+		const abs = Math.abs(n);
+		if (abs >= 1_000_000) return `₱${+(n / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`;
+		if (abs >= 1_000) return `₱${+(n / 1_000).toFixed(abs >= 100_000 ? 0 : 1)}k`;
+		return `₱${Math.round(n)}`;
+	}
+
+	// Round a chart maximum up to 1, 2, 2.5 or 5 × 10^n so the gridline labels read cleanly
+	function niceCeil(n: number): number {
+		if (n <= 0) return 1;
+		const pow = Math.pow(10, Math.floor(Math.log10(n)));
+		const step = [1, 2, 2.5, 5, 10].find(m => m * pow >= n) ?? 10;
+		return step * pow;
+	}
+
+	// Delivery (or order) date as [year, month 1-12, day], read straight from the stored PHT string
+	function orderYmd(o: Order): [number, number, number] | null {
+		const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(o.deliveryDateTime || o.date || '');
+		return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+	}
+
 	function renderAnalyticsView() {
 		const valid = orders.filter(o => o.status !== 'Cancelled');
 		const completed = valid.filter(o => o.status === 'Completed');
+		const cancelledCount = orders.length - valid.length;
 		const revenue = completed.reduce((s, o) => s + o.total, 0);
 		const avg = completed.length ? revenue / completed.length : 0;
 		const completionRate = orders.length ? Math.round((completed.length / orders.length) * 100) : 0;
-		const topOrder = valid.length ? Math.max(...valid.map(o => o.total)) : 0;
+		const biggest = valid.reduce<Order | null>((best, o) => (!best || o.total > best.total ? o : best), null);
+
+		const nowPht = new Date(Date.now() + 8 * 3600 * 1000); // shop time, read with getUTC*
+		const thisMonthKey = `${nowPht.getUTCFullYear()}-${String(nowPht.getUTCMonth() + 1).padStart(2, '0')}`;
+		const monthKeyOf = (o: Order) => { const d = orderYmd(o); return d ? `${d[0]}-${String(d[1]).padStart(2, '0')}` : ''; };
+		const revenueThisMonth = completed.filter(o => monthKeyOf(o) === thisMonthKey).reduce((s, o) => s + o.total, 0);
 
 		const summaryEl = document.getElementById('analytics-summary');
 		if (summaryEl) {
+			const biggestWhen = biggest ? orderYmd(biggest) : null;
+			const biggestSub = biggest
+				? `${escapeHtml(biggest.customer || 'No name')}${biggestWhen ? ` · ${new Date(Date.UTC(biggestWhen[0], biggestWhen[1] - 1, biggestWhen[2])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })}` : ''}`
+				: 'No orders yet';
 			summaryEl.innerHTML = [
-				{ label: 'Total Revenue', value: `₱${revenue.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2})}`, sub: 'from completed orders' },
-				{ label: 'Completion Rate', value: `${completionRate}%`, sub: `${completed.length} of ${orders.length} orders` },
-				{ label: 'Avg Order Value', value: `₱${avg.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2})}`, sub: 'completed orders' },
-				{ label: 'Highest Order', value: `₱${topOrder.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2})}`, sub: 'single order' },
+				{ label: 'Total revenue', value: pesoAmt(revenue), sub: `${pesoAmt(revenueThisMonth)} this month` },
+				{ label: 'Completed orders', value: String(completed.length), sub: `${completionRate}% of ${orders.length} orders${cancelledCount ? ` · ${cancelledCount} cancelled` : ''}` },
+				{ label: 'Average order', value: pesoAmt(avg), sub: 'per completed order' },
+				{ label: 'Biggest order', value: pesoAmt(biggest?.total ?? 0), sub: biggestSub },
 			].map(c => `<div class="analytic-card"><span class="a-label">${c.label}</span><span class="a-value">${c.value}</span><span class="a-sub">${c.sub}</span></div>`).join('');
 		}
 
-		// Bar chart (Monthly Revenue Trend)
+		// Monthly revenue: one column per month from the first to the last with revenue (last 12),
+		// so a month that earned nothing shows as a gap instead of vanishing.
 		const barEl = document.getElementById('revenue-bar-chart');
+		const revSubEl = document.getElementById('an-rev-sub');
 		if (barEl) {
 			const monthlyRevenue: Record<string, number> = {};
 			completed.forEach(o => {
-				const monthKey = (o.deliveryDateTime || o.date).substring(0, 7); // YYYY-MM
-				if (monthKey.length === 7) {
-					monthlyRevenue[monthKey] = (monthlyRevenue[monthKey] || 0) + o.total;
-				}
+				const key = monthKeyOf(o);
+				if (key) monthlyRevenue[key] = (monthlyRevenue[key] || 0) + o.total;
 			});
-
-			// Walk every month between the first and last with revenue so a month
-			// that earned nothing shows as a gap in the trend rather than vanishing.
 			const monthsWithRevenue = Object.keys(monthlyRevenue).sort();
 			let months: string[] = [];
 			if (monthsWithRevenue.length) {
-				const [firstY, firstM] = monthsWithRevenue[0].split('-').map(Number);
+				let [y, m] = monthsWithRevenue[0].split('-').map(Number);
 				const last = monthsWithRevenue[monthsWithRevenue.length - 1];
-				const cursor = new Date(firstY, firstM - 1, 1);
 				while (true) {
-					const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`;
+					const key = `${y}-${String(m).padStart(2, '0')}`;
 					months.push(key);
 					if (key >= last) break;
-					cursor.setMonth(cursor.getMonth() + 1);
+					if (++m > 12) { m = 1; y++; }
 				}
-				months = months.slice(-12); // Last 12 months
+				months = months.slice(-12);
 			}
 
-			const maxRevenue = months.length ? Math.max(...months.map(m => monthlyRevenue[m] || 0), 1) : 1;
-
-			const formatMonth = (monthKey: string, long = false) => {
-				const [y, m] = monthKey.split('-').map(Number);
-				const d = new Date(y, m - 1, 1);
-				if (isNaN(d.getTime())) return monthKey;
-				return long
-					? d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-					: `${d.toLocaleDateString('en-US', { month: 'short' })} '${String(y).slice(-2)}`;
+			const monthName = (key: string, style: 'short' | 'long') => {
+				const [y, m] = key.split('-').map(Number);
+				return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-US', { timeZone: 'UTC', month: style, ...(style === 'long' ? { year: 'numeric' } : {}) });
 			};
 
-			barEl.innerHTML = months.map(monthKey => {
-				const rev = monthlyRevenue[monthKey] || 0;
-				const pct = Math.max(4, Math.round((rev / maxRevenue) * 140)); // 140px max height
-				return `<div class="bar-wrap" title="${formatMonth(monthKey, true)}: ₱${rev.toLocaleString('en-US', { minimumFractionDigits: 2 })}">
-					<div class="bar-fill" style="height:${pct}px;background:var(--status-completed)"></div>
-					<span class="bar-id">${formatMonth(monthKey)}</span>
+			if (!months.length) {
+				barEl.innerHTML = '<p class="an-empty">No completed orders yet. Revenue shows here once an order is completed.</p>';
+				if (revSubEl) revSubEl.textContent = 'Completed orders, by delivery month';
+			} else {
+				const values = months.map(k => monthlyRevenue[k] || 0);
+				const peak = Math.max(...values);
+				const peakIdx = values.indexOf(peak);
+				const top = niceCeil(peak);
+				const yearChanges = months[0].slice(0, 4) !== months[months.length - 1].slice(0, 4);
+				const shownTotal = values.reduce((a, b) => a + b, 0);
+
+				const gridlines = [1, 0.5, 0].map(f =>
+					`<div class="rev-gridline" style="bottom:${f * 100}%"><span>${pesoCompact(top * f)}</span></div>`).join('');
+				const cols = months.map((key, i) => {
+					const rev = values[i];
+					const isNow = key === thisMonthKey;
+					const label = monthName(key, 'short') + ((yearChanges && key.endsWith('-01')) || (yearChanges && i === 0) ? ` '${key.slice(2, 4)}` : '');
+					const tip = `${monthName(key, 'long')}: ${pesoAmt(rev)}${isNow ? ' so far' : ''}`;
+					const f = rev ? Math.max(0.015, rev / top) : 0;
+					const edge = i < 2 ? ' tip-start' : i >= months.length - 2 ? ' tip-end' : '';
+					return `<div class="rev-col${isNow ? ' is-now' : ''}${edge}" style="--f:${f.toFixed(4)};--h:${(f * 100).toFixed(2)}%" tabindex="0" role="listitem" aria-label="${escAttr(tip)}" data-tip="${escAttr(tip)}">
+						<div class="rev-bar-area">
+							${i === peakIdx ? `<span class="rev-peak">${pesoCompact(rev)}</span>` : ''}
+							<span class="rev-bar"></span>
+						</div>
+						<span class="rev-month">${label}</span>
+					</div>`;
+				}).join('');
+				barEl.innerHTML = `<div class="rev-plot">
+					<div class="rev-grid" aria-hidden="true">${gridlines}</div>
+					<div class="rev-cols" role="list">${cols}</div>
 				</div>`;
-			}).join('') || '<span style="color:var(--text-muted);font-size:0.8rem;padding:16px">No completed orders yet.</span>';
+				if (revSubEl) {
+					const range = months.length > 1 ? `${monthName(months[0], 'long')} to ${monthName(months[months.length - 1], 'long')}` : monthName(months[0], 'long');
+					revSubEl.textContent = `${pesoAmt(shownTotal)} from ${range} · best month ${monthName(months[peakIdx], 'long')}`;
+				}
+			}
 		}
 
-		// Donut chart
+		// Orders by status (donut). Status colours are the app's own status palette.
 		const donutEl = document.getElementById('status-donut');
 		const legendEl = document.getElementById('donut-legend');
+		const statusSubEl = document.getElementById('an-status-sub');
 		if (donutEl && legendEl) {
 			const statusMap: Record<string, { count: number; color: string }> = {
 				Pending: { count: 0, color: 'var(--status-pending)' },
@@ -8124,21 +8483,34 @@ ${paymentInfo.gcash.num}`;
 				Cancelled: { count: 0, color: 'var(--status-cancelled)' },
 			};
 			orders.forEach(o => { if (statusMap[o.status]) statusMap[o.status].count++; });
-			const total = orders.length || 1;
-			let offset = 25;
-			const r = 40, cx = 60, cy = 60, circ = 2 * Math.PI * r;
-			const segments = Object.entries(statusMap).filter(([,v]) => v.count > 0).map(([label, v]) => {
-				const pct = v.count / total;
-				const dash = circ * pct;
-				const seg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke-width="14" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-circ * (offset/100)}" style="stroke:${v.color};transform-origin:center;transform:rotate(-90deg)"/>`;
-				offset += pct * 100;
-				return { seg, label, v };
-			});
-			donutEl.innerHTML = `<svg width="120" height="120" viewBox="0 0 120 120">${segments.map(s => s.seg).join('')}<circle cx="${cx}" cy="${cy}" r="26" fill="var(--bg-primary)"/><text x="${cx}" y="${cy+2}" text-anchor="middle" dominant-baseline="middle" fill="var(--text-primary)" font-size="13" font-weight="800">${orders.length}</text><text x="${cx}" y="${cy+16}" text-anchor="middle" dominant-baseline="middle" fill="var(--text-muted)" font-size="7">orders</text></svg>`;
-			legendEl.innerHTML = segments.map(s => `<div class="legend-item"><div class="legend-dot" style="background:${s.v.color}"></div><span>${s.label}: <strong>${s.v.count}</strong></span></div>`).join('');
+			const total = orders.length;
+			const r = 52, size = 140, c = size / 2, circ = 2 * Math.PI * r;
+			const present = Object.entries(statusMap).filter(([, v]) => v.count > 0);
+			const gap = present.length > 1 ? 2.5 : 0; // surface gap between segments
+			let start = 0;
+			const segs = present.map(([, v]) => {
+				const len = (v.count / total) * circ;
+				const seg = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="18" stroke-dasharray="${Math.max(len - gap, 0.01)} ${circ}" stroke-dashoffset="${-start}" style="stroke:${v.color}"/>`;
+				start += len;
+				return seg;
+			}).join('');
+			donutEl.innerHTML = total
+				? `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${escAttr(present.map(([l, v]) => `${l} ${v.count}`).join(', '))}">
+					<g transform="rotate(-90 ${c} ${c})">${segs}</g>
+					<text x="${c}" y="${c - 4}" text-anchor="middle" dominant-baseline="middle" class="donut-total">${total}</text>
+					<text x="${c}" y="${c + 16}" text-anchor="middle" dominant-baseline="middle" class="donut-caption">orders</text>
+				</svg>`
+				: `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="18" class="donut-track"/></svg>`;
+			legendEl.innerHTML = Object.entries(statusMap).map(([label, v]) => `<div class="legend-item${v.count ? '' : ' is-zero'}">
+				<span class="legend-dot" style="background:${v.color}"></span>
+				<span class="legend-label">${label}</span>
+				<strong>${v.count}</strong>
+				<span class="legend-pct">${total ? Math.round((v.count / total) * 100) : 0}%</span>
+			</div>`).join('');
+			if (statusSubEl) statusSubEl.textContent = total ? `${completionRate}% completed` : 'No orders yet';
 		}
 
-		// Top items
+		// Top sellers: packages, trays and lechon by quantity
 		const topEl = document.getElementById('analytics-top-items');
 		if (topEl) {
 			const agg: Record<string, { qty: number; rev: number }> = {};
@@ -8146,26 +8518,55 @@ ${paymentInfo.gcash.num}`;
 				if (it.price > 0 && isPackageOrTrayOrLechon(it.name)) {
 					let normName = normalizeItemName(it.name);
 					if (normName === '1 Whole Lechon Baboy') {
-						if (it.price === 15999) {
-							normName = 'Set A Lechon Package';
-						} else if (it.price === 18675) {
-							normName = 'Set B Lechon Package';
-						} else if (it.price === 19999) {
-							normName = 'Set C Lechon Package';
-						}
+						if (it.price === 15999) normName = 'Set A Lechon Package';
+						else if (it.price === 18675) normName = 'Set B Lechon Package';
+						else if (it.price === 19999) normName = 'Set C Lechon Package';
 					}
 					if (!agg[normName]) agg[normName] = { qty: 0, rev: 0 };
 					agg[normName].qty += it.quantity;
 					agg[normName].rev += it.total;
 				}
 			}));
-			const sorted = Object.entries(agg).sort((a,b) => b[1].qty - a[1].qty).slice(0, 6);
-			topEl.innerHTML = sorted.map(([name, d], i) => `<div class="analytics-top-item">
-				<span class="ati-rank">#${i+1}</span>
-				<span class="ati-name">${name}</span>
-				<span class="ati-qty">${d.qty} sold</span>
-				<span class="ati-rev">₱${d.rev.toLocaleString('en-US',{minimumFractionDigits:2})}</span>
-			</div>`).join('') || '<span style="color:var(--text-muted);font-size:0.8rem;padding:8px">No sales data.</span>';
+			const sorted = Object.entries(agg).sort((a, b) => b[1].qty - a[1].qty || b[1].rev - a[1].rev).slice(0, 7);
+			const maxQty = sorted.length ? sorted[0][1].qty : 1;
+			topEl.innerHTML = sorted.length
+				? `<ol class="top-list">${sorted.map(([name, d], i) => `<li class="top-row">
+					<span class="top-rank">${i + 1}</span>
+					<div class="top-main">
+						<span class="top-name">${escapeHtml(name)}</span>
+						<span class="top-meter" aria-hidden="true"><span style="width:${(d.qty / maxQty) * 100}%"></span></span>
+					</div>
+					<span class="top-qty">${d.qty} sold</span>
+					<span class="top-rev">${pesoAmt(d.rev)}</span>
+				</li>`).join('')}</ol>`
+				: '<p class="an-empty">No sales yet. Packages, trays and lechon show here once they are ordered.</p>';
+		}
+
+		// Busiest days: orders (not cancelled) by delivery weekday, Monday first
+		const daysEl = document.getElementById('analytics-weekdays');
+		const daysSubEl = document.getElementById('an-days-sub');
+		if (daysEl) {
+			const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+			const counts = [0, 0, 0, 0, 0, 0, 0];
+			valid.forEach(o => {
+				const d = orderYmd(o);
+				if (d) counts[(new Date(Date.UTC(d[0], d[1] - 1, d[2])).getUTCDay() + 6) % 7]++;
+			});
+			const max = Math.max(...counts);
+			if (!max) {
+				daysEl.innerHTML = '<p class="an-empty">No orders yet.</p>';
+				if (daysSubEl) daysSubEl.textContent = 'Orders by delivery day';
+			} else {
+				daysEl.innerHTML = `<ul class="day-list">${counts.map((n, i) => `<li class="day-row${n === max ? ' is-max' : ''}">
+					<span class="day-name" title="${names[i]}">${names[i].slice(0, 3)}</span>
+					<span class="day-meter" aria-hidden="true"><span style="width:${(n / max) * 100}%"></span></span>
+					<span class="day-count">${n}</span>
+				</li>`).join('')}</ul>`;
+				const busiest = names.filter((_, i) => counts[i] === max);
+				if (daysSubEl) daysSubEl.textContent = busiest.length > 1
+					? `${busiest.join(' and ')} are busiest, ${max} orders each`
+					: `${busiest[0]} is busiest, with ${max} order${max === 1 ? '' : 's'}`;
+			}
 		}
 	}
 
