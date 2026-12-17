@@ -1447,6 +1447,13 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 
 	@media (min-width: 768px) {
 		.main-content {
+			padding: 36px 32px;
+		}
+	}
+
+	/* Generous side margins only where there is width to spare */
+	@media (min-width: 1280px) {
+		.main-content {
 			padding: 40px 56px;
 		}
 	}
@@ -1548,13 +1555,21 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	}
 
 	/* ===== AT A GLANCE (Today / Tomorrow / Balance to collect) ===== */
+	/* Follows the dashboard's own width (sidebar open or collapsed), never leaving a card alone with a gap beside it:
+	   one row of three when wide; Today + Tomorrow over a full-width Balance in between; stacked on phones. */
+	#view-dashboard { container: dashboard / inline-size; }
 	.glance-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+		grid-template-columns: minmax(0, 1fr);
 		gap: 24px;
 	}
-	@media (min-width: 1200px) {
+	@container dashboard (min-width: 480px) {
+		.glance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.glance-grid > :nth-child(3) { grid-column: 1 / -1; }
+	}
+	@container dashboard (min-width: 960px) {
 		.glance-grid { grid-template-columns: 1fr 1fr 1.4fr; }
+		.glance-grid > :nth-child(3) { grid-column: auto; }
 	}
 	.glance-card {
 		display: flex;
@@ -1953,12 +1968,20 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	/* Upcoming orders styled globally in <style is:global> */
 
 	/* ===== ORDER HISTORY ===== */
-	.view-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
-	.toolbar-left { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; min-width: 0; flex: 1 1 260px; }
+	/* Search, date range and Export on one row; when space is tight, search and Export share the top row and the dates go underneath */
+	.view-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "search dates export"; align-items: center; gap: 12px; min-width: 0; }
+	.toolbar-left { display: contents; }
+	.view-toolbar .search-box { grid-area: search; }
+	.view-toolbar .date-range-group { grid-area: dates; }
+	.view-toolbar .btn-export { grid-area: export; }
+	@container history (max-width: 820px) {
+		.view-toolbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "search export" "dates dates"; }
+	}
 	.search-box { display: flex; align-items: center; gap: 8px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-pill); padding: 8px 14px; flex: 1 1 220px; min-width: 0; max-width: 100%; }
 	.search-box svg { color: var(--text-muted); flex-shrink: 0; }
 	.search-box input { background: transparent; border: none; outline: none; color: var(--text-primary); font-family: var(--font-family); font-size: 0.875rem; width: 100%; min-width: 0; }
 	.date-range-group { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-muted); flex-wrap: wrap; min-width: 0; }
+	.date-range-group { flex-wrap: nowrap; }
 	.date-range-group input[type="date"] { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 8px 10px; color: var(--text-primary); font-family: var(--font-family); font-size: 0.8rem; outline: none; flex: 1 1 130px; min-width: 0; }
 	.btn-export { background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 8px 16px; border-radius: var(--radius-pill); font-family: var(--font-family); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: var(--transition-smooth); }
 	.btn-export:hover { background: var(--bg-card-hover); color: var(--text-primary); }
@@ -2557,7 +2580,16 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.history-card.row-clickable:hover { border-color: var(--border-color-hover); }
 	tr.row-upcoming { background: var(--accent-primary-light) !important; }
 
+	#view-order-history { container: history / inline-size; }
 	.history-table-wrap { padding: 8px 0; overflow-x: auto; container-type: inline-size; }
+	.hist-when { white-space: nowrap; }
+	.hist-date { display: block; font-size: 0.82rem; color: var(--text-primary); }
+	.hist-time { display: block; margin-top: 2px; font-size: 0.75rem; color: var(--text-muted); }
+	/* Too narrow for the table (phone, or tablet beside the rail): show the same orders as cards, two per row when they fit */
+	@container history (max-width: 760px) {
+		#view-order-history .history-table-wrap { display: none; }
+		#view-order-history .history-cards { display: grid; }
+	}
 	/* Balance shown under the total only once the Balance column is hidden (see the container queries below). */
 	.hist-sub-balance { display: none; margin-top: 2px; font-size: 0.75rem; font-weight: 600; color: var(--accent-primary); white-space: nowrap; }
 	.hist-sub-balance .is-settled { color: var(--status-completed); font-weight: 800; }
@@ -2611,7 +2643,9 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	@container (max-width: 900px) {
 		.history-table th:nth-child(5), .history-table td:nth-child(5) { display: none; }
 		.hist-sub-balance { display: block; }
-		.history-table td.customer-cell { min-width: 190px; }
+		.history-table td.customer-cell { min-width: 170px; }
+		.history-table th:first-child, .history-table td:first-child { padding-left: 22px !important; }
+		.history-table th:last-child, .history-table td:last-child { padding-right: 22px !important; }
 	}
 	.table-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 48px; color: var(--text-muted); font-size: 0.875rem; }
 	.table-item-entry-more {
@@ -3708,7 +3742,8 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	/* === Order History: phone card list (hidden until the table is dropped) === */
 	.history-cards {
 		display: none;
-		flex-direction: column;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+		align-items: start;
 		gap: 12px;
 		padding: 12px;
 	}
@@ -3891,10 +3926,6 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		.kds-day:has(> .kds-later) .kds-day-head { margin: 0 16px 8px; }
 		.kds-row { padding: 12px 16px; }
 
-		/* Eight columns will never fit a phone: hide the table and show the
-		   card list that renderHistoryView() renders alongside it. */
-		.history-table-wrap { display: none; }
-		.history-cards { display: flex; }
 	}
 
 	@media (max-width: 400px) {
@@ -8264,7 +8295,11 @@ ${paymentInfo.gcash.num}`;
 					<td style="font-weight:700">₱${o.total.toLocaleString('en-US',{minimumFractionDigits:2})}<span class="hist-sub-balance">${o.status === 'Completed' ? '<span class="is-settled">Settled</span>' : `Balance ₱${o.balance.toLocaleString('en-US',{minimumFractionDigits:2})}`}</span></td>
 					<td style="color:var(--status-preparing)">₱${o.downpayment.toLocaleString('en-US',{minimumFractionDigits:2})}</td>
 					<td style="color:var(--accent-primary)">₱${o.balance.toLocaleString('en-US',{minimumFractionDigits:2})}${o.status === 'Completed' ? ' <span style="font-size:0.7rem;color:var(--status-completed);font-weight:800;display:block;">Settled</span>' : ''}</td>
-					<td style="color:var(--text-secondary);font-size:0.8rem">${o.deliveryDateTime ? formatDateTime12h(o.deliveryDateTime) : formatDateTime12h(o.date)}</td>
+					<td class="hist-when">${(() => {
+						const d = new Date((o.deliveryDateTime || o.date || '').replace(' ', 'T'));
+						if (isNaN(d.getTime())) return escapeHtml(o.deliveryDateTime || o.date || '');
+						return `<span class="hist-date">${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span><span class="hist-time">${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>`;
+					})()}</td>
 					<td><span class="status-badge ${sc}">${o.status}</span></td>
 				</tr>`;
 			}).join('');
