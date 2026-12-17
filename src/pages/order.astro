@@ -68,7 +68,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							<span class="val maribank-name">Christy Montejo</span>
 							<span class="label">Account Number:</span>
 							<span class="val monospace maribank-num">11953471393</span>
-							<div class="pay-qr" hidden><img class="pay-qr-img" alt="Maribank QR code" loading="lazy" /><a class="pay-qr-save" download>Save QR</a></div>
+							<div class="pay-qr" hidden><button type="button" class="pay-qr-zoom" aria-label="Enlarge the Maribank QR code"><img class="pay-qr-img" alt="Maribank QR code" loading="lazy" /><span class="pay-qr-hint">Tap to enlarge</span></button><div class="pay-qr-actions"><button type="button" class="pay-qr-open">Enlarge</button><a class="pay-qr-save" download>Save QR</a></div></div>
 						</div>
 					</div>
 
@@ -82,7 +82,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							<span class="val gcash-name">Christy Montejo</span>
 							<span class="label">Mobile Number:</span>
 							<span class="val monospace gcash-num">09760721404</span>
-							<div class="pay-qr" hidden><img class="pay-qr-img" alt="GCash QR code" loading="lazy" /><a class="pay-qr-save" download>Save QR</a></div>
+							<div class="pay-qr" hidden><button type="button" class="pay-qr-zoom" aria-label="Enlarge the GCash QR code"><img class="pay-qr-img" alt="GCash QR code" loading="lazy" /><span class="pay-qr-hint">Tap to enlarge</span></button><div class="pay-qr-actions"><button type="button" class="pay-qr-open">Enlarge</button><a class="pay-qr-save" download>Save QR</a></div></div>
 						</div>
 					</div>
 				</div>
@@ -569,7 +569,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 										<span class="val maribank-name">Christy Montejo</span>
 										<span class="label">Account Number:</span>
 										<span class="val monospace maribank-num">11953471393</span>
-										<div class="pay-qr" hidden><img class="pay-qr-img" alt="Maribank QR code" loading="lazy" /><a class="pay-qr-save" download>Save QR</a></div>
+										<div class="pay-qr" hidden><button type="button" class="pay-qr-zoom" aria-label="Enlarge the Maribank QR code"><img class="pay-qr-img" alt="Maribank QR code" loading="lazy" /><span class="pay-qr-hint">Tap to enlarge</span></button><div class="pay-qr-actions"><button type="button" class="pay-qr-open">Enlarge</button><a class="pay-qr-save" download>Save QR</a></div></div>
 									</div>
 								</div>
 								<div class="payment-box" data-method="gcash">
@@ -582,7 +582,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 										<span class="val gcash-name">Christy Montejo</span>
 										<span class="label">Mobile Number:</span>
 										<span class="val monospace gcash-num">09760721404</span>
-										<div class="pay-qr" hidden><img class="pay-qr-img" alt="GCash QR code" loading="lazy" /><a class="pay-qr-save" download>Save QR</a></div>
+										<div class="pay-qr" hidden><button type="button" class="pay-qr-zoom" aria-label="Enlarge the GCash QR code"><img class="pay-qr-img" alt="GCash QR code" loading="lazy" /><span class="pay-qr-hint">Tap to enlarge</span></button><div class="pay-qr-actions"><button type="button" class="pay-qr-open">Enlarge</button><a class="pay-qr-save" download>Save QR</a></div></div>
 									</div>
 								</div>
 							</div>
@@ -654,7 +654,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 								<span class="val maribank-name">Christy Montejo</span>
 								<span class="label">Account Number:</span>
 								<span class="val monospace maribank-num">11953471393</span>
-								<div class="pay-qr" hidden><img class="pay-qr-img" alt="Maribank QR code" loading="lazy" /><a class="pay-qr-save" download>Save QR</a></div>
+								<div class="pay-qr" hidden><button type="button" class="pay-qr-zoom" aria-label="Enlarge the Maribank QR code"><img class="pay-qr-img" alt="Maribank QR code" loading="lazy" /><span class="pay-qr-hint">Tap to enlarge</span></button><div class="pay-qr-actions"><button type="button" class="pay-qr-open">Enlarge</button><a class="pay-qr-save" download>Save QR</a></div></div>
 							</div>
 						</div>
 
@@ -668,7 +668,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 								<span class="val gcash-name">Christy Montejo</span>
 								<span class="label">Mobile Number:</span>
 								<span class="val monospace gcash-num">09760721404</span>
-								<div class="pay-qr" hidden><img class="pay-qr-img" alt="GCash QR code" loading="lazy" /><a class="pay-qr-save" download>Save QR</a></div>
+								<div class="pay-qr" hidden><button type="button" class="pay-qr-zoom" aria-label="Enlarge the GCash QR code"><img class="pay-qr-img" alt="GCash QR code" loading="lazy" /><span class="pay-qr-hint">Tap to enlarge</span></button><div class="pay-qr-actions"><button type="button" class="pay-qr-open">Enlarge</button><a class="pay-qr-save" download>Save QR</a></div></div>
 							</div>
 						</div>
 					</div>
@@ -715,6 +715,18 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		</div>
 		<button type="button" class="form-toast-close" id="form-toast-close" aria-label="Close">&times;</button>
 	</div>
+
+	<!-- Big QR code (tap a QR or "Enlarge" in a payment box) -->
+	<dialog class="qr-viewer" id="qr-viewer" aria-labelledby="qr-viewer-title">
+		<div class="qr-viewer-head">
+			<h3 id="qr-viewer-title">Scan to pay</h3>
+			<button type="button" class="qr-viewer-close" id="qr-viewer-close" aria-label="Close">&times;</button>
+		</div>
+		<img class="qr-viewer-img" id="qr-viewer-img" alt="" />
+		<p class="qr-viewer-acct" id="qr-viewer-acct"></p>
+		<p class="qr-viewer-tip">Scan it from another phone, or save it and upload it in your GCash / Maribank app.</p>
+		<a class="pay-qr-save qr-viewer-save" id="qr-viewer-save" download>Save QR</a>
+	</dialog>
 </Layout>
 
 <style is:global>
@@ -757,6 +769,37 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border-color);
 	}
 	.pay-qr-save:hover { background: var(--accent-primary); color: #fff; border-color: var(--accent-primary); }
+	.pay-qr-zoom { position: relative; display: block; width: 100%; max-width: 180px; padding: 0; border: none; background: none; cursor: zoom-in; border-radius: 8px; }
+	.pay-qr-zoom .pay-qr-img { display: block; max-width: none; }
+	.pay-qr-zoom:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+	.pay-qr-hint {
+		position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap;
+		padding: 2px 9px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 0.68rem; font-weight: 700;
+		opacity: 0; transition: opacity 0.15s;
+	}
+	.pay-qr-zoom:hover .pay-qr-hint, .pay-qr-zoom:focus-visible .pay-qr-hint { opacity: 1; }
+	@media (hover: none) { .pay-qr-hint { display: none; } }
+	.pay-qr-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+	.pay-qr-open {
+		font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--accent-primary); background: none; cursor: pointer;
+		padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border-color);
+	}
+	.pay-qr-open:hover { background: var(--accent-primary); color: #fff; border-color: var(--accent-primary); }
+	.qr-viewer {
+		margin: auto; max-height: 92vh; overflow: auto;
+		width: min(92vw, 420px); padding: 0 0 18px; border: 1px solid var(--border-color); border-radius: var(--radius);
+		background: var(--bg-primary); color: var(--text-primary); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); text-align: center;
+	}
+	.qr-viewer[open] { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+	.qr-viewer::backdrop { background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(3px); }
+	.qr-viewer-head { align-self: stretch; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--border-color); }
+	.qr-viewer-head h3 { margin: 0; font-size: 1rem; font-weight: 800; }
+	.qr-viewer-close { width: 40px; height: 40px; border: none; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font-size: 1.7rem; line-height: 1; cursor: pointer; }
+	.qr-viewer-close:hover { background: rgba(var(--tint-rgb), 0.06); color: var(--text-primary); }
+	.qr-viewer-img { width: min(80vw, 340px); aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 12px; padding: 10px; margin-top: 6px; }
+	.qr-viewer-acct { margin: 0; font-weight: 800; font-size: 0.95rem; }
+	.qr-viewer-acct:empty { display: none; }
+	.qr-viewer-tip { margin: 0; padding: 0 20px; font-size: 0.8rem; color: var(--text-secondary); }
 	.pay-review-card {
 		background: rgba(var(--tint-rgb), 0.02); border: 1.5px solid var(--accent-primary); border-radius: var(--radius);
 		padding: 18px; display: flex; flex-direction: column; gap: 14px;
@@ -2192,10 +2235,35 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					if (m.qr) {
 						qr.querySelector<HTMLImageElement>('.pay-qr-img')!.src = m.qr;
 						qr.querySelector<HTMLAnchorElement>('.pay-qr-save')!.href = `${m.qr}&download=1`;
+						qr.dataset.label = `${box.dataset.method === 'gcash' ? 'GCash' : 'Maribank'} · ${m.name} · ${m.num}`;
+						qr.dataset.src = m.qr;
 					}
 				}
 			});
 		} catch { /* keep the details already on the page */ }
+	}
+
+	/** Big QR view: tap a QR code (or "Enlarge") in any payment box. */
+	function setupQrViewer() {
+		const dlg = document.getElementById('qr-viewer') as HTMLDialogElement | null;
+		if (!dlg) return;
+		const open = (qr: HTMLElement) => {
+			if (!qr.dataset.src) return;
+			const label = qr.dataset.label || '';
+			(document.getElementById('qr-viewer-img') as HTMLImageElement).src = qr.dataset.src;
+			(document.getElementById('qr-viewer-img') as HTMLImageElement).alt = `${label.split(' · ')[0]} QR code`;
+			document.getElementById('qr-viewer-title')!.textContent = `Scan to pay with ${label.split(' · ')[0] || 'this QR'}`;
+			document.getElementById('qr-viewer-acct')!.textContent = label.split(' · ').slice(1).join(' · ');
+			(document.getElementById('qr-viewer-save') as HTMLAnchorElement).href = `${qr.dataset.src}&download=1`;
+			dlg.showModal();
+		};
+		document.addEventListener('click', (e) => {
+			const trigger = (e.target as HTMLElement).closest('.pay-qr-zoom, .pay-qr-open');
+			const qr = trigger?.closest<HTMLElement>('.pay-qr');
+			if (qr) open(qr);
+		});
+		document.getElementById('qr-viewer-close')?.addEventListener('click', () => dlg.close());
+		dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // tap outside
 	}
 
 	function applySharedSettingsFromUrl() {
@@ -2320,6 +2388,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	// Load Order
 	document.addEventListener('DOMContentLoaded', async () => {
 		loadPaymentMethods(); // in parallel with the order
+		setupQrViewer();
 		const urlParams = new URLSearchParams(window.location.search);
 		const id = urlParams.get('id');
 
