@@ -2917,6 +2917,23 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		return restored;
 	}
 
+	/**
+	 * After a refresh (or reopening the link), go back to the step they were on, but only as far as
+	 * each step's own checks allow: the same ones the Next buttons run. Step 4 isn't a draft step.
+	 */
+	function resumeStep(saved: unknown) {
+		const step = Math.min(Math.floor(Number(saved)) || 1, 3);
+		if (step < 2 || !currentOrder?.items.length) return;
+		if (missingDesserts().length || addedMissingDessert().length) return;
+		if (verifyCheckbox) verifyCheckbox.checked = true; // they ticked it to get past step 1
+		updateContinueState();
+		goToStep(2);
+		// The step 2 submit handler checks the fields again and fills in the Review page.
+		if (step === 3 && step2Problems().length === 0) {
+			customerInfoForm?.dispatchEvent(new Event('submit', { cancelable: true }));
+		}
+	}
+
 	async function setupDraft() {
 		if (!currentOrder) return;
 		const t = new URLSearchParams(window.location.search).get('t');
@@ -2935,6 +2952,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			const note = document.getElementById('draft-restored-note');
 			if (note) note.hidden = false;
 		}
+		resumeStep(pick?.step);
 		draftReady = true;
 
 		// Tells the dashboard the link was opened (and keeps the server copy current).
