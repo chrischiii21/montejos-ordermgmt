@@ -1,9 +1,9 @@
 // Items a customer adds to their order from the order link ("Want to add more?").
 // Used by the order page (to show prices and totals) and by the server (src/pages/api/update-order.ts),
 // which re-checks everything: only items on the menu, menu prices, sensible quantities, and a dessert
-// for Bilao packages. The customer can only add; the shop's items can't be changed from the link.
+// for Bilao packages, whole or chopped for lechon belly. The customer can only add; the shop's items can't be changed from the link.
 
-import { MENU_ITEMS, DESSERT_OPTIONS, isBilaoPackage, applyDessertChoice } from './menu';
+import { MENU_ITEMS, DESSERT_OPTIONS, isBilaoPackage, applyDessertChoice, BELLY_CUT_OPTIONS, hasLechonBelly, applyBellyCut } from './menu';
 
 export const MAX_ADDED_LINES = 20;
 export const MAX_ADDED_QTY = 50;
@@ -12,6 +12,7 @@ export interface AddedItemInput {
 	name: string;
 	quantity: number;
 	dessert?: string;
+	cut?: string;               // lechon belly: 'Whole' or 'Chopped'
 }
 
 export interface AddedItem {
@@ -22,9 +23,28 @@ export interface AddedItem {
 	total: number;
 	customInclusions: string[];
 	dessert?: string;
+	cut?: string;
+}
+
+/** Suffix for a half tray, as the dashboard saves it: "Calamares (Tray) (Half Tray)". */
+export const HALF_TRAY_SUFFIX = ' (Half Tray)';
+
+/** Food-tray dishes sold by the tray ("… (Tray)") can also be ordered as a half tray. */
+export function canBeHalfTray(menuName: string): boolean {
+	return /\(Tray\)$/.test(menuName) && MENU_ITEMS.some(c => c.category.startsWith('Food Trays') && c.items.some(i => i.name === menuName));
+}
+
+/** Half tray price, same rule as the dashboard: half the full tray plus ₱50. */
+export function halfTrayPrice(fullPrice: number): number {
+	return parseFloat((fullPrice / 2 + 50).toFixed(2));
 }
 
 export function menuPrice(name: string): number | null {
+	if (name.endsWith(HALF_TRAY_SUFFIX)) {
+		const full = name.slice(0, -HALF_TRAY_SUFFIX.length);
+		const p = canBeHalfTray(full) ? menuPrice(full) : null;
+		return p === null ? null : halfTrayPrice(p);
+	}
 	for (const cat of MENU_ITEMS) {
 		const item = cat.items.find(i => i.name === name);
 		if (item) return item.price;
@@ -54,25 +74,31 @@ export function cleanAddedItems(raw: unknown): { items: AddedItem[]; error?: str
 			dessert = typeof r?.dessert === 'string' ? r.dessert.trim() : '';
 			if (!DESSERT_OPTIONS.includes(dessert)) return { items: [], error: `Please choose a dessert for the ${name} you added.` };
 		}
-		const key = `${name}|${dessert ?? ''}`;
+		let cut: string | undefined;
+		if (hasLechonBelly(name)) {
+			cut = typeof r?.cut === 'string' ? r.cut.trim() : '';
+			if (!BELLY_CUT_OPTIONS.includes(cut)) return { items: [], error: `Please choose whole or chopped for the ${name} you added.` };
+		}
+		const key = `${name}|${dessert ?? ''}|${cut ?? ''}`;
 		const prev = merged.get(key);
-		merged.set(key, { name, dessert, quantity: (prev?.quantity ?? 0) + quantity });
+		merged.set(key, { name, dessert, cut, quantity: (prev?.quantity ?? 0) + quantity });
 	}
 	if (merged.size > MAX_ADDED_LINES) return { items: [], error: `You can add up to ${MAX_ADDED_LINES} different items here. Please message us for bigger orders.` };
 
 	const items: AddedItem[] = [];
-	for (const { name, quantity, dessert } of merged.values()) {
+	for (const { name, quantity, dessert, cut } of merged.values()) {
 		if (quantity > MAX_ADDED_QTY) return { items: [], error: `For more than ${MAX_ADDED_QTY} of one item, please message us.` };
 		const price = menuPrice(name)!;
 		const saved = dessert ? applyDessertChoice(name, [], dessert) : { name, customInclusions: [] as string[] };
 		items.push({
-			name: saved.name,
+			name: cut ? applyBellyCut(saved.name, cut) : saved.name,
 			menuName: name,
 			quantity,
 			price,
 			total: parseFloat((price * quantity).toFixed(2)),
 			customInclusions: saved.customInclusions,
-			...(dessert ? { dessert } : {})
+			...(dessert ? { dessert } : {}),
+			...(cut ? { cut } : {})
 		});
 	}
 	return { items };

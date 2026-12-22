@@ -22,7 +22,8 @@ export interface PrepGroup {
 }
 
 export function normalizeItemName(name: string): string {
-	let n = name.trim();
+	// The customer's whole/chopped choice ("[Belly: Chopped]") isn't part of the dish.
+	let n = name.replace(/\s*\[Belly:[^\]]*\]/i, '').trim();
 	// Replace multiple spaces
 	n = n.replace(/\s+/g, ' ');
 	// Convert "Kilos" to "kilos", etc.

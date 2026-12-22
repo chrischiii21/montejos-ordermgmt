@@ -137,13 +137,15 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		<div id="portal-loading" aria-busy="true">
 			<p class="sr-only" role="status">Loading your order…</p>
 			<div class="step-indicator" aria-hidden="true">
-				<div class="step active"><span class="step-num">1</span><span class="step-text">Verify Items</span></div>
+				<div class="step active"><span class="step-num">1</span><span class="step-text">Date &amp; Time</span></div>
 				<div class="step-line"></div>
-				<div class="step"><span class="step-num">2</span><span class="step-text">Delivery Info</span></div>
+				<div class="step"><span class="step-num">2</span><span class="step-text">Your Items</span></div>
 				<div class="step-line"></div>
-				<div class="step"><span class="step-num">3</span><span class="step-text">Review Details</span></div>
+				<div class="step"><span class="step-num">3</span><span class="step-text">Your Details</span></div>
 				<div class="step-line"></div>
-				<div class="step"><span class="step-num">4</span><span class="step-text">Secure Payment</span></div>
+				<div class="step"><span class="step-num">4</span><span class="step-text">Review</span></div>
+				<div class="step-line"></div>
+				<div class="step"><span class="step-num">5</span><span class="step-text">Pay &amp; Confirm</span></div>
 			</div>
 			<section class="glass-panel step-content-card" aria-hidden="true">
 				<div class="card-header-group">
@@ -166,31 +168,76 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 		<!-- Wizard Portal -->
 		<main id="portal-wizard" class="animate-fade-in" style="display: none;">
-			<!-- Step Indicator -->
+			<!-- Step Indicator: 5 steps; the receipt screen after submitting has no number -->
 			<div class="step-indicator">
 				<div class="step active" id="step-1-indicator">
 					<span class="step-num">1</span>
-					<span class="step-text">Verify Items</span>
+					<span class="step-text">Date &amp; Time</span>
 				</div>
 				<div class="step-line" id="line-1-indicator"></div>
 				<div class="step" id="step-2-indicator">
 					<span class="step-num">2</span>
-					<span class="step-text">Delivery Info</span>
+					<span class="step-text">Your Items</span>
 				</div>
 				<div class="step-line" id="line-2-indicator"></div>
 				<div class="step" id="step-3-indicator">
 					<span class="step-num">3</span>
-					<span class="step-text">Review Details</span>
+					<span class="step-text">Your Details</span>
 				</div>
 				<div class="step-line" id="line-3-indicator"></div>
 				<div class="step" id="step-4-indicator">
 					<span class="step-num">4</span>
-					<span class="step-text">Secure Payment</span>
+					<span class="step-text">Review</span>
+				</div>
+				<div class="step-line" id="line-4-indicator"></div>
+				<div class="step" id="step-5-indicator">
+					<span class="step-num">5</span>
+					<span class="step-text">Pay &amp; Confirm</span>
 				</div>
 			</div>
 
-			<!-- Step 1 Content: Order Verification -->
-			<section id="step-1-content" class="glass-panel step-content-card">
+			<!-- Step 1: Date & time. Tap a day on the calendar, then a time. Fills the hidden field as "YYYY-MM-DDTHH:MM". -->
+			<section id="step-date-content" class="glass-panel step-content-card">
+				<div class="card-header-group">
+					<h3>When do you need your order?</h3>
+					<p>Pick a day on the calendar, then choose a time.</p>
+				</div>
+
+				<div class="form-group dt-first" id="cust-datetime-group">
+					<span class="field-label sr-only" id="cust-datetime-label">Date and time of your order</span>
+					<div class="dt-picker">
+						<input type="hidden" id="cust-input-datetime" />
+						<div class="dt-cal" role="group" aria-labelledby="cust-datetime-label">
+							<div class="dt-cal-head">
+								<button type="button" class="dt-nav" id="dt-prev" aria-label="Previous month">&#8249;</button>
+								<strong class="dt-month" id="dt-month" aria-live="polite"></strong>
+								<button type="button" class="dt-nav" id="dt-next" aria-label="Next month">&#8250;</button>
+							</div>
+							<div class="dt-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+							<div class="dt-days" id="dt-days"></div>
+							<ul class="dt-blocked-note" id="dt-blocked-note" hidden></ul>
+						</div>
+						<div class="dt-times" id="dt-times">
+							<p class="dt-step" id="dt-time-hint">Pick a date first, then choose a time.</p>
+							<div id="dt-time-groups"></div>
+						</div>
+						<p class="dt-summary" id="dt-summary" aria-live="polite" hidden></p>
+					</div>
+					<span class="error-message">Please choose a date and a time</span>
+				</div>
+
+				<p class="dessert-required-note" id="date-required-note" role="status" style="display: none;"></p>
+
+				<div class="form-actions-right">
+					<button type="button" class="btn btn-primary" id="btn-goto-items" disabled>
+						<span>Next: Your Items</span>
+						<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+					</button>
+				</div>
+			</section>
+
+			<!-- Step 2: Items (the shop's, plus any the customer adds) -->
+			<section id="step-1-content" class="glass-panel step-content-card" style="display: none;">
 				<div class="card-header-group">
 					<h3 id="step1-title">Review Your Food Order</h3>
 					<p id="step1-sub">Please review the list of dishes ordered by the organizer for accuracy.</p>
@@ -199,7 +246,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				<!-- Payment Location Notice Banner -->
 				<div class="payment-notice-banner animate-fade-in" style="background: rgba(214, 54, 31, 0.08); border: 1.5px solid rgba(214, 54, 31, 0.2); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 20px; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; text-align: left; display: flex; align-items: flex-start; gap: 10px;">
 					<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 1px; flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>
-					<span id="payment-notice-text"><strong>Notice:</strong> The payment details (GCash/Maribank) are shown on the Review step. Send your downpayment there, then attach the screenshot of your payment to submit your order.</span>
+					<span id="payment-notice-text"><strong>Notice:</strong> The payment details (GCash/Maribank) are shown on the last step (Pay &amp; Confirm). Send your downpayment there, then attach the screenshot of your payment to submit your order.</span>
 				</div>
 
 				<p class="draft-restored-note" id="draft-restored-note" hidden>We restored what you filled in earlier. You can continue where you left off.</p>
@@ -271,7 +318,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 				<p class="dessert-required-note" id="dessert-required-note" role="status" style="display: none;"></p>
 
-				<div class="form-actions-right">
+				<div class="form-actions-right" style="display: flex; gap: 12px; justify-content: flex-end;">
+					<button type="button" class="btn btn-secondary" id="btn-backto-date">Back</button>
 					<button type="button" class="btn btn-primary" id="btn-goto-step-2" disabled>
 						<span>Verify & Continue</span>
 						<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
@@ -412,29 +460,6 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						<span class="error-message">Please write your full address details: street or purok, and a nearby landmark</span>
 					</div>
 
-					<!-- Date & time: tap a day on the calendar, then a time. Fills the hidden field as "YYYY-MM-DDTHH:MM". -->
-					<div class="form-group" id="cust-datetime-group">
-						<span class="field-label" id="cust-datetime-label">Delivery/Meetup Date & Time</span>
-						<div class="dt-picker">
-							<input type="hidden" id="cust-input-datetime" />
-							<div class="dt-cal" role="group" aria-labelledby="cust-datetime-label">
-								<div class="dt-cal-head">
-									<button type="button" class="dt-nav" id="dt-prev" aria-label="Previous month">&#8249;</button>
-									<strong class="dt-month" id="dt-month" aria-live="polite"></strong>
-									<button type="button" class="dt-nav" id="dt-next" aria-label="Next month">&#8250;</button>
-								</div>
-								<div class="dt-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-								<div class="dt-days" id="dt-days"></div>
-								<ul class="dt-blocked-note" id="dt-blocked-note" hidden></ul>
-							</div>
-							<div class="dt-times" id="dt-times">
-								<p class="dt-step" id="dt-time-hint">Pick a date first, then choose a time.</p>
-								<div id="dt-time-groups"></div>
-							</div>
-							<p class="dt-summary" id="dt-summary" aria-live="polite" hidden></p>
-						</div>
-						<span class="error-message">Please choose a date and a time</span>
-					</div>
 
 					<!-- Optional note to the shop: shown on the owners' Telegram alerts, reminders and dashboard. -->
 					<div class="form-group">
@@ -569,7 +594,27 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							</div>
 						</div>
 					</div>
+				</div>
 
+				<div class="form-actions-right" style="margin-top: 10px; display: flex; gap: 12px; justify-content: flex-end;">
+					<button type="button" class="btn btn-secondary" id="btn-backto-step-2">
+						Back
+					</button>
+					<button type="button" class="btn btn-primary" id="btn-goto-pay">
+						<span>Next: Pay &amp; Confirm</span>
+						<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+					</button>
+				</div>
+			</section>
+
+			<!-- Step 5: Pay the downpayment, attach the screenshot, submit -->
+			<section id="step-pay-content" class="glass-panel step-content-card" style="display: none;">
+				<div class="card-header-group">
+					<h3>Pay &amp; Confirm Your Order</h3>
+					<p>Send your downpayment, attach the screenshot, then submit your order.</p>
+				</div>
+
+				<div style="display: flex; flex-direction: column; gap: 20px; text-align: left;">
 					<!-- Pay + attach the receipt: required before Submit (screenshot sent with the details, src/lib/payment-proof-client.ts) -->
 					<div class="review-card pay-review-card" id="pay-review-card">
 						<h4 class="pay-review-title">
@@ -621,11 +666,11 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				</div>
 
 				<div class="form-actions-right" style="margin-top: 10px; display: flex; gap: 12px; justify-content: flex-end;">
-					<button type="button" class="btn btn-secondary" id="btn-backto-step-2">
+					<button type="button" class="btn btn-secondary" id="btn-backto-review">
 						Back
 					</button>
 					<button type="button" class="btn btn-primary" id="btn-submit-order">
-						<span>Submit Order Details</span>
+						<span>Submit Order</span>
 						<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
 					</button>
 				</div>
@@ -1154,6 +1199,13 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		background: var(--accent-primary);
 		color: #fff;
 	}
+	.belly-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.belly-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+	.belly-opt.is-selected::before { content: none; }
+	.belly-opt-name { font-weight: 800; }
+	.belly-opt.is-selected .belly-opt-name::before { content: '✓ '; }
+	.belly-opt-hint { font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); }
+	.belly-opt.is-selected .belly-opt-hint { color: inherit; opacity: 0.85; }
 	.dessert-pick.is-done .dessert-pick-badge { background: var(--status-completed, #047857); }
 	.dessert-options {
 		display: grid;
@@ -1592,6 +1644,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	.add-row-text { display: flex; flex-direction: column; min-width: 0; }
 	.add-row-name { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
 	.add-row-price { font-size: 0.8rem; color: var(--text-secondary); }
+	/* Tray dishes: full and half tray lines under the dish name */
+	.add-row-tray > .add-row-name { display: block; margin-bottom: 8px; }
+	.add-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+	.add-size { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 10px; background: rgba(var(--tint-rgb), 0.035); border: 1px solid transparent; }
+	.add-size.is-on { border-color: rgba(214, 54, 31, 0.35); background: rgba(214, 54, 31, 0.06); }
+	.add-size-text { display: flex; flex-direction: column; min-width: 0; }
+	.add-size-name { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); }
+	@media (max-width: 460px) { .add-sizes { grid-template-columns: 1fr; } }
 	.qty-stepper { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 	.qty-btn {
 		width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border-color);
@@ -1622,6 +1682,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	/* Date & time picker */
 	.field-label { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
 	.form-group.invalid > .field-label { color: var(--status-cancelled); }
+	.dt-first { margin-bottom: 20px; text-align: left; }
+	.dt-first .field-hint { margin: 2px 0 10px; }
 	.dt-picker { display: flex; flex-direction: column; gap: 12px; }
 	.dt-cal, .dt-times {
 		border: 1px solid var(--border-color);
@@ -1651,20 +1713,35 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	   Still tappable to see why, but never selected. */
 	.dt-day.is-blocked {
 		cursor: not-allowed; color: var(--text-muted); font-weight: 500;
-		background: repeating-linear-gradient(135deg, rgba(var(--hairline-rgb), 0.1) 0 2px, transparent 2px 7px);
-		box-shadow: inset 0 0 0 1px rgba(var(--hairline-rgb), 0.08);
+		display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0;
+		background: repeating-linear-gradient(135deg, rgba(214, 54, 31, 0.07) 0 2px, transparent 2px 7px), rgba(var(--hairline-rgb), 0.03);
+		box-shadow: inset 0 0 0 1px rgba(214, 54, 31, 0.14);
+	}
+	.dt-day.is-blocked .dt-num { text-decoration: line-through; text-decoration-color: rgba(214, 54, 31, 0.55); text-decoration-thickness: 1.5px; line-height: 1; }
+	.dt-day.is-blocked .dt-tag {
+		font-size: 0.55rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1;
+		color: var(--accent-primary); padding: 2px 5px; border-radius: 999px; background: rgba(214, 54, 31, 0.1);
 	}
 	.dt-day.is-blocked.is-today { box-shadow: inset 0 0 0 1.5px var(--accent-primary); }
-	.dt-day.is-blocked:hover { background: repeating-linear-gradient(135deg, rgba(var(--hairline-rgb), 0.16) 0 2px, transparent 2px 7px); }
+	.dt-day.is-blocked:hover { background: repeating-linear-gradient(135deg, rgba(214, 54, 31, 0.11) 0 2px, transparent 2px 7px), rgba(var(--hairline-rgb), 0.04); }
+	@media (max-width: 380px) { .dt-day.is-blocked .dt-tag { font-size: 0.5rem; padding: 1px 3px; } }
 	.dt-day.is-blocked.is-flash { animation: dt-shake 0.3s; }
 	@keyframes dt-shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
 	@media (prefers-reduced-motion: reduce) { .dt-day.is-blocked.is-flash { animation: none; } }
 	/* Under the calendar: a key for the hatch, then each closed period with the shop's reason */
-	.dt-blocked-note { list-style: none; margin: 12px 0 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; border-radius: 10px; border: 1px solid rgba(var(--hairline-rgb), 0.1); background: rgba(var(--hairline-rgb), 0.03); font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; }
-	.dt-blocked-note li { display: flex; align-items: baseline; gap: 8px; }
+	.dt-blocked-note { list-style: none; margin: 12px 0 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-radius: 12px; border: 1px dashed rgba(214, 54, 31, 0.28); background: rgba(214, 54, 31, 0.03); font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; }
+	.dt-blocked-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 0 2px; }
 	.dt-blocked-key { font-weight: 700; color: var(--text-primary); }
-	.dt-blocked-swatch { flex-shrink: 0; align-self: center; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(var(--hairline-rgb), 0.14); background: repeating-linear-gradient(135deg, rgba(var(--hairline-rgb), 0.2) 0 2px, transparent 2px 5px); }
-	.dt-blocked-note strong { color: var(--text-primary); }
+	.dt-blocked-sub { color: var(--text-muted); font-size: 0.75rem; }
+	.dt-blocked-swatch { flex-shrink: 0; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(214, 54, 31, 0.25); background: repeating-linear-gradient(135deg, rgba(214, 54, 31, 0.25) 0 2px, transparent 2px 5px); }
+	.dt-blocked-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: var(--bg-card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 0 0 1px rgba(var(--hairline-rgb), 0.08); }
+	.dt-chip { flex-shrink: 0; width: 40px; border-radius: 8px; overflow: hidden; text-align: center; box-shadow: inset 0 0 0 1px rgba(var(--hairline-rgb), 0.12); background: var(--bg-card); }
+	.dt-chip-mo { display: block; background: var(--accent-primary); color: #fff; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 0; }
+	.dt-chip-day { display: block; font-size: 1rem; font-weight: 800; color: var(--text-primary); padding: 2px 0 3px; line-height: 1.1; }
+	.dt-blocked-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+	.dt-blocked-text strong { color: var(--text-primary); font-size: 0.82rem; }
+	.dt-blocked-reason { font-size: 0.76rem; color: var(--text-secondary); }
+	.dt-blocked-pill { flex-shrink: 0; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-primary); background: rgba(214, 54, 31, 0.1); padding: 4px 8px; border-radius: 999px; }
 	.dt-step { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
 	.dt-time-group + .dt-time-group { margin-top: 10px; }
 	.dt-time-group-name { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
@@ -1713,12 +1790,12 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	}
 	.step2-left-note.is-done { color: #10b981; }
 
-	/* Error toast: fixed at the bottom, above everything, readable in light and dark */
+	/* Error toast: fixed at the top, above everything, readable in light and dark */
 	.form-toast {
 		position: fixed;
 		left: 50%;
-		bottom: max(16px, env(safe-area-inset-bottom));
-		transform: translate(-50%, 16px);
+		top: max(16px, env(safe-area-inset-top));
+		transform: translate(-50%, -16px);
 		width: min(440px, calc(100vw - 32px));
 		z-index: 2000;
 		display: flex;
@@ -1974,8 +2051,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 </style>
 
 <script>
-	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice, MENU_ITEMS, isBilaoPackage } from '../lib/menu';
-	import { menuPrice, MAX_ADDED_QTY } from '../lib/added-items';
+	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice, MENU_ITEMS, isBilaoPackage, BELLY_CUT_OPTIONS, needsBellyCut, hasLechonBelly, applyBellyCut } from '../lib/menu';
+	import { menuPrice, MAX_ADDED_QTY, canBeHalfTray, halfTrayPrice, HALF_TRAY_SUFFIX } from '../lib/added-items';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 	import { receiptHtml, downloadReceiptImage as saveReceiptImage } from '../lib/receipt';
@@ -2172,19 +2249,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	const portalWizard = document.getElementById('portal-wizard');
 
 	// Step elements
-	const step1Content = document.getElementById('step-1-content');
-	const step2Section = document.getElementById('step-2-content');
-	const step3Section = document.getElementById('step-3-content');
-	const step4Section = document.getElementById('step-4-content');
+	// Screens in order: 1 date & time, 2 items, 3 details, 4 review, 5 pay & confirm, 6 submitted (receipt).
+	const STEP_SECTIONS = ['step-date-content', 'step-1-content', 'step-2-content', 'step-3-content', 'step-pay-content', 'step-4-content']
+		.map(id => document.getElementById(id));
+	const DONE_STEP = 6;
 
 	// Indicator elements
-	const step1Indicator = document.getElementById('step-1-indicator');
-	const step2Indicator = document.getElementById('step-2-indicator');
-	const step3Indicator = document.getElementById('step-3-indicator');
-	const step4Indicator = document.getElementById('step-4-indicator');
-	const line1Indicator = document.getElementById('line-1-indicator');
-	const line2Indicator = document.getElementById('line-2-indicator');
-	const line3Indicator = document.getElementById('line-3-indicator');
+	const STEP_INDICATORS = [1, 2, 3, 4, 5].map(n => document.getElementById(`step-${n}-indicator`));
+	const STEP_LINES = [1, 2, 3, 4].map(n => document.getElementById(`line-${n}-indicator`));
 
 	// Checkbox & Navigation Step 1
 	const verifyCheckbox = document.getElementById('verify-order-checkbox') as HTMLInputElement;
@@ -2403,7 +2475,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	function applyDownpaymentRule() {
 		if (dpRequired) return;
 		const set = (id: string, html: string) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-		set('payment-notice-text', '<strong>Notice:</strong> No downpayment is needed for this order. If you would like to pay ahead, the payment details (GCash/Maribank) are on the Review step.');
+		set('payment-notice-text', '<strong>Notice:</strong> No downpayment is needed for this order. If you would like to pay ahead, the payment details (GCash/Maribank) are on the last step (Pay &amp; Confirm).');
 		set('required-downpayment-label', 'Downpayment (optional)');
 		set('required-downpayment-note', '<strong>Note:</strong> No downpayment is needed for this order. The full amount is paid upon pickup/delivery.');
 		set('required-downpayment-subtext', 'Optional. Enter an amount only if you are paying ahead.');
@@ -2666,15 +2738,32 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		dessertPending = originalItems
 			.map((it, i) => (needsDessertChoice(it.name, it.customInclusions) ? i : -1))
 			.filter(i => i >= 0);
+		bellyPending = originalItems.map((it, i) => (needsBellyCut(it.name) ? i : -1)).filter(i => i >= 0);
 		renderStep1Items();
+		// Whole or chopped, for each lechon belly item (the shop's and the ones the customer added).
+		document.getElementById('customer-items-list')?.addEventListener('click', e => {
+			const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.belly-opt[data-cut]');
+			if (!btn || !currentOrder) return;
+			const cut = btn.dataset.cut!;
+			if (btn.dataset.addedKey) {
+				const st = addedState[btn.dataset.addedKey];
+				if (st) st.cut = cut;
+				applyAdded();
+			} else {
+				const i = Number(btn.dataset.index);
+				bellyPicks[i] = cut;
+				rebuildOriginal(i);
+				renderStep1Items();
+				updateContinueState();
+			}
+		});
 		document.getElementById('customer-items-list')?.addEventListener('click', e => {
 			const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.dessert-opt[data-index][data-dessert]');
 			if (!btn || !currentOrder) return;
 			const i = Number(btn.dataset.index);
 			const dessert = btn.dataset.dessert!;
 			dessertPicks[i] = dessert;
-			const orig = originalItems[i];
-			currentOrder.items[i] = { ...orig, ...applyDessertChoice(orig.name, orig.customInclusions, dessert) };
+			rebuildOriginal(i);
 			renderStep1Items();
 			updateContinueState();
 		});
@@ -2908,7 +2997,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			else custInputAddress.setAttribute('required', 'required');
 		}
 		const dtLabel = document.getElementById('cust-datetime-label');
-		if (dtLabel) dtLabel.textContent = isPickup ? 'Pickup Date & Time' : chosenMethod === 'Meetup' ? 'Meetup Date & Time' : 'Delivery Date & Time';
+		if (dtLabel) dtLabel.textContent = isPickup ? 'When will you pick up your order?' : 'When do you need your order?';
 
 		// Money
 		const fee = currentFee();
@@ -2956,7 +3045,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		const desserts: Record<string, string> = {};
 		for (const i of dessertPending) if (dessertPicks[i]) desserts[String(i)] = dessertPicks[i];
 		return {
-			step: currentStep,
+			step: currentStep >= 4 ? 3 : currentStep === 3 ? 2 : 1, // saved as 1 date/items, 2 details, 3 review
 			fields: {
 				customer: custInputName?.value || '',
 				contact: custInputContact?.value || '',
@@ -2970,6 +3059,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				zone: selectedZone,
 				otherAreaText,
 				desserts,
+				bellies: Object.fromEntries(bellyPending.filter(i => bellyPicks[i]).map(i => [String(i), bellyPicks[i]])),
 				added: addedInputs()
 			}
 		};
@@ -3038,7 +3128,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (!a || typeof a.name !== 'string' || menuPrice(a.name) === null) continue;
 				const qty = Math.min(Math.max(Math.floor(Number(a.quantity)) || 0, 0), MAX_ADDED_QTY);
 				if (!qty) continue;
-				addedState[a.name] = { qty, dessert: typeof a.dessert === 'string' && DESSERT_OPTIONS.includes(a.dessert) ? a.dessert : undefined };
+				addedState[a.name] = { qty, dessert: typeof a.dessert === 'string' && DESSERT_OPTIONS.includes(a.dessert) ? a.dessert : undefined, cut: typeof a.cut === 'string' && BELLY_CUT_OPTIONS.includes(a.cut) ? a.cut : undefined };
 			}
 			applyAdded();
 			renderAddMoreList();
@@ -3051,13 +3141,23 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				const i = Number(k);
 				if (!dessertPending.includes(i) || typeof d !== 'string' || !DESSERT_OPTIONS.includes(d)) continue;
 				dessertPicks[i] = d;
-				const orig = originalItems[i];
-				currentOrder.items[i] = { ...orig, ...applyDessertChoice(orig.name, orig.customInclusions, d) };
+				rebuildOriginal(i);
+				restored = true;
+			}
+			renderStep1Items();
+		}
+		if (fields.bellies && typeof fields.bellies === 'object') {
+			for (const [k, c] of Object.entries(fields.bellies)) {
+				const i = Number(k);
+				if (!bellyPending.includes(i) || typeof c !== 'string' || !BELLY_CUT_OPTIONS.includes(c)) continue;
+				bellyPicks[i] = c;
+				rebuildOriginal(i);
 				restored = true;
 			}
 			renderStep1Items();
 		}
 		applyMethod();
+		syncDateTimePicker();
 		updateContinueState();
 		updateLiveCalculation();
 		return restored;
@@ -3068,13 +3168,16 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	 * each step's own checks allow: the same ones the Next buttons run. Step 4 isn't a draft step.
 	 */
 	function resumeStep(saved: unknown) {
-		const step = Math.min(Math.floor(Number(saved)) || 1, 3);
-		if (step < 2 || !currentOrder?.items.length) return;
-		if (missingDesserts().length || addedMissingDessert().length) return;
-		if (verifyCheckbox) verifyCheckbox.checked = true; // they ticked it to get past step 1
+		if (saved == null) return; // no draft: start at the date & time step
+		const step = Math.min(Math.floor(Number(saved)) || 1, 3); // saved as 1 date/items, 2 details, 3 review
+		if (!custInputDatetime?.value) return; // date & time is chosen on step 1
+		if (!currentOrder?.items.length) { goToStep(2); return; } // empty order: pick the items
+		if (step < 2) { goToStep(2); return; }
+		if (missingDesserts().length || addedMissingDessert().length || missingBellyCuts().length) { goToStep(2); return; }
+		if (verifyCheckbox) verifyCheckbox.checked = true; // they ticked it to get past the items step
 		updateContinueState();
-		goToStep(2);
-		// The step 2 submit handler checks the fields again and fills in the Review page.
+		goToStep(3);
+		// The details submit handler checks the fields again and fills in the Review page.
 		if (step === 3 && step2Problems().length === 0) {
 			customerInfoForm?.dispatchEvent(new Event('submit', { cancelable: true }));
 		}
@@ -3125,7 +3228,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	// The customer can add menu items on top of what the shop set (never change or remove the shop's).
 	// Shown here with menu prices; the server re-checks and re-prices on submit (src/lib/added-items.ts).
 	// Added lines go after the shop's items in currentOrder.items, so dessert picks keep their indexes.
-	const addedState: Record<string, { qty: number; dessert?: string }> = {};
+	const addedState: Record<string, { qty: number; dessert?: string; cut?: string }> = {};
 	let baseSubtotal = 0;          // shop's items, without fees
 	let baseDownpayment = 0;       // downpayment the shop asked for
 	let requiredDpPct = 50;        // from the shop's settings in the link
@@ -3138,7 +3241,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		return Object.entries(addedState).filter(([, v]) => v.qty > 0);
 	}
 	function addedInputs() {
-		return addedEntries().map(([name, v]) => ({ name, quantity: v.qty, ...(v.dessert ? { dessert: v.dessert } : {}) }));
+		return addedEntries().map(([name, v]) => ({ name, quantity: v.qty, ...(v.dessert ? { dessert: v.dessert } : {}), ...(v.cut ? { cut: v.cut } : {}) }));
 	}
 	function addedSum(): number {
 		return parseFloat(addedEntries().reduce((s, [name, v]) => s + (menuPrice(name) ?? 0) * v.qty, 0).toFixed(2));
@@ -3156,7 +3259,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		const lines: OrderItem[] = addedEntries().map(([name, v]) => {
 			const price = menuPrice(name) ?? 0;
 			const shown = v.dessert ? applyDessertChoice(name, [], v.dessert) : { name, customInclusions: [] as string[] };
-			return { name: shown.name, quantity: v.qty, price, total: parseFloat((price * v.qty).toFixed(2)), customInclusions: shown.customInclusions };
+			return { name: v.cut ? applyBellyCut(shown.name, v.cut) : shown.name, quantity: v.qty, price, total: parseFloat((price * v.qty).toFixed(2)), customInclusions: shown.customInclusions };
 		});
 		currentOrder.items = currentOrder.items.slice(0, originalItems.length).concat(lines);
 		const extra = addedSum();
@@ -3189,6 +3292,31 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							${DESSERT_OPTIONS.map(d => `<button type="button" class="dessert-opt${st?.dessert === d ? ' is-selected' : ''}" role="radio" aria-checked="${st?.dessert === d}" data-add-dessert="${key}" data-dessert="${d}">${d}</button>`).join('')}
 						</div>
 					</div>` : '';
+				// Tray dishes: a full tray and a half tray line, each with its own count.
+				if (canBeHalfTray(it.name)) {
+					const halfName = it.name + HALF_TRAY_SUFFIX;
+					const halfQty = addedState[halfName]?.qty ?? 0;
+					const sizeLine = (name: string, n: number, size: string, price: number) => {
+						const k = name.replace(/"/g, '&quot;');
+						return `
+						<div class="add-size${n ? ' is-on' : ''}">
+							<span class="add-size-text"><span class="add-size-name">${size}</span><span class="add-row-price">${pesoAmt(price)}</span></span>
+							<div class="qty-stepper">
+								<button type="button" class="qty-btn" data-add-step="-1" data-add-name="${k}" ${n ? '' : 'disabled'} aria-label="One less ${size.toLowerCase()} of ${key}">−</button>
+								<span class="qty-val" aria-live="polite">${n}</span>
+								<button type="button" class="qty-btn" data-add-step="1" data-add-name="${k}" ${n >= MAX_ADDED_QTY ? 'disabled' : ''} aria-label="One more ${size.toLowerCase()} of ${key}">+</button>
+							</div>
+						</div>`;
+					};
+					return `
+					<div class="add-row add-row-tray${qty || halfQty ? ' is-on' : ''}">
+						<span class="add-row-name">${it.name.replace(/ \(Tray\)$/, '')}</span>
+						<div class="add-sizes">
+							${sizeLine(it.name, qty, 'Full tray', it.price)}
+							${sizeLine(halfName, halfQty, 'Half tray', halfTrayPrice(it.price))}
+						</div>
+					</div>`;
+				}
 				return `
 					<div class="add-row${qty ? ' is-on' : ''}">
 						<div class="add-row-main">
@@ -3264,6 +3392,25 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	let originalItems: OrderItem[] = [];
 	let dessertPending: number[] = [];       // indexes of items that need a dessert
 	const dessertPicks: Record<number, string> = {};
+	let bellyPending: number[] = [];         // indexes of lechon belly items that need whole/chopped
+	const bellyPicks: Record<number, string> = {};
+
+	/** The shop's item i as shown: with the customer's dessert and whole/chopped choice. */
+	function rebuildOriginal(i: number) {
+		if (!currentOrder) return;
+		const orig = originalItems[i];
+		let it: OrderItem = { ...orig };
+		if (dessertPicks[i]) it = { ...it, ...applyDessertChoice(it.name, it.customInclusions, dessertPicks[i]) };
+		if (bellyPicks[i]) it = { ...it, name: applyBellyCut(it.name, bellyPicks[i]) };
+		currentOrder.items[i] = it;
+	}
+	/** Belly items still without whole/chopped, by name (shop's and added). */
+	function missingBellyCuts(): string[] {
+		return [
+			...bellyPending.filter(i => !bellyPicks[i]).map(i => originalItems[i].name),
+			...addedEntries().filter(([name, v]) => hasLechonBelly(name) && !v.cut).map(([name]) => `${name} (added)`)
+		];
+	}
 
 	function missingDesserts(): number[] {
 		return dessertPending.filter(i => !dessertPicks[i]);
@@ -3272,15 +3419,28 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	// "Verify & Continue" needs the checkbox AND a dessert for every Bilao package.
 	function updateContinueState() {
 		const missing = [...missingDesserts().map(i => originalItems[i].name), ...addedMissingDessert()];
+		const missingCut = missingBellyCuts();
 		const noItems = !currentOrder?.items.length; // order sent out empty: customer picks the items
-		if (btnGotoStep2) btnGotoStep2.disabled = !(verifyCheckbox?.checked && missing.length === 0 && !noItems);
+		const noDate = !custInputDatetime?.value; // date & time is picked first, at the top of step 1
+		if (btnGotoStep2) btnGotoStep2.disabled = !(verifyCheckbox?.checked && missing.length === 0 && missingCut.length === 0 && !noItems && !noDate);
+		const btnGotoItems = document.getElementById('btn-goto-items') as HTMLButtonElement | null;
+		if (btnGotoItems) btnGotoItems.disabled = noDate;
+		const dateNote = document.getElementById('date-required-note');
+		if (dateNote) {
+			dateNote.style.display = noDate ? 'block' : 'none';
+			dateNote.textContent = dtDate ? 'Please choose a time for your order.' : 'Please choose the date and time for your order.';
+		}
 		const note = document.getElementById('dessert-required-note');
 		if (note) {
-			note.style.display = missing.length || noItems ? 'block' : 'none';
-			note.textContent = noItems
+			note.style.display = missing.length || missingCut.length || noItems || noDate ? 'block' : 'none';
+			note.textContent = noDate
+				? 'Please go back to step 1 and choose the date and time for your order.'
+				: noItems
 				? 'Please add at least one item from our menu.'
-				: missing.length ? `Please choose your dessert for: ${missing.join(', ')}` : '';
+				: missing.length ? `Please choose your dessert for: ${missing.join(', ')}`
+				: missingCut.length ? `Please choose whole or chopped for: ${missingCut.join(', ')}` : '';
 		}
+		document.getElementById('cust-datetime-group')?.classList.remove('invalid');
 	}
 
 	function renderStep1Items() {
@@ -3309,6 +3469,21 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					</div>
 				` : '';
 				const addedKey = index >= originalItems.length ? addedKeyForIndex(index) : '';
+				// Lechon belly: whole or chopped (required).
+				const needsCut = addedKey ? hasLechonBelly(addedKey) : bellyPending.includes(index);
+				const cut = addedKey ? addedState[addedKey]?.cut : bellyPicks[index];
+				const cutAttr = addedKey ? `data-added-key="${addedKey.replace(/"/g, '&quot;')}"` : `data-index="${index}"`;
+				const cutHint: Record<string, string> = { Whole: 'Served in one piece', Chopped: 'Cut into serving pieces' };
+				const bellyPicker = needsCut ? `
+					<div class="dessert-pick belly-pick${cut ? ' is-done' : ''}">
+						<div class="dessert-pick-title">
+							How would you like your lechon belly?
+							<span class="dessert-pick-badge">${cut ? 'Selected' : 'Required'}</span>
+						</div>
+						<div class="belly-options" role="radiogroup" aria-label="Whole or chopped">
+							${BELLY_CUT_OPTIONS.map(c => `<button type="button" class="dessert-opt belly-opt${cut === c ? ' is-selected' : ''}" role="radio" aria-checked="${cut === c}" ${cutAttr} data-cut="${c}"><span class="belly-opt-name">${c}</span><span class="belly-opt-hint">${cutHint[c] ?? ''}</span></button>`).join('')}
+						</div>
+					</div>` : '';
 				const addedTag = addedKey ? `<span class="added-tag">Added by you</span><button type="button" class="added-remove" data-added-remove="${addedKey.replace(/"/g, '&quot;')}" aria-label="Remove ${it.name.replace(/"/g, '&quot;')}">Remove</button>` : '';
 				return `
 					<div class="summary-item-row${addedKey ? ' is-added' : ''}">
@@ -3321,6 +3496,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 							<span class="summary-item-right">₱${it.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
 						</div>
 						${picker}
+						${bellyPicker}
 						${inclusionsHtml}
 					</div>
 				`;
@@ -3403,7 +3579,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			}
 		}
 		if (datetimeLabel) {
-			datetimeLabel.textContent = isPickup ? 'Pickup Date & Time' : 'Delivery/Meetup Date & Time';
+			datetimeLabel.textContent = isPickup ? 'When will you pick up your order?' : 'When do you need your order?';
 		}
 
 		// Prefill fields from currentOrder — treat the special placeholder marker as empty
@@ -3505,20 +3681,34 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		verifyCheckbox?.addEventListener('change', updateContinueState);
 		updateContinueState();
 
-		// Navigation Step 1 -> 2 (blocked until every Bilao package has a dessert)
+		// Step 1 (date & time) -> 2 (items)
+		const showDateMissing = () => {
+			goToStep(1);
+			updateContinueState();
+			const g = document.getElementById('cust-datetime-group');
+			g?.classList.add('invalid');
+			g?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		};
+		document.getElementById('btn-goto-items')?.addEventListener('click', () => {
+			if (!custInputDatetime.value) { showDateMissing(); return; }
+			goToStep(2);
+		});
+		document.getElementById('btn-backto-date')?.addEventListener('click', () => goToStep(1));
+
+		// Step 2 (items) -> 3 (details): blocked until every Bilao package has a dessert and every belly a cut
 		btnGotoStep2?.addEventListener('click', () => {
-			const missing = missingDesserts();
-			if (missing.length) {
+			if (!custInputDatetime.value) { showDateMissing(); return; }
+			if (missingDesserts().length || missingBellyCuts().length) {
 				updateContinueState();
 				document.querySelector('.dessert-pick:not(.is-done)')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 				return;
 			}
-			goToStep(2);
+			goToStep(3);
 		});
 
-		// Navigation Step 2 -> 1
+		// Step 3 -> 2
 		btnBacktoStep1?.addEventListener('click', () => {
-			goToStep(1);
+			goToStep(2);
 		});
 
 		// Form Step 2 Submission (Goes to Step 3 Review instead of saving directly to DB)
@@ -3616,14 +3806,16 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					}
 				}
 
-				goToStep(3);
+				goToStep(4);
 			}
 		});
 
-		// Navigation Step 3 -> 2
+		// Step 4 (review) -> 3, and on to 5 (pay & confirm)
 		btnBacktoStep2?.addEventListener('click', () => {
-			goToStep(2);
+			goToStep(3);
 		});
+		document.getElementById('btn-goto-pay')?.addEventListener('click', () => goToStep(5));
+		document.getElementById('btn-backto-review')?.addEventListener('click', () => goToStep(4));
 
 		// Payment screenshot on the Review step: preview it, clear the "required" mark once attached.
 		const receiptInput = document.getElementById('review-receipt-file') as HTMLInputElement | null;
@@ -3718,6 +3910,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 						dessertChoices: dessertPending
 							.filter(i => dessertPicks[i] && originalItems[i]?.id)
 							.map(i => ({ itemId: originalItems[i].id, dessert: dessertPicks[i] })),
+						bellyChoices: bellyPending
+							.filter(i => bellyPicks[i] && originalItems[i]?.id)
+							.map(i => ({ itemId: originalItems[i].id, cut: bellyPicks[i] })),
 						orderUpdates: {
 							customer: currentOrder.customer,
 							contact: currentOrder.contact,
@@ -3764,7 +3959,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (sent?.ok) paymentState = sent.payment;
 				// Orders with no downpayment and no screenshot: nothing to upload, so no card on step 4.
 				if (dpRequired || receipt) showPaymentProof('payment-proof-step4', currentOrder);
-				goToStep(4);
+				goToStep(DONE_STEP);
 				if (sent && !sent.ok) {
 					showFormToast("Your details were saved, but your payment screenshot didn't send.", [sent.error, 'Please attach it again on this page.']);
 				}
@@ -3807,71 +4002,31 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	}
 
 	function goToStep(step: number) {
+		const changed = step !== currentStep;
 		currentStep = step;
-		if (step === 2) setTimeout(() => { syncDateTimePicker(); refreshStep2State(); }, 0); // fields may have been pre-filled or restored
-		if (step !== 2) hideFormToast();
+		if (step === 3) setTimeout(() => { refreshStep2State(); }, 0); // fields may have been pre-filled or restored
+		if (step !== 3) hideFormToast();
 
-		// Toggle sections visibility
-		if (step1Content) step1Content.style.display = step === 1 ? 'flex' : 'none';
-		if (step2Section) step2Section.style.display = step === 2 ? 'flex' : 'none';
-		if (step3Section) step3Section.style.display = step === 3 ? 'flex' : 'none';
-		if (step4Section) step4Section.style.display = step === 4 ? 'flex' : 'none';
-
-		// Toggle indicators
-		if (step === 1) {
-			step1Indicator?.classList.add('active');
-			step1Indicator?.classList.remove('completed');
-			step2Indicator?.classList.remove('active', 'completed');
-			step3Indicator?.classList.remove('active', 'completed');
-			step4Indicator?.classList.remove('active', 'completed');
-			line1Indicator?.classList.remove('completed');
-			line2Indicator?.classList.remove('completed');
-			line3Indicator?.classList.remove('completed');
-		} else if (step === 2) {
-			step1Indicator?.classList.remove('active');
-			step1Indicator?.classList.add('completed');
-			step2Indicator?.classList.add('active');
-			step2Indicator?.classList.remove('completed');
-			step3Indicator?.classList.remove('active', 'completed');
-			step4Indicator?.classList.remove('active', 'completed');
-			line1Indicator?.classList.add('completed');
-			line2Indicator?.classList.remove('completed');
-			line3Indicator?.classList.remove('completed');
-		} else if (step === 3) {
-			step1Indicator?.classList.remove('active');
-			step1Indicator?.classList.add('completed');
-			step2Indicator?.classList.remove('active');
-			step2Indicator?.classList.add('completed');
-			step3Indicator?.classList.add('active');
-			step3Indicator?.classList.remove('completed');
-			step4Indicator?.classList.remove('active', 'completed');
-			line1Indicator?.classList.add('completed');
-			line2Indicator?.classList.add('completed');
-			line3Indicator?.classList.remove('completed');
-		} else if (step === 4) {
-			step1Indicator?.classList.remove('active');
-			step1Indicator?.classList.add('completed');
-			step2Indicator?.classList.remove('active');
-			step2Indicator?.classList.add('completed');
-			step3Indicator?.classList.remove('active');
-			step3Indicator?.classList.add('completed');
-			step4Indicator?.classList.add('active');
-			line1Indicator?.classList.add('completed');
-			line2Indicator?.classList.add('completed');
-			line3Indicator?.classList.add('completed');
-		}
+		STEP_SECTIONS.forEach((el, i) => { if (el) el.style.display = i + 1 === step ? 'flex' : 'none'; });
+		STEP_INDICATORS.forEach((el, i) => {
+			const n = i + 1;
+			el?.classList.toggle('active', n === step);
+			el?.classList.toggle('completed', n < step);
+		});
+		STEP_LINES.forEach((el, i) => el?.classList.toggle('completed', i + 1 < step));
 		updateStepLinks();
+		if (changed) document.getElementById('portal-wizard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
 
 	/**
 	 * Finished steps in the step bar work as links back to that step. Steps not reached yet don't
-	 * (each step's checks run on its Next button), and nothing does once the order is submitted (step 4).
+	 * (each step's checks run on its Next button), and nothing does once the order is submitted.
 	 */
 	function updateStepLinks() {
-		[step1Indicator, step2Indicator, step3Indicator, step4Indicator].forEach((el, i) => {
+		STEP_INDICATORS.forEach((el, i) => {
 			if (!el) return;
 			const n = i + 1;
-			const link = currentStep < 4 && n < currentStep;
+			const link = currentStep < DONE_STEP && n < currentStep;
 			el.classList.toggle('is-link', link);
 			if (link) {
 				el.setAttribute('role', 'button');
@@ -3886,7 +4041,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			else el.removeAttribute('aria-current');
 		});
 	}
-	[step1Indicator, step2Indicator, step3Indicator].forEach((el, i) => {
+	STEP_INDICATORS.forEach((el, i) => {
 		const go = () => { if (el?.classList.contains('is-link')) goToStep(i + 1); };
 		el?.addEventListener('click', go);
 		el?.addEventListener('keydown', e => {
@@ -3915,6 +4070,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		return `Sorry, we're not taking orders on ${day}${reason ? ` (${reason})` : ''}. Please choose another day.`;
 	}
 
+	/** Short word on a blocked day: "Full" when the shop is booked up, else "Closed". */
+	const dtBlockedTag = (reason: string) => /book|full|sold|capacity/i.test(reason) ? 'Full' : 'Closed';
+
 	const pad2 = (n: number) => String(n).padStart(2, '0');
 	const ymd = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 	const time12 = (hhmm: string) => {
@@ -3933,6 +4091,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				summary.textContent = `✓ ${day} at ${time12(dtTime)}`;
 			}
 		}
+		updateContinueState();
 	}
 
 	function dtRenderDays() {
@@ -3958,7 +4117,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			const reason = dtBlocked.get(key) || '';
 			const label = dtEsc(date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (blocked ? `, not available${reason ? ': ' + reason : ''}` : ''));
 			cells.push(blocked
-				? `<button type="button" class="${cls}" data-date="${key}" data-blocked="1" aria-disabled="true" aria-label="${label}" title="${label}">${d}</button>`
+				? `<button type="button" class="${cls}" data-date="${key}" data-blocked="1" aria-disabled="true" aria-label="${label}" title="${label}"><span class="dt-num">${d}</span><span class="dt-tag" aria-hidden="true">${dtBlockedTag(reason)}</span></button>`
 				: `<button type="button" class="${cls}" data-date="${key}" ${past ? 'disabled' : ''} aria-pressed="${key === dtDate}" aria-label="${label}">${d}</button>`);
 		}
 		grid.innerHTML = cells.join('');
@@ -3982,8 +4141,14 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				const [yy, mo, dd] = k.split('-').map(Number);
 				return new Date(yy, mo - 1, dd).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 			};
-			note.innerHTML = `<li><span class="dt-blocked-swatch" aria-hidden="true"></span><span class="dt-blocked-key">Not available</span></li>` +
-				periods.map(p => `<li><strong>${p.start === p.end ? dayText(p.start) : `${dayText(p.start)} to ${dayText(p.end)}`}</strong>${p.reason ? `<span>${dtEsc(p.reason)}</span>` : ''}</li>`).join('');
+			// Each period gets a tear-off calendar chip (month + day), the dates and the shop's reason.
+			const chip = (k: string) => {
+				const [yy, mo, dd] = k.split('-').map(Number);
+				const dt = new Date(yy, mo - 1, dd);
+				return `<span class="dt-chip" aria-hidden="true"><span class="dt-chip-mo">${dt.toLocaleDateString('en-US', { month: 'short' })}</span><span class="dt-chip-day">${dd}</span></span>`;
+			};
+			note.innerHTML = `<li class="dt-blocked-head"><span class="dt-blocked-swatch" aria-hidden="true"></span><span class="dt-blocked-key">Not available</span><span class="dt-blocked-sub">We can't take orders on ${periods.length === 1 && periods[0].start === periods[0].end ? 'this day' : 'these days'}</span></li>` +
+				periods.map(p => `<li class="dt-blocked-row">${chip(p.start)}<span class="dt-blocked-text"><strong>${p.start === p.end ? dayText(p.start) : `${dayText(p.start)} to ${dayText(p.end)}`}</strong><span class="dt-blocked-reason">${p.reason ? dtEsc(p.reason) : 'Closed'}</span></span><span class="dt-blocked-pill">${dtBlockedTag(p.reason)}</span></li>`).join('');
 		}
 	}
 
@@ -4103,7 +4268,6 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			document.getElementById('cust-zone-group'),
 			custInputAddress.parentElement?.parentElement,
 			custInputEmail?.parentElement?.parentElement,
-			custInputDatetime.parentElement?.parentElement,
 			custInputDownpayment.parentElement?.parentElement
 		].filter(Boolean) as HTMLElement[];
 	}
@@ -4132,7 +4296,6 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		}
 		const email = normalizeEmail(custInputEmail?.value);
 		if (email && !isValidEmail(email)) add(custInputEmail, 'Email address (check it, or leave it blank)');
-		if (!custInputDatetime.value) add(custInputDatetime, dtDate ? 'Time (pick one under the calendar)' : 'Date & time');
 		const dpVal = parseFloat(custInputDownpayment.value.trim());
 		if (isNaN(dpVal) || dpVal < 0) add(custInputDownpayment, 'Downpayment amount');
 		return out;

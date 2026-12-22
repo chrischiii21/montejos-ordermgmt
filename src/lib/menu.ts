@@ -227,6 +227,31 @@ export function applyDessertChoice(itemName: string, customInclusions: string[] 
 	return { name, customInclusions: inclusions };
 }
 
+/** How the customer wants the lechon belly: served whole or chopped. Saved on the item as "[Belly: Chopped]". */
+export const BELLY_CUT_OPTIONS = ['Whole', 'Chopped'];
+
+/** Items with lechon belly: the à la carte "Lechon Belly (N Kilos)" and the Belly Bilao packages (P1–P6). */
+export function hasLechonBelly(itemName: string): boolean {
+	return isBilaoPackage(itemName) || /^\s*Lechon\s*Belly\b/i.test(itemName || '');
+}
+
+/** The cut named in the item ("Whole" / "Chopped"), or ''. */
+export function bellyCutOf(itemName: string): string {
+	const m = (itemName || '').match(/\[Belly:\s*([^\]]+)\]/i);
+	const cut = m ? m[1].trim() : '';
+	return BELLY_CUT_OPTIONS.find(o => o.toLowerCase() === cut.toLowerCase()) ?? '';
+}
+
+/** A lechon belly item with no whole/chopped choice yet. */
+export function needsBellyCut(itemName: string): boolean {
+	return hasLechonBelly(itemName) && !bellyCutOf(itemName);
+}
+
+/** The item name tagged with the cut: "Lechon Belly (5 Kilos) [Belly: Chopped]". */
+export function applyBellyCut(itemName: string, cut: string): string {
+	return `${itemName.replace(/\s*\[Belly:[^\]]*\]/i, '').trim()} [Belly: ${cut}]`;
+}
+
 export function getInclusionsForForm(itemName: string): string[] | null {
 	for (const key in PACKAGE_INCLUSIONS) {
 		if (itemName.toLowerCase().includes(key.toLowerCase()) ||

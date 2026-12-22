@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sendTelegramMessage, getInclusionsForTelegram } from '../../lib/telegram';
 import { markOrdersChanged } from '../../lib/reminders.js';
 import { customerNoteBlock, confirmationSlip } from '../../lib/order-slip';
-import { DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../../lib/menu';
+import { DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice, BELLY_CUT_OPTIONS, needsBellyCut, applyBellyCut } from '../../lib/menu';
 import { isDashboardSession } from '../../lib/family-link';
 import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer, scheduledStatusAllows, getOrderKey } from '../../lib/order-access';
 import { findZone, OTHER_ZONE } from '../../lib/delivery-zones';
@@ -80,7 +80,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
   try {
     const payload = await request.json().catch(() => ({}));
-    const { id, items, isCustomerVerification, dessertChoices, t, deliveryZone, fulfillmentType, addedItems } = payload as any;
+    const { id, items, isCustomerVerification, dessertChoices, bellyChoices, t, deliveryZone, fulfillmentType, addedItems } = payload as any;
     let { orderUpdates } = payload as any;
 
     if (!id) return new Response(JSON.stringify({ error: 'Missing order ID' }), { status: 400 });
@@ -171,6 +171,17 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     if (isCustomerVerification && !(oldOrder.order_items || []).length && !added.items.length) {
       return deny('Please add at least one item to your order.', 400);
     }
+    // Lechon belly (à la carte or in a Bilao package): the customer picks whole or chopped for each one
+    // that doesn't have it yet. Checked here, before anything is saved.
+    const bellyPicks = new Map<string, string>();
+    if (isCustomerVerification) {
+      for (const c of Array.isArray(bellyChoices) ? bellyChoices : []) {
+        const cut = typeof c?.cut === 'string' ? c.cut.trim() : '';
+        if (BELLY_CUT_OPTIONS.includes(cut) && c?.itemId != null) bellyPicks.set(String(c.itemId), cut);
+      }
+      const missing = (oldOrder.order_items || []).find((it: any) => needsBellyCut(it.name) && !bellyPicks.has(String(it.id)));
+      if (missing) return deny(`Please choose whole or chopped for the ${missing.name}.`, 400);
+    }
 
     if (isCustomerVerification && orderUpdates) {
       const METHODS = ['Pickup', 'Meetup', 'Delivery'];
@@ -204,26 +215,35 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       };
     }
 
-    // 2a. Customer's dessert picks for Bilao packages (from the order link).
-    // Only applied to this order's Bilao items that still need a dessert, and only with a dessert from the menu.
-    if (isCustomerVerification && Array.isArray(dessertChoices) && dessertChoices.length) {
-      const stillNeeded = (oldOrder.order_items || []).filter((it: any) => needsDessertChoice(it.name, it.custom_inclusions));
-      for (const choice of dessertChoices) {
-        const item = stillNeeded.find((it: any) => it.id === choice?.itemId);
+    // 2a. Customer's dessert picks for Bilao packages and whole/chopped for lechon belly (from the order link).
+    // Desserts only for Bilao items that still need one, from the menu list; the cut only for belly items
+    // without one. Both go on the item name, so they're applied together and saved once per item.
+    if (isCustomerVerification) {
+      const desserts = new Map<string, string>();
+      for (const choice of Array.isArray(dessertChoices) ? dessertChoices : []) {
         const dessert = typeof choice?.dessert === 'string' ? choice.dessert.trim() : '';
-        if (!item) continue;
+        if (choice?.itemId == null) continue;
         if (!DESSERT_OPTIONS.includes(dessert)) {
           return new Response(JSON.stringify({ error: 'Please choose a dessert from the list.' }), { status: 400 });
         }
-        const updated = applyDessertChoice(item.name, item.custom_inclusions, dessert);
-        const { error: dessertErr } = await supabase
+        desserts.set(String(choice.itemId), dessert);
+      }
+      for (const item of (oldOrder.order_items || []) as any[]) {
+        const key = String(item.id);
+        const dessert = needsDessertChoice(item.name, item.custom_inclusions) ? desserts.get(key) : undefined;
+        const cut = needsBellyCut(item.name) ? bellyPicks.get(key) : undefined;
+        if (!dessert && !cut) continue;
+        let updated = { name: item.name as string, customInclusions: (item.custom_inclusions ?? []) as string[] };
+        if (dessert) updated = applyDessertChoice(updated.name, updated.customInclusions, dessert);
+        if (cut) updated = { ...updated, name: applyBellyCut(updated.name, cut) };
+        const { error: choiceErr } = await supabase
           .from('order_items')
           .update({ name: updated.name, custom_inclusions: updated.customInclusions })
           .eq('id', item.id)
           .eq('order_id', id);
-        if (dessertErr) {
-          console.error('Dessert choice update error', dessertErr);
-          return new Response(JSON.stringify({ error: dessertErr.message || dessertErr }), { status: 500 });
+        if (choiceErr) {
+          console.error('Item choice update error', choiceErr);
+          return new Response(JSON.stringify({ error: choiceErr.message || choiceErr }), { status: 500 });
         }
       }
     }
