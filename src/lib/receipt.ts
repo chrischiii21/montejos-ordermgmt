@@ -34,7 +34,7 @@ export interface ReceiptOrder {
 }
 
 const SHOP = "Montejo's Lechon &amp; Food Trays";
-const SHOP_LINE = 'Poblacion, Argao, Cebu • Cel. No. 09763146889 / 09760721404';
+const SHOP_LINE = 'Poblacion, Argao, Cebu • Cel. No. 0976 261 6583 · 0976 072 1404';
 
 function esc(value: unknown): string {
 	return String(value ?? '')
