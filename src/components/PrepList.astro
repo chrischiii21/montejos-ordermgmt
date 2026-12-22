@@ -1,7 +1,7 @@
 ---
-// Prep list: every item to prepare for one day, added up across all orders (cancelled excluded).
-// Package items list their inclusions with quantities multiplied out. Split at noon into Morning / Afternoon,
-// each with its own totals. The per-order, by-hour list is on the Calendar day panel.
+// Prep list: every dish to cook for one day (cancelled excluded), from buildDishTotals in src/lib/prep-list.ts.
+// Packages are broken into their dishes and added to the same dish ordered on its own; Lechon Belly also
+// shows how many of each size. Split at noon into Morning / Afternoon. The per-order list is on the Calendar.
 // Filled in by renderPrepList() in src/pages/index.astro.
 ---
 
@@ -132,6 +132,12 @@
 		color: var(--text-secondary);
 	}
 	:global(.prep-incl li::before) { content: '• '; color: var(--text-muted); }
+	/* Dish line: name, then the total amount on the right; belly sizes and order count beneath */
+	:global(.prep-dish) { padding: 10px 14px; }
+	:global(.prep-amount) { flex-shrink: 0; font-size: 0.95rem; font-weight: 800; color: var(--accent-primary); text-align: right; }
+	:global(.prep-dish-meta) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin-top: 3px; }
+	:global(.prep-sizes) { font-size: 0.78rem; color: var(--text-secondary); }
+	:global(.prep-dish-meta .prep-orders) { margin-left: auto; }
 	/* Morning / afternoon sections (renderPrepList) */
 	:global(.prep-section) { display: flex; flex-direction: column; gap: 8px; }
 	:global(.prep-section + .prep-section) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color); }

@@ -3685,6 +3685,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	.cal-slot-sub { display: block; margin-bottom: 4px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 	.cal-slot-together ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--text-primary); }
 	.cal-slot-together b { color: var(--accent-primary); }
+	.cal-slot-sizes { color: var(--text-muted); font-size: 0.75rem; }
 	.cal-order-card.cal-order-cancelled { opacity: 0.55; }
 
 	/* Order card inside the day panel */
@@ -3955,7 +3956,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	import { receiptHtml, downloadReceiptImage } from '../lib/receipt';
 	import { SERVICE_AREA_TOWNS, areaDistance, deliveryFeePending, offListArea } from '../lib/service-areas';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
-	import { normalizeItemName, buildPrepList, splitByHalfDay, groupByHour, type PrepGroup } from '../lib/prep-list';
+	import { normalizeItemName, splitByHalfDay, groupByHour, buildDishTotals, type DishTotal } from '../lib/prep-list';
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 
 	// Orders are read and written only through /api routes (the database is locked to the server).
@@ -4596,39 +4597,38 @@ Order Link: ${link}`;
 			label.textContent = prefix + d.toLocaleDateString('en-US', { weekday: prefix ? undefined : 'long', month: 'long', day: 'numeric', year: prefix ? undefined : 'numeric' });
 		}
 
-		const items = buildPrepList(dayOrders);
+		// Packages are broken into their dishes and added to the same dish ordered on its own.
+		const items = buildDishTotals(dayOrders);
 
 		const summary = document.getElementById('prep-summary');
-		const totalQty = items.reduce((s, g) => s + g.qty, 0);
 		if (summary) summary.textContent = dayOrders.length
-			? `${totalQty} item${totalQty === 1 ? '' : 's'} from ${dayOrders.length} order${dayOrders.length === 1 ? '' : 's'}`
-			: 'Everything to prepare, added up';
+			? `${items.length} dish${items.length === 1 ? '' : 'es'} from ${dayOrders.length} order${dayOrders.length === 1 ? '' : 's'}`
+			: 'Every dish to cook, packages included';
 
 		if (!items.length) {
 			listEl.innerHTML = `<li class="prep-empty">No orders on this day.</li>`;
 			return;
 		}
-		// Split at noon (by delivery/pickup time); each half shows its own totals. Per-order grouping is on the Calendar.
+		// Split at noon (by delivery/pickup time); each half shows its own dish totals. Per-order grouping is on the Calendar.
 		const halves = splitByHalfDay(dayOrders);
 		const sections: [string, Order[]][] = [
 			['Morning · before 12 PM', halves.morning],
 			['Afternoon · 12 PM onward', halves.afternoon],
 			['No time set', halves.unset],
 		];
-		const itemHtml = (g: PrepGroup) => `<li class="prep-item">
+		const itemHtml = (d: DishTotal) => `<li class="prep-item prep-dish">
 			<div class="prep-item-main">
-				<span class="prep-qty">${g.qty}×</span>
-				<span class="prep-name">${escapeHtml(g.name)}</span>
-				<span class="prep-orders">${g.orderCount} order${g.orderCount === 1 ? '' : 's'}</span>
+				<span class="prep-name">${escapeHtml(d.dish)}</span>
+				<span class="prep-amount">${escapeHtml(d.amounts.join(' + '))}</span>
 			</div>
-			${g.inclusions.length ? `<ul class="prep-incl">${g.inclusions.map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul>` : ''}
+			<div class="prep-dish-meta">${d.sizes ? `<span class="prep-sizes">${escapeHtml(d.sizes)}</span>` : ''}<span class="prep-orders">${d.orderCount} order${d.orderCount === 1 ? '' : 's'}</span></div>
 		</li>`;
 		listEl.innerHTML = sections.filter(([, list]) => list.length).map(([title, list]) => `<li class="prep-section">
 			<div class="prep-section-head">
 				<span class="prep-section-title">${title}</span>
 				<span class="prep-section-count">${list.length} order${list.length === 1 ? '' : 's'}</span>
 			</div>
-			<ul class="prep-section-items">${buildPrepList(list).map(itemHtml).join('')}</ul>
+			<ul class="prep-section-items">${buildDishTotals(list).map(itemHtml).join('')}</ul>
 		</li>`).join('');
 	}
 
@@ -9450,7 +9450,7 @@ ${paymentInfo.gcash.num}`;
 					<span class="cal-slot-time">${hour < 0 ? 'No time' : `${clock(hour)} – ${clock(hour + 1)}`}</span>
 					<span class="cal-slot-count">${list.length} order${list.length === 1 ? '' : 's'}</span>
 				</div>
-				${active.length > 1 ? `<div class="cal-slot-together"><span class="cal-slot-sub">Make together</span><ul>${buildPrepList(active).map(g => `<li><b>${g.qty}×</b> ${escapeHtml(g.name)}</li>`).join('')}</ul></div>` : ''}
+				${active.length > 1 ? `<div class="cal-slot-together"><span class="cal-slot-sub">Make together</span><ul>${buildDishTotals(active).map(d => `<li><b>${escapeHtml(d.amounts.join(' + '))}</b> ${escapeHtml(d.dish)}${d.sizes ? ` <span class="cal-slot-sizes">(${escapeHtml(d.sizes)})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
 				${list.map(cardHtml).join('')}
 			</div>`;
 		};
