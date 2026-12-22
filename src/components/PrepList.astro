@@ -1,7 +1,7 @@
 ---
 // Prep list: every item to prepare for one day, added up across all orders (cancelled excluded).
 // Package items list their inclusions with quantities multiplied out. Split at noon into Morning / Afternoon,
-// each with its totals, then orders grouped by the hour they're due (combined totals when 2+ share an hour).
+// each with its own totals. The per-order, by-hour list is on the Calendar day panel.
 // Filled in by renderPrepList() in src/pages/index.astro.
 ---
 
@@ -138,25 +138,7 @@
 	:global(.prep-section-head) { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 	:global(.prep-section-title) { font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; color: var(--text-primary); }
 	:global(.prep-section-count) { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
-	:global(.prep-section-items), :global(.prep-order-list) { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-	/* Hour slots inside a section: orders due around the same time */
-	:global(.prep-slot) { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-left: 12px; border-left: 3px solid var(--accent-primary); }
-	:global(.prep-slot-head) { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-	:global(.prep-slot-time) { font-weight: 800; font-size: 0.9rem; color: var(--text-primary); }
-	:global(.prep-slot-sub) { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-	:global(.prep-slot-totals) { list-style: none; margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--bg-secondary); display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; color: var(--text-primary); }
-	:global(.prep-slot-totals b) { color: var(--accent-primary); }
-	:global(.prep-order) { padding: 10px 14px; border-radius: var(--radius); border: 1px dashed var(--border-color); }
-	:global(.prep-order.done) { opacity: 0.55; }
-	:global(.prep-order-head) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-	:global(.prep-order-time) { font-weight: 800; color: var(--accent-primary); font-size: 0.85rem; min-width: 64px; }
-	:global(.prep-order-name) { flex: 1; min-width: 0; font-weight: 700; color: var(--text-primary); font-size: 0.85rem; overflow-wrap: anywhere; }
-	:global(.prep-order-type) { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
-	:global(.prep-order-items) { list-style: none; margin: 6px 0 0 74px; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--text-secondary); }
-	:global(.prep-order-note) { margin: 6px 0 0 74px; font-size: 0.78rem; font-style: italic; color: var(--text-secondary); overflow-wrap: anywhere; }
-	@media (max-width: 480px) {
-		:global(.prep-order-items), :global(.prep-order-note) { margin-left: 0; }
-	}
+	:global(.prep-section-items) { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 	:global(.prep-empty) {
 		text-align: center;
 		padding: 28px 12px;

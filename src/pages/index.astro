@@ -3672,6 +3672,21 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 		font-size: 0.85rem;
 	}
 
+	/* Day panel grouping: Morning / Afternoon, then by hour (renderCalendarDayPanel) */
+	.cal-half { display: flex; flex-direction: column; gap: 10px; }
+	.cal-half + .cal-half { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+	.cal-half-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+	.cal-half-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }
+	.cal-slot { display: flex; flex-direction: column; gap: 8px; padding-left: 12px; border-left: 3px solid var(--accent-primary); }
+	.cal-slot-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+	.cal-slot-time { font-size: 0.85rem; font-weight: 800; color: var(--text-primary); }
+	.cal-slot-count { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+	.cal-slot-together { padding: 8px 12px; border-radius: var(--radius); background: rgba(var(--tint-rgb), 0.05); border: 1px dashed var(--border-color); }
+	.cal-slot-sub { display: block; margin-bottom: 4px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+	.cal-slot-together ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--text-primary); }
+	.cal-slot-together b { color: var(--accent-primary); }
+	.cal-order-card.cal-order-cancelled { opacity: 0.55; }
+
 	/* Order card inside the day panel */
 	.cal-order-card {
 		background: var(--bg-secondary);
@@ -3940,7 +3955,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	import { receiptHtml, downloadReceiptImage } from '../lib/receipt';
 	import { SERVICE_AREA_TOWNS, areaDistance, deliveryFeePending, offListArea } from '../lib/service-areas';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
-	import { normalizeItemName, buildPrepList, splitByHalfDay, groupByHour, prepItemName, type PrepGroup } from '../lib/prep-list';
+	import { normalizeItemName, buildPrepList, splitByHalfDay, groupByHour, type PrepGroup } from '../lib/prep-list';
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 
 	// Orders are read and written only through /api routes (the database is locked to the server).
@@ -4593,7 +4608,7 @@ Order Link: ${link}`;
 			listEl.innerHTML = `<li class="prep-empty">No orders on this day.</li>`;
 			return;
 		}
-		// Split at noon (by delivery/pickup time): totals first, then each order to tick off.
+		// Split at noon (by delivery/pickup time); each half shows its own totals. Per-order grouping is on the Calendar.
 		const halves = splitByHalfDay(dayOrders);
 		const sections: [string, Order[]][] = [
 			['Morning · before 12 PM', halves.morning],
@@ -4608,33 +4623,12 @@ Order Link: ${link}`;
 			</div>
 			${g.inclusions.length ? `<ul class="prep-incl">${g.inclusions.map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul>` : ''}
 		</li>`;
-		const orderHtml = (o: Order) => `<li class="prep-order${o.status === 'Completed' ? ' done' : ''}">
-			<div class="prep-order-head">
-				<span class="prep-order-time">${escapeHtml(formatTime12h(o.deliveryDateTime) || '—')}</span>
-				<span class="prep-order-name">${escapeHtml(displayCustomer(o))}</span>
-				<span class="prep-order-type">#${escapeHtml(o.id.replace('ORD-', ''))} · ${escapeHtml(o.fulfillmentType || 'Delivery')}${o.status === 'Completed' ? ' · Done' : ''}</span>
-			</div>
-			<ul class="prep-order-items">${(o.items || []).map(it => `<li>${Number(it.quantity) || 0}× ${escapeHtml(prepItemName(it))}</li>`).join('')}</ul>
-			${o.customerNote ? `<div class="prep-order-note">Note: ${escapeHtml(o.customerNote)}</div>` : ''}
-		</li>`;
-		// One hour's orders: combined totals (when 2+ orders, to make together), then each order.
-		const clock = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? 'AM' : 'PM'}`;
-		const hourLabel = (h: number) => h < 0 ? 'No time' : `${clock(h)} – ${clock(h + 1)}`;
-		const slotHtml = (hour: number, list: Order[]) => `<div class="prep-slot">
-			<div class="prep-slot-head">
-				<span class="prep-slot-time">${hourLabel(hour)}</span>
-				<span class="prep-section-count">${list.length} order${list.length === 1 ? '' : 's'}</span>
-			</div>
-			${list.length > 1 ? `<div class="prep-slot-sub">Make together</div><ul class="prep-slot-totals">${buildPrepList(list).map(g => `<li><b>${g.qty}×</b> ${escapeHtml(g.name)}</li>`).join('')}</ul>` : ''}
-			<ul class="prep-order-list">${list.map(orderHtml).join('')}</ul>
-		</div>`;
 		listEl.innerHTML = sections.filter(([, list]) => list.length).map(([title, list]) => `<li class="prep-section">
 			<div class="prep-section-head">
 				<span class="prep-section-title">${title}</span>
 				<span class="prep-section-count">${list.length} order${list.length === 1 ? '' : 's'}</span>
 			</div>
 			<ul class="prep-section-items">${buildPrepList(list).map(itemHtml).join('')}</ul>
-			${groupByHour(list).map(slot => slotHtml(slot.hour, slot.orders)).join('')}
 		</li>`).join('');
 	}
 
@@ -9424,8 +9418,8 @@ ${paymentInfo.gcash.num}`;
 			Cancelled: 'status-cancelled'
 		};
 
-		body.innerHTML = dayOrders.map(o => `
-			<div class="cal-order-card" data-id="${o.id}" role="button" tabindex="0" aria-label="View details for order ${o.id}">
+		const cardHtml = (o: Order) => `
+			<div class="cal-order-card${o.status === 'Cancelled' ? ' cal-order-cancelled' : ''}" data-id="${o.id}" role="button" tabindex="0" aria-label="View details for order ${o.id}">
 				<div class="cal-order-top">
 					<div class="cal-order-who">
 						<div class="cal-order-customer">${escapeHtml(o.customer)}</div>
@@ -9442,7 +9436,30 @@ ${paymentInfo.gcash.num}`;
 					<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"/><circle cx="12" cy="12" r="3"/></svg>
 					<span>View details</span>
 				</span>
-			</div>`).join('');
+			</div>`;
+
+		// Earliest first, split at noon, then grouped by the hour they're due. When 2+ orders share an hour,
+		// "Make together" adds up their items (cancelled left out) so they can be prepared in one batch.
+		const sorted = [...dayOrders].sort((a, b) => (a.deliveryDateTime || '').localeCompare(b.deliveryDateTime || ''));
+		const halves = splitByHalfDay(sorted);
+		const clock = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? 'AM' : 'PM'}`;
+		const slotHtml = (hour: number, list: Order[]) => {
+			const active = list.filter(o => o.status !== 'Cancelled');
+			return `<div class="cal-slot">
+				<div class="cal-slot-head">
+					<span class="cal-slot-time">${hour < 0 ? 'No time' : `${clock(hour)} – ${clock(hour + 1)}`}</span>
+					<span class="cal-slot-count">${list.length} order${list.length === 1 ? '' : 's'}</span>
+				</div>
+				${active.length > 1 ? `<div class="cal-slot-together"><span class="cal-slot-sub">Make together</span><ul>${buildPrepList(active).map(g => `<li><b>${g.qty}×</b> ${escapeHtml(g.name)}</li>`).join('')}</ul></div>` : ''}
+				${list.map(cardHtml).join('')}
+			</div>`;
+		};
+		body.innerHTML = ([['Morning · before 12 PM', halves.morning], ['Afternoon · 12 PM onward', halves.afternoon], ['No time set', halves.unset]] as [string, Order[]][])
+			.filter(([, list]) => list.length)
+			.map(([title, list]) => `<section class="cal-half">
+				<div class="cal-half-head"><span class="cal-half-title">${title}</span><span class="cal-slot-count">${list.length} order${list.length === 1 ? '' : 's'}</span></div>
+				${groupByHour(list).map(s => slotHtml(s.hour, s.orders)).join('')}
+			</section>`).join('');
 
 		// Clicking (or pressing Enter/Space on) a card opens the shared Order Details modal
 		body.querySelectorAll<HTMLElement>('.cal-order-card[data-id]').forEach(card => {
