@@ -190,3 +190,16 @@ export function buildPrepList(orders: PrepSourceOrder[]): PrepGroup[] {
 		.sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name))
 		.map(g => ({ name: g.name, qty: g.qty, orderCount: g.orderIds.size, inclusions: g.incl.map(l => multiplyInclusion(l, g.qty)) }));
 }
+
+export type HalfDay = 'morning' | 'afternoon' | 'unset';
+
+/** Morning = before 12:00 noon, afternoon = 12:00 onward, by the order's delivery/pickup time
+ *  ("YYYY-MM-DDTHH:MM", PHT). Orders with no time go to 'unset'. Input order is kept. */
+export function splitByHalfDay<T extends { deliveryDateTime?: string | null }>(orders: T[]): Record<HalfDay, T[]> {
+	const out: Record<HalfDay, T[]> = { morning: [], afternoon: [], unset: [] };
+	for (const o of orders) {
+		const hour = parseInt((o.deliveryDateTime || '').slice(11, 13), 10);
+		out[Number.isNaN(hour) ? 'unset' : hour < 12 ? 'morning' : 'afternoon'].push(o);
+	}
+	return out;
+}
