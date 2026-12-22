@@ -203,3 +203,15 @@ export function splitByHalfDay<T extends { deliveryDateTime?: string | null }>(o
 	}
 	return out;
 }
+
+/** Groups orders by the hour they're due ("YYYY-MM-DDTHH:MM", PHT), earliest first.
+ *  hour is 0–23; orders with no time get -1. Input order is kept within each hour. */
+export function groupByHour<T extends { deliveryDateTime?: string | null }>(orders: T[]): { hour: number; orders: T[] }[] {
+	const map = new Map<number, T[]>();
+	for (const o of orders) {
+		const h = parseInt((o.deliveryDateTime || '').slice(11, 13), 10);
+		const hour = Number.isNaN(h) ? -1 : h;
+		map.set(hour, [...(map.get(hour) ?? []), o]);
+	}
+	return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([hour, list]) => ({ hour, orders: list }));
+}

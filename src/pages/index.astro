@@ -3940,7 +3940,7 @@ const googleCalendarReady = isGoogleCalendarConfigured();
 	import { receiptHtml, downloadReceiptImage } from '../lib/receipt';
 	import { SERVICE_AREA_TOWNS, areaDistance, deliveryFeePending, offListArea } from '../lib/service-areas';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
-	import { normalizeItemName, buildPrepList, splitByHalfDay, prepItemName, type PrepGroup } from '../lib/prep-list';
+	import { normalizeItemName, buildPrepList, splitByHalfDay, groupByHour, prepItemName, type PrepGroup } from '../lib/prep-list';
 	import { normalizeEmail, isValidEmail } from '../lib/email-address';
 
 	// Orders are read and written only through /api routes (the database is locked to the server).
@@ -4612,19 +4612,29 @@ Order Link: ${link}`;
 			<div class="prep-order-head">
 				<span class="prep-order-time">${escapeHtml(formatTime12h(o.deliveryDateTime) || '—')}</span>
 				<span class="prep-order-name">${escapeHtml(displayCustomer(o))}</span>
-				<span class="prep-order-type">#${escapeHtml(o.id)} · ${escapeHtml(o.fulfillmentType || 'Delivery')}${o.status === 'Completed' ? ' · Done' : ''}</span>
+				<span class="prep-order-type">#${escapeHtml(o.id.replace('ORD-', ''))} · ${escapeHtml(o.fulfillmentType || 'Delivery')}${o.status === 'Completed' ? ' · Done' : ''}</span>
 			</div>
 			<ul class="prep-order-items">${(o.items || []).map(it => `<li>${Number(it.quantity) || 0}× ${escapeHtml(prepItemName(it))}</li>`).join('')}</ul>
 			${o.customerNote ? `<div class="prep-order-note">Note: ${escapeHtml(o.customerNote)}</div>` : ''}
 		</li>`;
+		// One hour's orders: combined totals (when 2+ orders, to make together), then each order.
+		const clock = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? 'AM' : 'PM'}`;
+		const hourLabel = (h: number) => h < 0 ? 'No time' : `${clock(h)} – ${clock(h + 1)}`;
+		const slotHtml = (hour: number, list: Order[]) => `<div class="prep-slot">
+			<div class="prep-slot-head">
+				<span class="prep-slot-time">${hourLabel(hour)}</span>
+				<span class="prep-section-count">${list.length} order${list.length === 1 ? '' : 's'}</span>
+			</div>
+			${list.length > 1 ? `<div class="prep-slot-sub">Make together</div><ul class="prep-slot-totals">${buildPrepList(list).map(g => `<li><b>${g.qty}×</b> ${escapeHtml(g.name)}</li>`).join('')}</ul>` : ''}
+			<ul class="prep-order-list">${list.map(orderHtml).join('')}</ul>
+		</div>`;
 		listEl.innerHTML = sections.filter(([, list]) => list.length).map(([title, list]) => `<li class="prep-section">
 			<div class="prep-section-head">
 				<span class="prep-section-title">${title}</span>
 				<span class="prep-section-count">${list.length} order${list.length === 1 ? '' : 's'}</span>
 			</div>
 			<ul class="prep-section-items">${buildPrepList(list).map(itemHtml).join('')}</ul>
-			<div class="prep-section-sub">Per order</div>
-			<ul class="prep-order-list">${list.map(orderHtml).join('')}</ul>
+			${groupByHour(list).map(slot => slotHtml(slot.hour, slot.orders)).join('')}
 		</li>`).join('');
 	}
 
