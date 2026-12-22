@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { randomUUID } from 'node:crypto';
 import { isDashboardSession, serviceClient } from '../../lib/family-link';
-import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer } from '../../lib/order-access';
+import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer, isValidOrderKey } from '../../lib/order-access';
 import { sendTelegramMessage, sendTelegramPhoto } from '../../lib/telegram';
 import { confirmationSlip, slipCaption } from '../../lib/order-slip';
 import { markOrdersChanged } from '../../lib/reminders.js';
@@ -12,7 +12,7 @@ import {
 } from '../../lib/payment-proof';
 
 // Payment proof (see src/lib/payment-proof.ts):
-//   POST   multipart { id, t, amount, file }  customer's order link: upload / replace the screenshot.
+//   POST   multipart { id, t, k, amount, file }  customer's order link (k: order key, see getOrderKey): upload / replace the screenshot.
 //                                              Telegram: the screenshot, then the confirmation slip (first
 //                                              upload only; the details submit itself sends no alert)
 //   GET    ?id=…                               dashboard: short-lived URL to view the screenshot
@@ -49,6 +49,7 @@ export const POST: APIRoute = async ({ request }) => {
 	if (!order) return json({ error: 'Order not found.' }, 404);
 	if (!canUseOrderLink(id, t, order)) return json({ error: 'This link has expired. Please ask us for a new link.' }, 401);
 	if (isAwaitingCustomer(order)) return json({ error: 'Please submit your order details first.' }, 400);
+	if (!isValidOrderKey(id, form.get('k'))) return json({ error: 'Please reopen your order link and confirm your mobile number first.' }, 401);
 	if (order.status === 'Completed' || order.status === 'Cancelled') return json({ error: 'This order is already closed.' }, 400);
 	if (order.payment_confirmed_at) return json({ error: 'Your payment is already confirmed.' }, 400);
 	const last = Date.parse(order.payment_proof_at ?? '');

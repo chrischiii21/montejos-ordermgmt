@@ -1,6 +1,6 @@
 // The e-receipt. One design for every place it shows:
 //   - the order link after submitting (src/pages/order.astro, in the browser)
-//   - the receipt page /receipt?id=…&t=… (src/pages/receipt.astro, on the server), which keeps
+//   - the receipt page /receipt?id=…&k=… (src/pages/receipt.astro, on the server), which keeps
 //     working after the order is Completed or Cancelled, so the emails can link to it
 //   - the dashboard's Download Receipt (src/pages/index.astro)
 // Styles: src/styles/receipt.css. Narrow screens get a stacked layout; downloadReceiptImage

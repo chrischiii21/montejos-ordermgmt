@@ -94,3 +94,22 @@ export function scheduledStatusAllows(deliveryDateTime: string | null | undefine
 	if (requested === 'Preparing') return hours <= 4 + SLACK;
 	return false;
 }
+
+// ── After the customer submits ──────────────────────────────
+// The order link may have been sent to more than one person. Once the details are in, the link
+// alone shows only the customer's first name; the details need this key as well. The submitting
+// browser gets it with the submit, and another device gets it by entering the last 4 digits of
+// the mobile number on the order (src/lib/order-unlock.ts). The emailed receipt link carries it too.
+
+export function getOrderKey(orderId: string): string {
+	return createHmac('sha256', linkSecret()).update(`order-key:${orderId}`).digest('base64url').slice(0, 22);
+}
+
+export function isValidOrderKey(orderId: unknown, key: unknown): boolean {
+	return typeof orderId === 'string' && typeof key === 'string' && key.length > 0 && sameString(key, getOrderKey(orderId));
+}
+
+/** First word of the customer's name, for "Juan has already filled this up". */
+export function firstName(customer: unknown): string {
+	return String(customer ?? '').trim().split(/\s+/)[0]?.slice(0, 40) || '';
+}

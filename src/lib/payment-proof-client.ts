@@ -38,7 +38,7 @@ async function shrinkImage(file: File): Promise<Blob> {
 }
 
 /** Shrinks the screenshot and sends it with the amount. Used by the Review step's Submit and by the card below. */
-export async function sendPaymentProof(opts: { orderId: string; t: string; amount: number; file: File }):
+export async function sendPaymentProof(opts: { orderId: string; t: string; k: string; amount: number; file: File }):
 	Promise<{ ok: true; payment: PaymentState } | { ok: false; error: string }> {
 	if (!opts.file.type.startsWith('image/')) return { ok: false, error: 'Please choose a picture (screenshot) of your payment.' };
 	try {
@@ -47,6 +47,7 @@ export async function sendPaymentProof(opts: { orderId: string; t: string; amoun
 		const body = new FormData();
 		body.append('id', opts.orderId);
 		body.append('t', opts.t);
+		body.append('k', opts.k); // order key: needed once the details are submitted (src/lib/order-access.ts)
 		body.append('amount', String(opts.amount));
 		body.append('file', picture, picture === opts.file ? opts.file.name : 'payment.jpg');
 		const res = await fetch('/api/payment-proof', { method: 'POST', body });
@@ -63,7 +64,7 @@ export async function sendPaymentProof(opts: { orderId: string; t: string; amoun
  * Renders the card into `root`. `suggested` pre-fills the amount (the requested downpayment).
  * Safe to call again: it re-renders from scratch.
  */
-export function mountPaymentProof(root: HTMLElement, opts: { orderId: string; t: string; suggested: number; state: PaymentState }) {
+export function mountPaymentProof(root: HTMLElement, opts: { orderId: string; t: string; k: string; suggested: number; state: PaymentState }) {
 	const uid = (root.id || 'pp').replace(/[^\w-]/g, '');
 	const toNum = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
 	// Only numbers and ISO dates go into the HTML below.
@@ -139,7 +140,7 @@ export function mountPaymentProof(root: HTMLElement, opts: { orderId: string; t:
 
 			submit.disabled = true;
 			say('Sending…');
-			const result = await sendPaymentProof({ orderId: opts.orderId, t: opts.t, amount: value, file });
+			const result = await sendPaymentProof({ orderId: opts.orderId, t: opts.t, k: opts.k, amount: value, file });
 			if (!result.ok) { say(result.error, true); submit.disabled = false; return; }
 			state = result.payment;
 			if (preview.src) URL.revokeObjectURL(preview.src);

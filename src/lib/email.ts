@@ -12,7 +12,7 @@
 // EMAIL_REPLY_TO (optional: where customer replies go), PUBLIC_SITE_URL (default https://order.montejoslechon.com).
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getOrderSignature, isAwaitingCustomer } from './order-access';
+import { getOrderKey, isAwaitingCustomer } from './order-access';
 import { receiptOrderFromRow, formatReceiptDateTime, type ReceiptOrder } from './receipt';
 import { deliveryFeePending } from './service-areas';
 import { isValidEmail } from './email-address';
@@ -37,7 +37,7 @@ function siteUrl(): string {
 }
 
 export function receiptUrl(orderId: string): string {
-	return `${siteUrl()}/receipt?id=${encodeURIComponent(orderId)}&t=${getOrderSignature(orderId)}`;
+	return `${siteUrl()}/receipt?id=${encodeURIComponent(orderId)}&k=${getOrderKey(orderId)}`;
 }
 
 // ---------- Sending (Resend REST API) ----------

@@ -5,7 +5,7 @@ import { markOrdersChanged } from '../../lib/reminders.js';
 import { customerNoteBlock, confirmationSlip } from '../../lib/order-slip';
 import { DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice } from '../../lib/menu';
 import { isDashboardSession } from '../../lib/family-link';
-import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer, scheduledStatusAllows } from '../../lib/order-access';
+import { looksLikeOrderLink, canUseOrderLink, isAwaitingCustomer, scheduledStatusAllows, getOrderKey } from '../../lib/order-access';
 import { findZone, OTHER_ZONE } from '../../lib/delivery-zones';
 import { normalizePhMobile, isValidPhMobile, PH_MOBILE_HINT } from '../../lib/phone';
 import { deleteDraft } from '../../lib/order-drafts';
@@ -455,7 +455,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    // The submitting browser keeps access to the details it just sent (see getOrderKey).
+    return new Response(JSON.stringify(isCustomerVerification ? { ok: true, key: getOrderKey(id) } : { ok: true }), { status: 200 });
   } catch (err: any) {
     console.error('update-order API error', err);
     return new Response(JSON.stringify({ error: err.message || String(err) }), { status: 500 });

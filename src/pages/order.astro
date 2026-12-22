@@ -43,6 +43,27 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			</a>
 		</div>
 
+		<!-- Already filled up: without the order key the link shows only the first name (src/pages/api/customer-order.ts) -->
+		<div id="locked-screen" class="glass-panel error-panel animate-fade-in" style="display: none;">
+			<div class="error-icon-wrapper locked-icon-wrapper">
+				<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+			</div>
+			<h3>This order has already been filled up</h3>
+			<p id="locked-desc">This order has already been filled up. If you'd like a copy of the receipt, please message our Facebook page.</p>
+			<form id="unlock-form" class="unlock-form" hidden novalidate>
+				<label for="unlock-digits">Is this your order? Enter the <strong>last 4 digits</strong> of the mobile number you gave.</label>
+				<div class="unlock-row">
+					<input id="unlock-digits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-describedby="unlock-msg" />
+					<button type="submit" id="unlock-submit" class="btn btn-primary">View my order</button>
+				</div>
+				<p id="unlock-msg" class="unlock-msg" role="status"></p>
+			</form>
+			<a href="https://m.me/100064148257945" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+				<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+				<span>Message Us on Facebook</span>
+			</a>
+		</div>
+
 		<!-- Already Verified Screen -->
 		<div id="verified-screen" class="glass-panel animate-fade-in" style="display: none; flex-direction: column; gap: 20px; padding: 32px 24px; text-align: center;">
 			<div class="success-checkmark-wrapper" style="margin: 0 auto;">
@@ -885,6 +906,44 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		justify-content: center;
 		color: var(--status-cancelled);
 	}
+
+	.locked-icon-wrapper {
+		background: rgba(214, 54, 31, 0.08);
+		border-color: rgba(214, 54, 31, 0.3);
+		color: var(--accent-primary);
+	}
+	.unlock-form {
+		width: 100%;
+		max-width: 400px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 16px;
+		border-radius: var(--radius);
+		border: 1px solid var(--border-color, rgba(127, 127, 127, 0.25));
+		text-align: left;
+	}
+	.unlock-form[hidden] { display: none; }
+	.unlock-form label { font-size: 0.9rem; color: var(--text-primary); line-height: 1.45; }
+	.unlock-row { display: flex; gap: 8px; }
+	.unlock-row input {
+		flex: 1;
+		min-width: 0;
+		padding: 12px 14px;
+		border-radius: var(--radius);
+		border: 1.5px solid var(--border-color, rgba(127, 127, 127, 0.35));
+		background: transparent;
+		color: var(--text-primary);
+		font-family: var(--font-family);
+		font-size: 1.25rem;
+		font-weight: 700;
+		letter-spacing: 0.4em;
+		text-align: center;
+	}
+	.unlock-row input:focus { outline: none; border-color: var(--accent-primary); }
+	.unlock-row .btn { white-space: nowrap; }
+	.error-panel .unlock-msg { margin: 0; min-height: 1.2em; font-size: 0.85rem; max-width: none; }
+	.unlock-msg.is-error { color: var(--status-cancelled); font-weight: 600; }
 
 	.error-panel h3 {
 		font-size: 1.4rem;
@@ -2319,8 +2378,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 	/** The receipt page for this order: works after the order is completed too (Save as PDF from there). */
 	function receiptPageUrl(orderId: string): string {
-		const t = new URLSearchParams(window.location.search).get('t') || '';
-		return `/receipt?id=${encodeURIComponent(orderId)}&t=${encodeURIComponent(t)}`;
+		return `/receipt?id=${encodeURIComponent(orderId)}&k=${encodeURIComponent(storedOrderKey(orderId))}`;
 	}
 	function setReceiptPageLinks(orderId: string) {
 		document.querySelectorAll<HTMLAnchorElement>('.receipt-page-link').forEach(a => { a.href = receiptPageUrl(orderId); });
@@ -2359,7 +2417,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		const root = document.getElementById(containerId);
 		const t = new URLSearchParams(window.location.search).get('t') || '';
 		if (!root || !t) return;
-		mountPaymentProof(root, { orderId: order.id, t, suggested: order.downpayment || 0, state: paymentState });
+		mountPaymentProof(root, { orderId: order.id, t, k: storedOrderKey(order.id), suggested: order.downpayment || 0, state: paymentState });
 	}
 
 	function showAlreadyVerifiedScreen(order: Order) {
@@ -2405,11 +2463,13 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 		// The server checks the link's signature and returns only this order.
 		let data: any = null;
+		let locked: { first_name?: string; can_unlock?: boolean; status?: string } | null = null;
 		let problem = '';
 		try {
-			const res = await fetch(`/api/customer-order?id=${encodeURIComponent(id)}&t=${encodeURIComponent(sig)}`, { cache: 'no-store' });
+			const res = await fetch(`/api/customer-order?id=${encodeURIComponent(id)}&t=${encodeURIComponent(sig)}&k=${encodeURIComponent(storedOrderKey(id))}`, { cache: 'no-store' });
 			const body = await res.json().catch(() => ({}));
-			if (res.ok) data = body.order;
+			if (res.ok && body.locked) locked = body;
+			else if (res.ok) data = body.order;
 			else problem = body.error || 'load_failed';
 		} catch {
 			problem = 'load_failed';
@@ -2429,11 +2489,85 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			return;
 		}
 
+		if (locked) {
+			if (locked.status === 'Completed' || locked.status === 'Cancelled') {
+				showError('Order Link Expired', `This link has expired because Order #${id.replace('ORD-', '')} has already been marked as ${locked.status.toUpperCase()}.`);
+				return;
+			}
+			showLockedScreen(id, sig, locked);
+			return;
+		}
+
 		if (!data) {
 			showError('Order Not Found', `We could not find any order ticket matching ID: #${id.replace('ORD-', '')}.`);
 			return;
 		}
 
+		openOrder(id, data);
+	});
+
+	// ── Order key (see getOrderKey in src/lib/order-access.ts) ──
+	// Once the details are submitted, the link alone shows only the customer's first name. The key
+	// (from the submit, or from confirming the mobile number) opens the details on this browser.
+	let orderKeyInMemory = '';
+	function storedOrderKey(id: string): string {
+		if (orderKeyInMemory) return orderKeyInMemory;
+		try { return localStorage.getItem('order_key_' + id) || ''; } catch { return ''; }
+	}
+	function saveOrderKey(id: string, key: unknown) {
+		if (typeof key !== 'string' || !key) return;
+		orderKeyInMemory = key;
+		try { localStorage.setItem('order_key_' + id, key); } catch { /* private mode: kept for this visit */ }
+	}
+
+	/** "Juan has already filled up this order": first name only, and the last-4-digits check. */
+	function showLockedScreen(id: string, sig: string, info: { first_name?: string; can_unlock?: boolean }) {
+		hidePortalLoading();
+		const screen = document.getElementById('locked-screen');
+		const desc = document.getElementById('locked-desc');
+		const form = document.getElementById('unlock-form') as HTMLFormElement | null;
+		const input = document.getElementById('unlock-digits') as HTMLInputElement | null;
+		const button = document.getElementById('unlock-submit') as HTMLButtonElement | null;
+		const msg = document.getElementById('unlock-msg');
+		if (!screen || !desc || !form || !input || !button || !msg) return;
+
+		const name = (info.first_name || '').trim();
+		desc.textContent = `${name ? `${name} has` : 'Someone has'} already filled up this order. If you'd like a copy of the receipt, please message our Facebook page.`;
+		form.hidden = !info.can_unlock;
+		screen.style.display = 'flex';
+		if (portalWizard) portalWizard.style.display = 'none';
+
+		const say = (text: string, isError = false) => { msg.textContent = text; msg.classList.toggle('is-error', isError); };
+		input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 4); say(''); });
+		form.addEventListener('submit', async e => {
+			e.preventDefault();
+			if (!/^\d{4}$/.test(input.value)) { say('Please enter the 4 digits.', true); input.focus(); return; }
+			button.disabled = true;
+			say('Checking…');
+			try {
+				const res = await fetch('/api/customer-order', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ id, t: sig, digits: input.value })
+				});
+				const body = await res.json().catch(() => ({}));
+				if (res.ok && body.order) {
+					saveOrderKey(id, body.key);
+					screen.style.display = 'none';
+					openOrder(id, body.order);
+					return;
+				}
+				say(body.error || 'Something went wrong. Please try again.', true);
+				input.select();
+			} catch {
+				say('Could not check right now. Please check your connection and try again.', true);
+			}
+			button.disabled = false;
+		});
+	}
+
+	/** Shows the loaded order: closed-link message, the submitted receipt, or the form. */
+	function openOrder(id: string, data: any) {
 		const currentStatus = checkAndTransitionOrderStatus(data);
 
 		// Validate if expired
@@ -2491,7 +2625,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		// Apply any shared settings passed in the URL
 		applySharedSettingsFromUrl();
 		applyDownpaymentRule();
-	});
+	}
 
 	/** Removes the loading skeleton; every screen that can follow the load calls this. */
 	function hidePortalLoading() {
@@ -3608,6 +3742,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					return;
 				}
 
+				saveOrderKey(currentOrder.id, result.key); // this browser keeps seeing the details after the submit
 				if (custOrderIdDisplay) {
 					custOrderIdDisplay.textContent = currentOrder.id;
 				}
@@ -3621,6 +3756,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 					sent = await sendPaymentProof({
 						orderId: currentOrder.id,
 						t: new URLSearchParams(window.location.search).get('t') || '',
+						k: storedOrderKey(currentOrder.id),
 						amount: currentOrder.downpayment,
 						file: receipt
 					});

@@ -1,22 +1,30 @@
 ---
-// Customer e-receipt: /receipt?id=ORD-…&t=… (same id and signature as the order link).
+// Customer e-receipt: /receipt?id=ORD-…&k=… (k: the order key from getOrderKey, which only the
+// customer gets: with their submit, by confirming their mobile number, or in their email).
+// A link with only the order link's signature (?t=…) goes to the order link, which asks for the
+// mobile number first, in case the link was sent to someone else too.
 // Unlike the order link, it keeps working after the order is Completed or Cancelled, so the
 // confirmation / thank-you emails can link to it. Read-only.
 import Layout from '../layouts/Layout.astro';
 import '../styles/receipt.css';
 import { serviceClient } from '../lib/family-link';
-import { isValidOrderSignature, isAwaitingCustomer } from '../lib/order-access';
+import { isValidOrderSignature, isValidOrderKey, isAwaitingCustomer } from '../lib/order-access';
 import { receiptHtml, receiptOrderFromRow, receiptStatus } from '../lib/receipt';
 
 const id = Astro.url.searchParams.get('id') || '';
 const t = Astro.url.searchParams.get('t') || '';
+const k = Astro.url.searchParams.get('k') || '';
 const orderNo = /^ORD-[\w-]{1,20}$/.test(id) ? id.replace('ORD-', '') : '';
 
 let html = '';
 let problem: { title: string; text: string } | null = null;
 let status = '';
 
-if (!orderNo || !isValidOrderSignature(id, t)) {
+if (orderNo && !isValidOrderKey(id, k) && isValidOrderSignature(id, t)) {
+	return Astro.redirect(`/order?id=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}`, 302);
+}
+
+if (!orderNo || !isValidOrderKey(id, k)) {
 	problem = { title: 'Invalid receipt link', text: 'This receipt link is incomplete or incorrect. Please use the link we sent you, or message our Facebook page.' };
 } else {
 	const db = serviceClient();
