@@ -239,7 +239,7 @@ function buildEmail(o: ReceiptOrder, kind: EmailKind, dpRequired = true): { subj
 		<p style="margin:0;font-size:14px;line-height:1.6;color:#5c3b32;">${esc(c.outro)}</p>
 	</td></tr>
 	<tr><td style="padding:14px 24px 20px;background:#faf6f3;font-size:12px;line-height:1.5;color:#7a5a50;text-align:center;">
-		${esc(SHOP)} · Poblacion, Argao, Cebu · 0976 072 1404<br>
+		${esc(SHOP)} · Poblacion, Argao, Cebu · 0976 261 6583 · 0976 072 1404<br>
 		Questions? <a href="${FB_PAGE}" style="color:${BRAND};">Message our Facebook page</a> · <a href="${siteUrl()}/privacy" style="color:#7a5a50;">Privacy</a><br>
 		You're getting this because you added your email to order #${esc(no)}.
 	</td></tr>
@@ -268,7 +268,7 @@ function buildEmail(o: ReceiptOrder, kind: EmailKind, dpRequired = true): { subj
 		'',
 		c.outro,
 		'',
-		`${SHOP} · Poblacion, Argao, Cebu · 0976 072 1404`,
+		`${SHOP} · Poblacion, Argao, Cebu · 0976 261 6583 · 0976 072 1404`,
 		`Facebook: ${FB_PAGE}`
 	].join('\n');
 
