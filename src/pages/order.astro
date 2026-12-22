@@ -137,15 +137,15 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		<div id="portal-loading" aria-busy="true">
 			<p class="sr-only" role="status">Loading your order…</p>
 			<div class="step-indicator" aria-hidden="true">
-				<div class="step active"><span class="step-num">1</span><span class="step-text">Date &amp; Time</span></div>
+				<div class="step active"><span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></span><span class="step-text">Date &amp; Time</span></div>
 				<div class="step-line"></div>
-				<div class="step"><span class="step-num">2</span><span class="step-text">Your Items</span></div>
+				<div class="step"><span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span><span class="step-text">Your Items</span></div>
 				<div class="step-line"></div>
-				<div class="step"><span class="step-num">3</span><span class="step-text">Your Details</span></div>
+				<div class="step"><span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="step-text">Your Details</span></div>
 				<div class="step-line"></div>
-				<div class="step"><span class="step-num">4</span><span class="step-text">Review</span></div>
+				<div class="step"><span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span><span class="step-text">Review</span></div>
 				<div class="step-line"></div>
-				<div class="step"><span class="step-num">5</span><span class="step-text">Pay &amp; Confirm</span></div>
+				<div class="step"><span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span><span class="step-text">Pay &amp; Confirm</span></div>
 			</div>
 			<section class="glass-panel step-content-card" aria-hidden="true">
 				<div class="card-header-group">
@@ -170,28 +170,28 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		<main id="portal-wizard" class="animate-fade-in" style="display: none;">
 			<!-- Step Indicator: 5 steps; the receipt screen after submitting has no number -->
 			<div class="step-indicator">
-				<div class="step active" id="step-1-indicator">
-					<span class="step-num">1</span>
+				<div class="step active" id="step-1-indicator" title="Step 1: Date & Time">
+					<span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></span>
 					<span class="step-text">Date &amp; Time</span>
 				</div>
 				<div class="step-line" id="line-1-indicator"></div>
-				<div class="step" id="step-2-indicator">
-					<span class="step-num">2</span>
+				<div class="step" id="step-2-indicator" title="Step 2: Your Items">
+					<span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
 					<span class="step-text">Your Items</span>
 				</div>
 				<div class="step-line" id="line-2-indicator"></div>
-				<div class="step" id="step-3-indicator">
-					<span class="step-num">3</span>
+				<div class="step" id="step-3-indicator" title="Step 3: Your Details">
+					<span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
 					<span class="step-text">Your Details</span>
 				</div>
 				<div class="step-line" id="line-3-indicator"></div>
-				<div class="step" id="step-4-indicator">
-					<span class="step-num">4</span>
+				<div class="step" id="step-4-indicator" title="Step 4: Review">
+					<span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>
 					<span class="step-text">Review</span>
 				</div>
 				<div class="step-line" id="line-4-indicator"></div>
-				<div class="step" id="step-5-indicator">
-					<span class="step-num">5</span>
+				<div class="step" id="step-5-indicator" title="Step 5: Pay & Confirm">
+					<span class="step-num"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span>
 					<span class="step-text">Pay &amp; Confirm</span>
 				</div>
 			</div>
@@ -1024,8 +1024,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
 	}
 	/* Finished steps: tap to go back (updateStepLinks) */
-	.step.is-link { cursor: pointer; border-radius: var(--radius); padding: 4px 6px; margin: -4px -6px; }
-	.step.is-link:hover .step-text { text-decoration: underline; text-underline-offset: 3px; }
+	.step.is-link { cursor: pointer; border-radius: 50%; }
+	.step-num { transition: transform 0.15s ease; }
 	.step.is-link:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 
 	.step {
@@ -1046,10 +1046,12 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		color: #10b981;
 	}
 
+	/* Icons only (labels are for screen readers and the hover tooltip), so 5 steps fit on any screen */
 	.step-num {
-		width: 24px;
-		height: 24px;
-		border-radius: var(--radius);
+		width: 34px;
+		height: 34px;
+		flex-shrink: 0;
+		border-radius: 50%;
 		background: rgba(var(--tint-rgb), 0.05);
 		border: 1px solid var(--border-color);
 		display: flex;
@@ -1073,9 +1075,11 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	}
 
 	.step-text {
-		font-size: 0.8rem;
-		font-weight: 700;
+		position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+		overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 	}
+	.step { position: relative; }
+	.step.is-link:hover .step-num { transform: scale(1.08); }
 
 	.step-line {
 		flex-grow: 1;
@@ -1101,9 +1105,6 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		.method-opt { min-height: 48px; }
 		.step-indicator {
 			padding: 12px 14px;
-		}
-		.step-text {
-			display: none;
 		}
 		.step-line {
 			margin: 0 6px;
