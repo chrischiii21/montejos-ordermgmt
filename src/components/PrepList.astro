@@ -1,7 +1,7 @@
 ---
-// Prep list: every dish to cook for one day (cancelled excluded), from buildDishTotals in src/lib/prep-list.ts.
-// Packages are broken into their dishes and added to the same dish ordered on its own; Lechon Belly also
-// shows how many of each size. Split at noon into Morning / Afternoon. The per-order list is on the Calendar.
+// Prep list: every dish to cook for one day (cancelled excluded), from buildPrepSections in src/lib/prep-list.ts.
+// Split at noon into Morning / Afternoon, then grouped: Lechon (every belly and whole lechon, packages included,
+// with sizes), Bilao Packages, Lechon Packages, Food Trays, Combos. The per-order list is on the Calendar.
 // Filled in by renderPrepList() in src/pages/index.astro.
 ---
 
@@ -136,8 +136,16 @@
 	:global(.prep-dish) { padding: 10px 14px; }
 	:global(.prep-amount) { flex-shrink: 0; font-size: 0.95rem; font-weight: 800; color: var(--accent-primary); text-align: right; }
 	:global(.prep-dish-meta) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin-top: 3px; }
-	:global(.prep-sizes) { font-size: 0.78rem; color: var(--text-secondary); }
+	/* Lechon sizes: one per line under the total */
+	:global(.prep-sizes) { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--border-color); display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+	:global(.prep-sizes li::before) { content: '• '; color: var(--accent-primary); }
 	:global(.prep-dish-meta .prep-orders) { margin-left: auto; }
+	/* Groups inside a half: Lechon, Bilao Packages, Lechon Packages, Food Trays, Combos */
+	:global(.prep-group) { display: flex; flex-direction: column; gap: 6px; }
+	:global(.prep-group + .prep-group) { margin-top: 6px; }
+	:global(.prep-group-head) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 2px 2px 0; }
+	:global(.prep-group-title) { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent-primary); }
+	:global(.prep-group-pkgs) { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); }
 	/* Morning / afternoon sections (renderPrepList) */
 	:global(.prep-section) { display: flex; flex-direction: column; gap: 8px; }
 	:global(.prep-section + .prep-section) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color); }
