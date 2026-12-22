@@ -19,6 +19,7 @@ node scripts/test-calendar.mjs        # offline
 node scripts/test-payment-proof.mjs   # offline: screenshot type, amount limits, 30-day cleanup
 node scripts/test-order-unlock.mjs    # offline: "already filled up" lock, last-4-digits unlock
 node scripts/test-prep-list.mjs       # offline: prep list dish totals and sections (lechon / bilao / sets / trays / combos), noon split
+node scripts/test-route-map.mjs      # offline: barangay read from the address for the Calendar route map
 node scripts/test-create-order.js     # hits a running dev server on :4321
 ```
 
