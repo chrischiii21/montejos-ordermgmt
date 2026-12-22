@@ -774,7 +774,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 	<!-- Form error toast (step 2 checks, save errors) -->
 	<div class="form-toast" id="form-toast" role="alert" hidden>
-		<svg class="form-toast-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+		<svg class="form-toast-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><g class="ft-alert"><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></g><path class="ft-check" d="m8 12.5 2.7 2.7L16 9.5"/></svg>
 		<div class="form-toast-body">
 			<strong class="form-toast-title"></strong>
 			<ul class="form-toast-list"></ul>
@@ -1829,6 +1829,9 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 	}
 	.form-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 	.form-toast.is-info { background: #1f2937; }
+	.form-toast.is-success { background: #047857; }
+	.form-toast .ft-check, .form-toast.is-success .ft-alert { display: none; }
+	.form-toast.is-success .ft-check { display: inline; }
 	.form-toast-icon { flex-shrink: 0; margin-top: 1px; }
 	.form-toast-body { flex: 1; min-width: 0; font-size: 0.875rem; line-height: 1.4; }
 	.form-toast-title { display: block; font-weight: 700; }
@@ -2787,6 +2790,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			if (!btn) return;
 			delete addedState[btn.dataset.addedRemove!];
 			applyAdded();
+			toastItemChange(btn.dataset.addedRemove!, 0, 1);
 		});
 		baseDownpayment = currentOrder.downpayment || 0;
 		setupAddMore();
@@ -3310,6 +3314,29 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		return { name, choices };
 	}
 
+	/** What an added item still needs: "whole or chopped", "a dessert". */
+	function choicesLeft(name: string): string[] {
+		const st = addedState[name];
+		return [
+			...(hasLechonBelly(name) && !st?.cut ? ['whole or chopped'] : []),
+			...(isBilaoPackage(name) && !st?.dessert ? ['a dessert'] : [])
+		];
+	}
+	/** Success toast after the customer changes how many of an item they added. */
+	function toastItemChange(name: string, qty: number, before: number) {
+		if (qty === before) return;
+		if (!qty) { showFormToast(`${name} removed from your order`, [], 'success'); return; }
+		const left = choicesLeft(name);
+		showFormToast(qty > before && !before ? `${name} added to your order` : `${name}: now ${qty} in your order`, left.length ? [`Now choose ${left.join(' and ')}.`] : [], 'success');
+	}
+	/** Success toast after a dessert or whole/chopped pick on an added item. */
+	function toastChoice(name: string) {
+		const st = addedState[name];
+		if (!st) return;
+		const left = choicesLeft(name);
+		showFormToast(`${name}: ${[st.cut, st.dessert].filter(Boolean).join(', ')}`, left.length ? [`Now choose ${left.join(' and ')}.`] : [], 'success');
+	}
+
 	function setAddMenu(on: boolean, scroll = true) {
 		const toggle = document.getElementById('btn-add-more');
 		const menu = document.getElementById('add-more-menu');
@@ -3441,6 +3468,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (qty) addedState[name] = { ...cur, qty }; else delete addedState[name];
 				applyAdded();
 				renderAddMoreList();
+				toastItemChange(name, qty, cur.qty);
 				// First tap on a lechon belly or Bilao package: bring its choices fully into view.
 				if (!cur.qty && qty && hasLechonBelly(name)) {
 					const rowBtn = [...document.querySelectorAll<HTMLElement>('#add-more-list [data-add-step="1"]')].find(b => b.dataset.addName === name);
@@ -3454,6 +3482,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (addedState[name]) addedState[name].cut = cutBtn.dataset.cut;
 				applyAdded();
 				renderAddMoreList();
+				toastChoice(name);
 				return;
 			}
 			const dessertBtn = t.closest<HTMLButtonElement>('[data-add-dessert]');
@@ -3462,6 +3491,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				if (addedState[name]) addedState[name].dessert = dessertBtn.dataset.dessert;
 				applyAdded();
 				renderAddMoreList();
+				toastChoice(name);
 			}
 		});
 	}
@@ -4070,6 +4100,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 				goToStep(DONE_STEP);
 				if (sent && !sent.ok) {
 					showFormToast("Your details were saved, but your payment screenshot didn't send.", [sent.error, 'Please attach it again on this page.']);
+				} else {
+					showFormToast('Order submitted. Thank you!', sent ? ['We received your details and payment screenshot.'] : ['We received your details.'], 'success');
 				}
 			} catch (e) {
 				console.error('Failed to save customer details:', e);
@@ -4485,7 +4517,8 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 
 	// ---------- Toast (form errors) ----------
 	let toastTimer: ReturnType<typeof setTimeout> | null = null;
-	function showFormToast(title: string, items: string[] = [], tone: 'error' | 'info' = 'error') {
+	let toastHideTimer: ReturnType<typeof setTimeout> | null = null;
+	function showFormToast(title: string, items: string[] = [], tone: 'error' | 'info' | 'success' = 'error') {
 		const toast = document.getElementById('form-toast');
 		if (!toast) { alert([title, ...items].join('\n')); return; }
 		const titleEl = toast.querySelector('.form-toast-title');
@@ -4497,16 +4530,19 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 			(listEl as HTMLElement).hidden = items.length === 0;
 		}
 		toast.classList.toggle('is-info', tone === 'info');
+		toast.classList.toggle('is-success', tone === 'success');
+		if (toastHideTimer) clearTimeout(toastHideTimer); // a toast still fading out must not hide this one
 		toast.hidden = false;
 		requestAnimationFrame(() => toast.classList.add('is-visible'));
 		if (toastTimer) clearTimeout(toastTimer);
-		toastTimer = setTimeout(hideFormToast, 7000);
+		toastTimer = setTimeout(hideFormToast, tone === 'success' ? 3500 : 7000);
 	}
 	function hideFormToast() {
 		const toast = document.getElementById('form-toast');
 		if (!toast) return;
 		toast.classList.remove('is-visible');
-		setTimeout(() => { toast.hidden = true; }, 250);
+		if (toastHideTimer) clearTimeout(toastHideTimer);
+		toastHideTimer = setTimeout(() => { toast.hidden = true; }, 250);
 	}
 	document.getElementById('form-toast-close')?.addEventListener('click', hideFormToast);
 

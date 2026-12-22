@@ -4522,7 +4522,7 @@ Order Link: ${link}`;
 				renderFollowUps();
 			} catch (err) {
 				console.error('Could not copy follow-up message: ', err);
-				showToast('Could not copy the message.');
+				showToast('Could not copy the message.', 'error');
 			}
 		});
 	}
@@ -5020,7 +5020,7 @@ Order Link: ${link}`;
 				if (openLink) openLink.href = body.path;
 				showToast('New family link generated. Copy it and send it again.');
 			} catch (err) {
-				showToast('Could not generate a new link: ' + (err instanceof Error ? err.message : String(err)));
+				showToast('Could not generate a new link: ' + (err instanceof Error ? err.message : String(err)), 'error');
 			} finally {
 				genBtn.disabled = false;
 				genBtn.textContent = 'Generate New Link';
@@ -5239,8 +5239,8 @@ Order Link: ${link}`;
 				.map(r => ({ label: rowLabel(r), km: parseFloat(r.dataset.km!), min: parseFloat(r.dataset.min || ''), fee: parseFloat(feeInput(r).value) || 0 }));
 			// Only the areas you can currently see (use the town filter / search to choose), with a known distance.
 			const targets = rows.filter(r => !r.hidden && feeInput(r).value.trim() === '' && r.dataset.km);
-			if (priced.length < 2) { showToast('Type fees for at least 2 areas first, so the AI can follow your pricing.'); return; }
-			if (!targets.length) { showToast('No areas shown without a fee. Use the town filter or search to pick which areas to fill.'); return; }
+			if (priced.length < 2) { showToast('Type fees for at least 2 areas first, so the AI can follow your pricing.', 'error'); return; }
+			if (!targets.length) { showToast('No areas shown without a fee. Use the town filter or search to pick which areas to fill.', 'error'); return; }
 
 			aiBtn.disabled = true;
 			aiBtn.textContent = 'Thinking…';
@@ -5267,7 +5267,7 @@ Order Link: ${link}`;
 				syncAiClear();
 				refresh();
 			} catch (err) {
-				showToast('Could not get suggestions: ' + (err instanceof Error ? err.message : String(err)));
+				showToast('Could not get suggestions: ' + (err instanceof Error ? err.message : String(err)), 'error');
 			} finally {
 				aiBtn.disabled = false;
 				aiBtn.textContent = '✨ Suggest prices (AI)';
@@ -5342,7 +5342,7 @@ Order Link: ${link}`;
 				const n = (body.zones ?? []).length;
 				showToast(`Pickup & delivery saved (${n} service area${n === 1 ? '' : 's'} with a fee).`);
 			} catch (err) {
-				showToast('Could not save: ' + (err instanceof Error ? err.message : String(err)));
+				showToast('Could not save: ' + (err instanceof Error ? err.message : String(err)), 'error');
 			} finally {
 				saveBtn.disabled = false;
 				saveBtn.textContent = 'Save Pickup & Delivery';
@@ -5497,7 +5497,7 @@ Order Link: ${link}`;
 			if (document.getElementById('view-calendar')?.style.display !== 'none') renderCalendarView();
 			return true;
 		} catch (err) {
-			showToast('Could not save blocked dates: ' + (err instanceof Error ? err.message : String(err)));
+			showToast('Could not save blocked dates: ' + (err instanceof Error ? err.message : String(err)), 'error');
 			return false;
 		}
 	}
@@ -5540,9 +5540,9 @@ Order Link: ${link}`;
 		to.addEventListener('change', updatePreview);
 
 		addBtn.addEventListener('click', async () => {
-			if (!from.value) { showToast('Choose a date to block.'); from.focus(); return; }
+			if (!from.value) { showToast('Choose a date to block.', 'error'); from.focus(); return; }
 			const days = pickedDays();
-			if (!days) { showToast('"Until" must be on or after the first date.'); to.focus(); return; }
+			if (!days) { showToast('"Until" must be on or after the first date.', 'error'); to.focus(); return; }
 			const note = reason.value.trim();
 			const next = [...blockedDates.filter(b => !days.includes(b.date)), ...days.map(date => (note ? { date, reason: note } : { date }))];
 			addBtn.disabled = true;
@@ -5812,13 +5812,13 @@ Order Link: ${link}`;
 	async function confirmPayment(id: string, amount: number): Promise<boolean> {
 		const order = orders.find(o => o.id === id);
 		if (!order) return false;
-		if (!(amount > 0)) { showToast('Enter the amount you received.'); return false; }
+		if (!(amount > 0)) { showToast('Enter the amount you received.', 'error'); return false; }
 		const ok = await showConfirm(`Downpayment becomes ${pesoAmt(amount)} and the balance ${pesoAmt(Math.max(0, order.total - amount))}.`, { title: `Confirm payment for order #${id.replace('ORD-', '')}?`, confirmLabel: 'Confirm payment' });
 		if (!ok) return false;
 		try {
 			const res = await fetch('/api/payment-proof', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, amount }) });
 			const body = await res.json().catch(() => ({}));
-			if (!res.ok) { showToast(body.error || 'Could not confirm the payment.'); return false; }
+			if (!res.ok) { showToast(body.error || 'Could not confirm the payment.', 'error'); return false; }
 			order.downpayment = body.downpayment;
 			order.balance = body.balance;
 			order.paymentConfirmedAt = body.confirmedAt;
@@ -5827,7 +5827,7 @@ Order Link: ${link}`;
 			showToast(`Payment for #${id.replace('ORD-', '')} confirmed!`);
 			return true;
 		} catch {
-			showToast('Could not confirm the payment.');
+			showToast('Could not confirm the payment.', 'error');
 			return false;
 		}
 	}
@@ -5839,7 +5839,7 @@ Order Link: ${link}`;
 		try {
 			const res = await fetch('/api/payment-proof', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
 			const body = await res.json().catch(() => ({}));
-			if (!res.ok) { showToast(body.error || 'Could not clear the payment.'); return false; }
+			if (!res.ok) { showToast(body.error || 'Could not clear the payment.', 'error'); return false; }
 			order.paymentProofAmount = null;
 			order.paymentProofAt = '';
 			order.paymentProofFile = false;
@@ -5849,7 +5849,7 @@ Order Link: ${link}`;
 			showToast('Payment cleared. The customer can send a new screenshot.');
 			return true;
 		} catch {
-			showToast('Could not clear the payment.');
+			showToast('Could not clear the payment.', 'error');
 			return false;
 		}
 	}
@@ -5960,7 +5960,7 @@ Order Link: ${link}`;
 					if (!o) return;
 					const msg = `Hi ${o.customer}! This is Montejo's Lechon. We haven't received your payment screenshot for order #${o.id.replace('ORD-', '')} yet. Please send your downpayment of ${pesoAmt(o.downpayment)} and attach the screenshot on your order page so we can confirm your order. We cannot book orders without a downpayment.\n\nOrder Link: ${customerLinkFor(o.id)}`;
 					try { await navigator.clipboard.writeText(msg); showToast('Reminder copied. Paste it in Messenger.'); }
-					catch { showToast('Could not copy the reminder.'); }
+					catch { showToast('Could not copy the reminder.', 'error'); }
 				});
 			});
 		}
@@ -5997,7 +5997,7 @@ Order Link: ${link}`;
 			} catch {
 				input.checked = !required;
 				input.disabled = false;
-				showToast('Could not change the downpayment setting.');
+				showToast('Could not change the downpayment setting.', 'error');
 			}
 		});
 
@@ -6337,13 +6337,13 @@ Order Link: ${link}`;
 			const rawContact = (document.getElementById('edit-customer-contact') as HTMLInputElement).value.trim();
 			const contact = rawContact ? normalizePhMobile(rawContact) : '';
 			if (contact && !isValidPhMobile(contact)) {
-				showToast('Contact number must be an 11-digit mobile number starting with 09 (e.g. 09171234567).');
+				showToast('Contact number must be an 11-digit mobile number starting with 09 (e.g. 09171234567).', 'error');
 				return;
 			}
 			const facebookName = (document.getElementById('edit-facebook-name') as HTMLInputElement).value.trim();
 			const email = normalizeEmail((document.getElementById('edit-customer-email') as HTMLInputElement | null)?.value);
 			if (email && !isValidEmail(email)) {
-				showToast('Please enter a valid email address (e.g. juan@gmail.com), or leave it blank.');
+				showToast('Please enter a valid email address (e.g. juan@gmail.com), or leave it blank.', 'error');
 				return;
 			}
 			const deliveryDateTime = (document.getElementById('edit-delivery-datetime') as HTMLInputElement).value;
@@ -6367,7 +6367,7 @@ Order Link: ${link}`;
 					body: JSON.stringify({ id, orderUpdates })
 				});
 				if (!resp.ok) {
-					showToast('Failed to update customer details.');
+					showToast('Failed to update customer details.', 'error');
 					return;
 				}
 				// Update local state
@@ -6386,7 +6386,7 @@ Order Link: ${link}`;
 				showToast('Customer details updated!');
 			} catch (err) {
 				console.error(err);
-				showToast('Error updating customer details.');
+				showToast('Error updating customer details.', 'error');
 			}
 		});
 
@@ -6420,7 +6420,7 @@ Order Link: ${link}`;
 					body: JSON.stringify({ id, orderUpdates })
 				});
 				if (!resp.ok) {
-					showToast('Failed to update payment details.');
+					showToast('Failed to update payment details.', 'error');
 					return;
 				}
 				// Update local state
@@ -6435,7 +6435,7 @@ Order Link: ${link}`;
 				showToast('Payment breakdown updated!');
 			} catch (err) {
 				console.error(err);
-				showToast('Error updating payments.');
+				showToast('Error updating payments.', 'error');
 			}
 		});
 	}
@@ -6582,7 +6582,7 @@ Order Link: ${link}`;
 						headers: { 'Content-Type': 'application/json' },
 						body: JSON.stringify({ id, orderUpdates: { note: val } })
 					});
-					if (!resp.ok) { showToast('Failed to save note.'); saveNoteBtn.disabled = false; saveNoteBtn.textContent = 'Save'; return; }
+					if (!resp.ok) { showToast('Failed to save note.', 'error'); saveNoteBtn.disabled = false; saveNoteBtn.textContent = 'Save'; return; }
 					// Update local state
 					const ord = orders.find(o => o.id === id);
 					if (ord) ord.note = val;
@@ -6591,7 +6591,7 @@ Order Link: ${link}`;
 					renderDetailsModalContent();
 				} catch (err) {
 					console.error('Failed to save note:', err);
-					showToast('Failed to save note.');
+					showToast('Failed to save note.', 'error');
 					saveNoteBtn.disabled = false;
 					saveNoteBtn.textContent = 'Save';
 				}
@@ -6690,7 +6690,7 @@ Order Link: ${link}`;
 			if (!resp.ok) {
 				const body = await resp.json().catch(() => ({}));
 				console.error('Failed to update status (server):', body);
-				showToast('Failed to update order status.');
+				showToast('Failed to update order status.', 'error');
 				return;
 			}
 			const orderIdx = orders.findIndex(o => o.id === id);
@@ -6699,7 +6699,7 @@ Order Link: ${link}`;
 			showToast(`Order status updated to ${newStatus}!`);
 		} catch (e) {
 			console.error('Failed to update status:', e);
-			showToast('Failed to update order status.');
+			showToast('Failed to update order status.', 'error');
 		}
 	}
 
@@ -6711,14 +6711,14 @@ Order Link: ${link}`;
 				body: JSON.stringify({ id })
 			});
 			const body = await resp.json().catch(() => ({}));
-			if (!resp.ok) { console.error('Failed to delete order (server):', body); showToast('Failed to delete order.'); return; }
+			if (!resp.ok) { console.error('Failed to delete order (server):', body); showToast('Failed to delete order.', 'error'); return; }
 			// remove from UI
 			orders = orders.filter(o => o.id !== id);
 			updateDashboard();
 			showToast('Order deleted successfully!');
 		} catch (e) {
 			console.error('Failed to delete order:', e);
-			showToast('Failed to delete order.');
+			showToast('Failed to delete order.', 'error');
 		}
 	}
 
@@ -6827,12 +6827,12 @@ ${paymentInfo.gcash.num}`;
 			showToast(`Receipt for Order #${order.id.replace('ORD-', '')} downloaded!`);
 		} catch (err) {
 			console.error('Error rendering receipt image:', err);
-			showToast('Could not download the receipt. Please try again in a second.');
+			showToast('Could not download the receipt. Please try again in a second.', 'error');
 		}
 	}
 
 	// Premium Custom Toast Notification System
-	function showToast(message: string) {
+	function showToast(message: string, tone: 'success' | 'error' | 'info' = 'success') {
 		let container = document.getElementById('toast-container');
 		if (!container) {
 			container = document.createElement('div');
@@ -6852,24 +6852,17 @@ ${paymentInfo.gcash.num}`;
 			document.body.appendChild(container);
 		}
 		
+		const color = { success: '#047857', error: '#7f1d1d', info: '#1f2937' }[tone];
+		const icon = {
+			success: '<path d="m8 12.5 2.7 2.7L16 9.5"/>',
+			error: '<path d="M12 8v4M12 16h.01"/>',
+			info: '<path d="M12 16v-4M12 8h.01"/>'
+		}[tone];
 		const toast = document.createElement('div');
-		toast.className = 'glass-panel';
-		toast.style.background = 'color-mix(in srgb, var(--status-completed) 15%, transparent)';
-		toast.style.border = '1px solid color-mix(in srgb, var(--status-completed) 40%, transparent)';
-		toast.style.color = 'var(--status-completed)';
-		toast.style.padding = '12px 20px';
-		toast.style.borderRadius = '10px';
-		toast.style.maxWidth = '100%';
-		toast.style.pointerEvents = 'auto';
-		toast.style.fontSize = '0.875rem';
-		toast.style.fontWeight = '600';
-		toast.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.3)';
-		toast.style.backdropFilter = 'blur(10px)';
-		toast.style.webkitBackdropFilter = 'blur(10px)';
-		toast.style.transition = 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)';
-		toast.style.opacity = '0';
-		toast.style.transform = 'translateY(20px)';
-		toast.textContent = message;
+		toast.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+		toast.style.cssText = `display:flex;align-items:center;gap:10px;background:${color};color:#fff;padding:12px 18px;border-radius:10px;max-width:min(100%,440px);pointer-events:auto;font-size:0.875rem;font-weight:600;line-height:1.4;box-shadow:0 10px 25px -5px rgba(0,0,0,0.3);transition:all 0.3s cubic-bezier(0.16,1,0.3,1);opacity:0;transform:translateY(20px)`;
+		toast.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/>${icon}</svg><span></span>`;
+		toast.querySelector('span')!.textContent = message; // text only: messages can hold customer names
 		
 		container.appendChild(toast);
 		
@@ -6885,7 +6878,7 @@ ${paymentInfo.gcash.num}`;
 			setTimeout(() => {
 				toast.remove();
 			}, 300);
-		}, 3000);
+		}, tone === 'error' ? 6000 : 3500);
 	}
 
 	// 6. Form Handlers & Live Calculation
@@ -7526,12 +7519,12 @@ ${paymentInfo.gcash.num}`;
 				result = await resp.json().catch(() => ({}));
 				if (!resp.ok) {
 					console.error('Failed to save order (server):', result);
-					showToast('Failed to save order.');
+					showToast('Failed to save order.', 'error');
 					return;
 				}
 			} catch (e) {
 				console.error('Failed to save order:', e);
-				showToast('Failed to save order.');
+				showToast('Failed to save order.', 'error');
 				return;
 			}
 
@@ -7549,8 +7542,9 @@ ${paymentInfo.gcash.num}`;
 			if (isCustomerFill) {
 				// Show customer link copy modal
 				openCustomerLinkModal(nextId);
+				showToast(`Order #${nextId.replace('ORD-', '')} created. Send the customer their link.`);
 			} else {
-				showToast('Order created successfully!');
+				showToast(`Order #${nextId.replace('ORD-', '')} created${newOrder.customer ? ` for ${newOrder.customer}` : ''}!`);
 			}
 			
 			resetForm();
@@ -7675,7 +7669,7 @@ ${paymentInfo.gcash.num}`;
 			total: parseFloat((it.quantity * it.price).toFixed(2)),
 			customInclusions: (it.customInclusions || []).map(s => s.trim()).filter(Boolean)
 		}));
-		if (!items.length) { showToast('An order must have at least one item.'); return; }
+		if (!items.length) { showToast('An order must have at least one item.', 'error'); return; }
 		const t = totalsForItems(order, items);
 		const submitBtn = document.getElementById('submit-order-btn') as HTMLButtonElement | null;
 		if (submitBtn) submitBtn.disabled = true;
@@ -7685,7 +7679,7 @@ ${paymentInfo.gcash.num}`;
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ id, orderUpdates: { total: t.total, downpayment: t.downpayment, balance: t.balance }, items })
 			});
-			if (!resp.ok) { showToast('Failed to update items.'); return; }
+			if (!resp.ok) { showToast('Failed to update items.', 'error'); return; }
 			order.items = items;
 			order.total = t.total;
 			order.downpayment = t.downpayment;
@@ -7697,7 +7691,7 @@ ${paymentInfo.gcash.num}`;
 			showToast('Items updated!');
 		} catch (err) {
 			console.error('Failed to update items:', err);
-			showToast('Error updating items.');
+			showToast('Error updating items.', 'error');
 		} finally {
 			if (submitBtn) submitBtn.disabled = false;
 		}
@@ -9216,13 +9210,13 @@ ${paymentInfo.gcash.num}`;
 				try {
 					const res = await fetch('/api/payment-methods', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 					const result = await res.json().catch(() => ({}));
-					if (!res.ok) { showToast(result.error || 'Could not save the payment info.'); return; }
+					if (!res.ok) { showToast(result.error || 'Could not save the payment info.', 'error'); return; }
 					paymentInfo = result.methods;
 					fillPayFields();
 					updateFormPaymentDetails();
 					showToast('Payment info saved! Every order link now shows these.');
 				} catch {
-					showToast('Could not save the payment info.');
+					showToast('Could not save the payment info.', 'error');
 				} finally {
 					savePayBtn.disabled = false;
 				}
@@ -9235,20 +9229,20 @@ ${paymentInfo.gcash.num}`;
 					const method = input.dataset.method || '';
 					input.value = '';
 					if (!file) return;
-					if (file.size > 2 * 1024 * 1024) { showToast('The QR picture is too large (max 2 MB).'); return; }
+					if (file.size > 2 * 1024 * 1024) { showToast('The QR picture is too large (max 2 MB).', 'error'); return; }
 					const form = new FormData();
 					form.append('method', method);
 					form.append('file', file);
-					showToast('Uploading QR…');
+					showToast('Uploading QR…', 'info');
 					try {
 						const res = await fetch('/api/payment-methods', { method: 'POST', body: form });
 						const result = await res.json().catch(() => ({}));
-						if (!res.ok) { showToast(result.error || 'Could not upload the QR.'); return; }
+						if (!res.ok) { showToast(result.error || 'Could not upload the QR.', 'error'); return; }
 						paymentInfo = result.methods;
 						renderQrSettings();
 						showToast('QR code saved! Customers see it on their order links.');
 					} catch {
-						showToast('Could not upload the QR.');
+						showToast('Could not upload the QR.', 'error');
 					}
 				});
 			});
@@ -9260,12 +9254,12 @@ ${paymentInfo.gcash.num}`;
 					try {
 						const res = await fetch('/api/payment-methods', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method }) });
 						const result = await res.json().catch(() => ({}));
-						if (!res.ok) { showToast(result.error || 'Could not remove the QR.'); return; }
+						if (!res.ok) { showToast(result.error || 'Could not remove the QR.', 'error'); return; }
 						paymentInfo = result.methods;
 						renderQrSettings();
 						showToast('QR code removed.');
 					} catch {
-						showToast('Could not remove the QR.');
+						showToast('Could not remove the QR.', 'error');
 					}
 				});
 			});
@@ -9283,7 +9277,7 @@ ${paymentInfo.gcash.num}`;
 					updateFormPaymentDetails();
 					showToast(`Default downpayment set to ${pct}%`); 
 				}
-				else showToast('Enter a valid percentage (0–100)');
+				else showToast('Enter a valid percentage (0–100)', 'error');
 			});
 		}
 
@@ -9293,7 +9287,7 @@ ${paymentInfo.gcash.num}`;
 			clearBtn.addEventListener('click', async () => {
 				if (await showConfirm("Every order is removed from the database. This can't be undone.", { title: 'Delete all orders?', confirmLabel: 'Delete all orders', danger: true })) {
 					const res = await fetch('/api/orders', { method: 'DELETE' }).catch(() => null);
-					if (!res || !res.ok) { showToast('Failed to clear orders.'); return; }
+					if (!res || !res.ok) { showToast('Failed to clear orders.', 'error'); return; }
 					fetch('/api/google-calendar-sync', { method: 'POST' }).catch(() => {}); // take them off the live calendar too
 					orders = [];
 					updateDashboard();
@@ -9552,7 +9546,7 @@ ${paymentInfo.gcash.num}`;
 			stops: routeStops,
 			pickups,
 			onOpenOrder: id => openDetailsModal(id),
-			onError: msg => showToast(msg)
+			onError: msg => showToast(msg, 'error')
 		};
 		document.getElementById('cal-route-full')?.addEventListener('click', () => openRouteModal(routeView));
 		const saveBtn = document.getElementById('cal-route-save') as HTMLButtonElement | null;
@@ -9562,7 +9556,7 @@ ${paymentInfo.gcash.num}`;
 			if (label) label.textContent = 'Saving…';
 			// A large copy of the map is drawn off-screen for the picture, so it doesn't depend on the panel's size.
 			try { await downloadRouteImage(null, routeView); }
-			catch (err) { showToast(err instanceof Error ? err.message : 'Could not save the image.'); }
+			catch (err) { showToast(err instanceof Error ? err.message : 'Could not save the image.', 'error'); }
 			finally { saveBtn.disabled = false; if (label) label.textContent = 'Save image'; }
 		});
 		if (mapEl) renderRouteMap(mapEl, routeStops, {
