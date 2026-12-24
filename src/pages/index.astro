@@ -8869,7 +8869,7 @@ ${paymentInfo.gcash.num}`;
 		const tick = { id, key, done, savedAt: null as number | null };
 		recentTicks.set(ref, tick);
 		setTick(id, key, done);
-		renderKitchenView();
+		showTick(id, key, done);
 		let error = '';
 		try {
 			const res = await fetch('/api/prep-check', {
@@ -8884,11 +8884,34 @@ ${paymentInfo.gcash.num}`;
 		if (error) {
 			recentTicks.delete(ref);
 			setTick(id, key, !done);
+			showTick(id, key, !done);
 			showToast(error, 'error');
 		} else {
 			tick.savedAt = Date.now();
 		}
-		renderKitchenView();
+	}
+
+	// Show one tick by updating only its own card and the pass. The whole board is redrawn only when
+	// the tick moves the card in or out of the Ready lane (Dec 24 / 31).
+	function showTick(id: string, key: string, done: boolean) {
+		const o = orders.find(o => o.id === id);
+		const box = [...document.querySelectorAll<HTMLInputElement>('#view-live-kitchen input[data-check]')]
+			.find(el => el.dataset.id === id && el.dataset.check === key);
+		if (!o || !box) { renderKitchenView(); return; }
+		const now = new Date();
+		const card = box.closest<HTMLElement>('.kitchen-card');
+		if (card) {
+			const inReadyLane = !!card.closest('#kds-ready-lane');
+			if (inReadyLane !== (isManualDay(o.deliveryDateTime) && prepProgress(o).allReady)) { renderKitchenView(); return; }
+			const tpl = document.createElement('template');
+			tpl.innerHTML = renderKitchenCard(o, now, true);
+			const fresh = tpl.content.querySelector<HTMLElement>('.kitchen-card')!;
+			card.className = fresh.className;
+			const progress = fresh.querySelector('.kcard-progress');
+			if (progress) card.querySelector('.kcard-progress')?.replaceWith(progress);
+		}
+		box.checked = done;
+		renderKitchenPass(getActiveOrders().sort((a, b) => (a.deliveryDateTime || '').localeCompare(b.deliveryDateTime || '')), now);
 	}
 
 	function prepProgress(o: Order) {
