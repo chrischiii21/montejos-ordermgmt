@@ -6386,7 +6386,7 @@ Order Link: ${link}`;
 
 			const name = (document.getElementById('edit-customer-name') as HTMLInputElement).value.trim();
 			const fulfillmentType = (document.getElementById('edit-fulfillment-type') as HTMLSelectElement).value;
-			const status = (document.getElementById('edit-order-status') as HTMLSelectElement).value;
+			let status = (document.getElementById('edit-order-status') as HTMLSelectElement).value;
 			const address = (document.getElementById('edit-customer-address') as HTMLInputElement).value.trim();
 			const rawContact = (document.getElementById('edit-customer-contact') as HTMLInputElement).value.trim();
 			const contact = rawContact ? normalizePhMobile(rawContact) : '';
@@ -6402,6 +6402,13 @@ Order Link: ${link}`;
 			}
 			const deliveryDateTime = (document.getElementById('edit-delivery-datetime') as HTMLInputElement).value;
 			const formattedDelivery = deliveryDateTime ? deliveryDateTime.replace('T', ' ') : '';
+			// Moved from within 4 hours to later than that: back to Pending until its new time nears.
+			// An order started early by hand (its old time was already further off) stays in Preparing.
+			const hoursUntil = (d: string) => (new Date(d.replace(' ', 'T')).getTime() - Date.now()) / 36e5;
+			if (order.status === 'Preparing' && status === 'Preparing'
+				&& hoursUntil(order.deliveryDateTime || '') <= 4 && hoursUntil(formattedDelivery) > 4) {
+				status = 'Pending';
+			}
 
 			const orderUpdates = {
 				customer: name,
