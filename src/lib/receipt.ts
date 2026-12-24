@@ -6,6 +6,7 @@
 // Styles: src/styles/receipt.css. Narrow screens get a stacked layout; downloadReceiptImage
 // always renders the full 800px layout so the saved image looks the same from any device.
 
+import { isManualDay } from './manual-days.ts';
 import { deliveryFeePending } from './service-areas';
 import { getInclusionsForForm, resolveChosenDessert } from './menu';
 
@@ -80,7 +81,7 @@ export function receiptNumber(order: Pick<ReceiptOrder, 'id' | 'date'>): string 
  */
 export function receiptStatus(order: Pick<ReceiptOrder, 'status' | 'deliveryDateTime'>, now = Date.now()): string {
 	const status = order.status || 'Pending';
-	if (status === 'Completed' || status === 'Cancelled') return status;
+	if (status === 'Completed' || status === 'Cancelled' || isManualDay(order.deliveryDateTime)) return status;
 	const when = wallClock(order.deliveryDateTime);
 	const phtNow = now + 8 * 3600 * 1000; // compare as Philippine wall-clock time
 	return when && phtNow >= when.getTime() ? 'Completed' : status;

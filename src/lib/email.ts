@@ -12,6 +12,7 @@
 // EMAIL_REPLY_TO (optional: where customer replies go), PUBLIC_SITE_URL (default https://order.montejoslechon.com).
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isManualDay } from './manual-days.ts';
 import { getOrderKey, isAwaitingCustomer } from './order-access';
 import { receiptOrderFromRow, formatReceiptDateTime, type ReceiptOrder } from './receipt';
 import { deliveryFeePending } from './service-areas';
@@ -310,7 +311,11 @@ export async function runCustomerEmails(db: SupabaseClient): Promise<Record<stri
 		.gte('delivery_date_time', `${pht(-3).date} 00:00`).lte('delivery_date_time', pht(0).stamp)
 		.neq('status', 'Cancelled');
 	if (e2) throw e2;
-	for (const row of done ?? []) tally(`completed_${await sendOrderEmail(db, row, 'completed')}`);
+	for (const row of done ?? []) {
+		// Dec 24 / 31: the time passing doesn't mean it was delivered, so wait until the shop marks it.
+		if (isManualDay(row.delivery_date_time) && row.status !== 'Completed') { tally('completed_waiting'); continue; }
+		tally(`completed_${await sendOrderEmail(db, row, 'completed')}`);
+	}
 
 	return counts;
 }

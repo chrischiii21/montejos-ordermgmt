@@ -19,6 +19,7 @@ node scripts/test-calendar.mjs        # offline
 node scripts/test-payment-proof.mjs   # offline: screenshot type, amount limits, 30-day cleanup
 node scripts/test-order-unlock.mjs    # offline: "already filled up" lock, last-4-digits unlock
 node scripts/test-prep-list.mjs       # offline: prep list dish totals and sections (lechon / bilao / sets / trays / combos), noon split
+node scripts/test-prep-checklist.mjs # offline: Live Kitchen checklist, dishes per order and stable tick keys
 node scripts/test-route-map.mjs      # offline: barangay read from the address for the Calendar route map
 node scripts/test-create-order.js     # hits a running dev server on :4321
 ```
@@ -39,6 +40,8 @@ Pushing to `main` deploys to production automatically.
 **Env access:** server code reads `process.env[name] || import.meta.env[name]` (see `src/lib/reminder-route.ts`) because Vercel functions get settings at runtime. Only `PUBLIC_*` vars are available in browser code and they must be set before build.
 
 **Scheduled jobs** are Vercel crons in `vercel.json` (times in UTC; the README table mirrors it — update both together). Telegram reminder routes share `src/lib/reminder-route.ts` → `runOrderReminder` in `src/lib/reminders.js`. Crons check `Authorization: Bearer $CRON_SECRET` when it's set.
+
+**Dec 24 and Dec 31** (`src/lib/manual-days.ts`): orders normally count as Completed once their time passes, but not on these two days; the shop marks them delivered in Live Kitchen → Ready. Any new "time has passed" logic must check `isManualDay`.
 
 **Notifications:**
 - Telegram to the owners: `src/lib/telegram.ts`.

@@ -271,12 +271,12 @@ export function parseItemName(name: string): { qty: number; unit: Unit; dish: st
 	return { qty: 1, unit: '', dish: canonicalDish(name) };
 }
 
-function itemInclusions(item: PrepSourceItem): string[] {
+export function itemInclusions(item: PrepSourceItem): string[] {
 	if (item.customInclusions && item.customInclusions.length) return resolveChosenDessert(item.name, item.customInclusions);
 	return getInclusionsForForm(item.name) || getInclusionsForForm(prepItemName(item)) || [];
 }
 
-function formatAmount(qty: number, unit: Unit): string {
+export function formatAmount(qty: number, unit: Unit): string {
 	const whole = Math.floor(qty + 1e-9), frac = qty - whole;
 	const fracStr = Math.abs(frac - 0.5) < 1e-6 ? '½' : Math.abs(frac - 0.25) < 1e-6 ? '¼' : Math.abs(frac - 0.75) < 1e-6 ? '¾' : '';
 	const n = fracStr ? `${whole || ''}${fracStr}` : String(Math.round(qty * 100) / 100);

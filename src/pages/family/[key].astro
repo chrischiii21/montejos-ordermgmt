@@ -665,6 +665,7 @@ const googleLive = isGoogleCalendarConfigured();
 
 <script>
 	import { getInclusionsForTelegram } from '../../lib/reminders.js';
+	import { isManualDay } from '../../lib/manual-days';
 	import { buildPrepList } from '../../lib/prep-list';
 
 	// This page mirrors the Telegram "Daily Reminder" (src/pages/api/daily-reminder.ts):
@@ -728,7 +729,7 @@ const googleLive = isGoogleCalendarConfigured();
 		const when = new Date(deliveryDateTime.replace(' ', 'T'));
 		if (isNaN(when.getTime())) return status;
 		const hours = (when.getTime() - Date.now()) / 36e5;
-		if (hours <= 0) return 'Completed';
+		if (hours <= 0 && !isManualDay(deliveryDateTime)) return 'Completed';
 		if (hours <= 4) return 'Preparing';
 		return status;
 	}

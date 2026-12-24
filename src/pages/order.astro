@@ -2071,6 +2071,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 </style>
 
 <script>
+	import { isManualDay } from '../lib/manual-days';
 	import { resolveChosenDessert, DESSERT_OPTIONS, needsDessertChoice, applyDessertChoice, MENU_ITEMS, isBilaoPackage, BELLY_CUT_OPTIONS, needsBellyCut, hasLechonBelly, applyBellyCut } from '../lib/menu';
 	import { menuPrice, MAX_ADDED_QTY, canBeHalfTray, halfTrayPrice, HALF_TRAY_SUFFIX } from '../lib/added-items';
 	import { normalizePhMobile, isValidPhMobile } from '../lib/phone';
@@ -2218,6 +2219,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		}
 	}
 
+	// (Dec 24 / 31 orders are never completed by the clock: src/lib/manual-days.ts)
 	function checkAndTransitionOrderStatus(order: { id: string; status: string; delivery_date_time?: string; total?: any; downpayment?: any; balance?: any }) {
 		if (order.status === 'Completed' || order.status === 'Cancelled') {
 			return order.status;
@@ -2233,7 +2235,7 @@ const previewDescription = 'Tap to review your order, choose Pickup, Meetup or D
 		const diffHours = diffMs / (1000 * 60 * 60);
 
 		let newStatus = order.status;
-		if (now >= deliveryTime) {
+		if (now >= deliveryTime && !isManualDay(deliveryStr)) {
 			newStatus = 'Completed';
 		} else if (diffHours <= 4) {
 			newStatus = 'Preparing';

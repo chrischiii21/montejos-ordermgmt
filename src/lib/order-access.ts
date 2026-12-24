@@ -10,6 +10,7 @@
 // anyone could forge. Those still work until LEGACY_CUTOFF, and only while the order is still
 // waiting for the customer to fill in their details (see canUseOrderLink).
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { isManualDay } from './manual-days.ts';
 
 const LEGACY_CUTOFF = Date.parse('2027-01-05T00:00:00+08:00');
 
@@ -81,7 +82,7 @@ export function isAwaitingCustomer(order: { customer?: string | null; delivery_d
 
 /**
  * Status an order should have by now, from its delivery time (same rule as the dashboard and order page):
- * past → Completed, within 4 hours → Preparing. Delivery times are local Philippine time.
+ * past → Completed (never on Dec 24 / 31, see manual-days.ts), within 4 hours → Preparing. Delivery times are local Philippine time.
  * A few minutes of slack covers clock differences between the phone and the server.
  */
 export function scheduledStatusAllows(deliveryDateTime: string | null | undefined, requested: string): boolean {
@@ -90,7 +91,7 @@ export function scheduledStatusAllows(deliveryDateTime: string | null | undefine
 	if (isNaN(when.getTime())) return false;
 	const hours = (when.getTime() - Date.now()) / 36e5;
 	const SLACK = 0.25;
-	if (requested === 'Completed') return hours <= SLACK;
+	if (requested === 'Completed') return hours <= SLACK && !isManualDay(deliveryDateTime);
 	if (requested === 'Preparing') return hours <= 4 + SLACK;
 	return false;
 }

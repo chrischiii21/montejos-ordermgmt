@@ -59,6 +59,16 @@ export type Database = {
         Insert: Omit<Database['public']['Tables']['order_notifications']['Row'], 'id' | 'sent_at'>;
         Update: Partial<Database['public']['Tables']['order_notifications']['Insert']>;
       };
+      // Live Kitchen checklist: one row per dish ticked as ready (scripts/add-prep-checks.sql).
+      order_prep_checks: {
+        Row: {
+          order_id: string;
+          item_key: string;           // from src/lib/prep-checklist.ts
+          checked_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['order_prep_checks']['Row'], 'checked_at'>;
+        Update: Partial<Database['public']['Tables']['order_prep_checks']['Insert']>;
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
